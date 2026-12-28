@@ -41,7 +41,7 @@ export function StepScreen() {
   const lines = step.proposals[step.selected] ?? []
   const hasAlts = lines.some((l) => !l.locked && l.alts.length > 0)
   const done = stepsDone(prep.steps)
-  const pins = (carnet.tripById(prep.id) ?? carnet.nextTrip)?.pins ?? []
+  const pins = carnet.tripById(prep.id)?.pins ?? []
 
   const flash = () => {
     setShimmer((n) => n + 1)

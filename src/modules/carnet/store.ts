@@ -1,17 +1,15 @@
 import { createContext, createElement, useContext, useMemo, useState, type ReactNode } from 'react'
-import { repo, useCollection, usePeople, useRepo, type DeepPartial } from '../../lib/data'
+import { useCollection, usePeople, useRepo, type DeepPartial } from '../../lib/data'
 import { parseIso } from '../../shared/lib/dates'
 import { useToday } from '../../shared/lib/useToday'
 import { usePerson } from '../../shared/person'
-import type { DemoSeeder } from '../../shared/seed/DemoSeed'
-import { DEFAULT_PREFS, NEXT_TRIP_ID, PHOTO_COLORS, ROME_EXPENSES, ROME_NOTEBOOK, TRIPS, lisbonPrep } from './data/demo'
+import { DEFAULT_PREFS } from './data/demo'
 import { daysUntil, generatedExpenses, selectTrips } from './logic'
 import {
   prepDoc,
   prepPatch,
   toPrep,
   toTrip,
-  tripToDoc,
   type ExpenseDoc,
   type NoteDoc,
   type PhotoDoc,
@@ -244,42 +242,4 @@ export function useCarnetSummary() {
       note: days > 1 ? `dans ${days} jours` : days === 1 ? 'demain' : days === 0 ? 'c’est aujourd’hui' : `${done}/9 étapes`,
     }
   }, [trips.docs, trips.loading, preps.docs, today])
-}
-
-/* ---------- Démo ---------- */
-/**
- * Démo (VITE_SEED_DEMO seulement). Chacun ne peut écrire que ses propres documents :
- * chaque personne sème ses voyages personnels ; la première à arriver sème aussi
- * les voyages communs, leurs dépenses, photos, pages de carnet et la préparation.
- */
-export const carnetSeeder: DemoSeeder = {
-  name: 'carnet',
-  async run({ scope, uidOf }) {
-    const me = (['alex', 'antoine'] as const).find((p) => uidOf(p) === scope.uid)
-    if (!me) return
-    const trips = repo<TripDoc>('trips', scope)
-    const expenses = repo<ExpenseDoc>('tripExpenses', scope)
-    const photos = repo<PhotoDoc>('tripPhotos', scope)
-    const notes = repo<NoteDoc>('tripNotes', scope)
-    const preps = repo<PrepDoc>('tripPreps', scope)
-
-    // Éléments communs : la préparation (écrite en dernier) sert de repère, un semis interrompu est repris.
-    if (!(await preps.existsOnServer(NEXT_TRIP_ID))) {
-      await Promise.all([
-        ...TRIPS.filter((t) => t.owner === 'both').map((t) => trips.createIfMissing(t.id, tripToDoc(t, null))),
-        ...ROME_EXPENSES.map(({ id, ...e }) => expenses.createIfMissing(id, { ...e, tripId: 'rome', ownerId: null })),
-        ...TRIPS.flatMap((t) =>
-          Array.from({ length: t.photos }, (_, i) =>
-            photos.createIfMissing(`${t.id}-demo${i}`, { tripId: t.id, color: PHOTO_COLORS[i % PHOTO_COLORS.length], at: i, ownerId: null }),
-          ),
-        ),
-        notes.createIfMissing('rome_mode', { tripId: 'rome', mode: ROME_NOTEBOOK.mode!, ownerId: null }),
-        ...ROME_NOTEBOOK.pages.map((p, i) => notes.createIfMissing(pageId('rome', i), { tripId: 'rome', index: i, ...p, ownerId: null })),
-      ])
-      await preps.createIfMissing(NEXT_TRIP_ID, { ...prepDoc(lisbonPrep(), 1), ownerId: null })
-    }
-    // Mes voyages personnels.
-    const mine = TRIPS.filter((t) => t.owner === me)
-    await Promise.all(mine.map((t) => trips.createIfMissing(t.id, tripToDoc(t, scope.uid))))
-  },
 }

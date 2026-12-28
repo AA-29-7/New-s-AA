@@ -57,7 +57,15 @@ export function HomeScreen() {
 
   const sections: Record<HomeSectionId, () => React.ReactNode> = {
     prep: () =>
-      step && (
+      !step ? (
+        <section className="card csection">
+          <div className="eyebrow">À préparer ensuite</div>
+          <p className="muted">Aucun voyage en préparation.</p>
+          <Link to={`${BASE}/preparer`} className="link-btn">
+            Préparer un voyage ›
+          </Link>
+        </section>
+      ) : (
         <section className="card csection">
           <div className="eyebrow">À préparer ensuite</div>
           <div className="csection__row">
@@ -136,7 +144,7 @@ export function HomeScreen() {
       </section>
     ),
     souv: () =>
-      last && (
+      last?.memory && (
       <Link to={`${BASE}/voyages/${last.id}?section=souv`} state={{ from: 'home' }} className="card card--click csection">
         <div className="eyebrow">Dernier souvenir · {last.name}</div>
         <div className="csection__row">
@@ -222,11 +230,15 @@ export function HomeScreen() {
       )}
 
       <div className="grid-auto carnet__grid">
-        {state.homeOrder.filter((id) => state.homeOn[id]).map((id) => (
-          <div key={id} className="carnet__cell">
-            {sections[id]()}
-          </div>
-        ))}
+        {state.homeOrder.filter((id) => state.homeOn[id]).map((id) => {
+          const content = sections[id]()
+          // Une section sans données (pas de voyage passé…) ne laisse pas de case vide.
+          return content ? (
+            <div key={id} className="carnet__cell">
+              {content}
+            </div>
+          ) : null
+        })}
       </div>
       <button type="button" className="btn btn--dashed btn--block" onClick={() => setCustom(true)}>
         + Ajouter une section

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { OFFERS, ROME_EXPENSES, TRIPS, blankSteps, lisbonPrep } from '../../src/modules/carnet/data/demo'
+import { OFFERS, ROME_EXPENSES, TRIPS, blankPrep, blankSteps, lisbonPrep } from '../../src/modules/carnet/data/demo'
 import {
   activeFilters,
   balance,
@@ -9,6 +9,8 @@ import {
   generatedExpenses,
   importResponse,
   matchesFilters,
+  onsiteDocuments,
+  onsiteProgram,
   regenerate,
   suggestedStep,
   totalOf,
@@ -175,5 +177,24 @@ describe('revue : écritures granulaires et voyages', () => {
     // En plein voyage, il reste « prochain » ; une fois terminé, il passe dans l'historique.
     expect(selectTrips(TRIPS, new Date(2026, 10, 28)).nextTrip?.id).toBe('lisbonne')
     expect(selectTrips(TRIPS, new Date(2026, 11, 2)).nextTrip).toBeUndefined()
+  })
+})
+
+describe('sur place, depuis la préparation', () => {
+  const prep = blankPrep('v', 'Test')
+  const set = (step: string, key: string, v: string) => {
+    prep.steps.find((s) => s.id === step)!.proposals[0].find((l) => l.k === key)!.v = v
+  }
+  set('itin', 'Jour 2', 'Musée')
+  set('docs', 'Assurance', 'n° 42')
+
+  it('donne le programme du jour demandé', () => {
+    expect(onsiteProgram(undefined, 1)).toEqual([])
+    expect(onsiteProgram(prep, 2)).toEqual(['Musée'])
+    expect(onsiteProgram(prep, 3)).toEqual([])
+  })
+  it('ne liste que les documents remplis', () => {
+    expect(onsiteDocuments(undefined)).toEqual([])
+    expect(onsiteDocuments(prep)).toEqual([{ label: 'Assurance', value: 'n° 42' }])
   })
 })

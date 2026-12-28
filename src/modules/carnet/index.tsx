@@ -10,7 +10,7 @@ import { TripScreen } from './screens/TripScreen'
 import { TripsScreen } from './screens/TripsScreen'
 import './carnet.css'
 
-export { carnetSeeder, useCarnetSummary } from './store'
+export { useCarnetSummary } from './store'
 
 /** Module Carnet de voyage, monté sur /carnet/*. */
 export function CarnetModule() {

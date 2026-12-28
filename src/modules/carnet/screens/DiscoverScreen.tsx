@@ -35,7 +35,6 @@ export function DiscoverScreen() {
   const [shown, setShown] = useState(6)
   const [leaving, setLeaving] = useState<number[]>([])
   const [selected, setSelected] = useState<number | null>(null)
-  const [refresh, setRefresh] = useState({ n: 0, label: 'Mis à jour hier à 6 h' })
 
   const setShortcut = (id: string) => {
     setShown(6)
@@ -78,24 +77,9 @@ export function DiscoverScreen() {
       <ScreenHead
         eyebrow="Offres du moment"
         title="Discover"
-        action={
-          <button
-            type="button"
-            className="btn btn--surface btn--compact"
-            onClick={() => {
-              setRefresh((r) => ({ n: r.n + 1, label: 'Mis à jour à l’instant' }))
-              toast('Offres actualisées')
-            }}
-          >
-            <span className="ai__spin" style={{ ['--turns' as string]: refresh.n }}>
-              ↻
-            </span>
-            Actualiser
-          </button>
-        }
       />
       <div className="fresh meta">
-        <span className="sync">{refresh.label}</span>
+        <span className="sync">Exemples fictifs : les vraies offres arrivent au prochain lot.</span>
         <label className="fresh__origin">
           Départ :
           <select value={state.origin} onChange={(e) => carnet.setPrefs({ origin: e.target.value })}>
@@ -149,9 +133,9 @@ export function DiscoverScreen() {
       )}
 
       {view === 'feed' && (
-        <div key={refresh.n} className="offers">
+        <div className="offers">
           {visible.map((o) => (
-            <article key={o.id} className={cx('card offer', leaving.includes(o.id) && 'is-leaving', refresh.n > 0 && 'is-shimmer')}>
+            <article key={o.id} className={cx('card offer', leaving.includes(o.id) && 'is-leaving')}>
               <Cover color={o.color} emoji={o.emoji} rotate={o.id % 2 ? -5 : 4} sticker={56} className="offer__cover">
                 <span className="offer__type">{o.type}</span>
               </Cover>

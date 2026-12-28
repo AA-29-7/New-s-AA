@@ -268,3 +268,16 @@ export function selectTrips(trips: Trip[], today: Date) {
     friseTrips: finished.filter((t) => t.owner === 'both').slice(0, 5).reverse(),
   }
 }
+
+/** Programme du jour : la ligne « Jour n » de l'étape Itinéraire (jour 1 avant le départ). */
+export function onsiteProgram(prep: PrepTrip | undefined, day: number | null): string[] {
+  const step = prep?.steps.find((s) => s.id === 'itin')
+  const lines = step?.proposals[step.selected] ?? []
+  return lines.filter((l) => l.k === `Jour ${day ?? 1}` && l.v).map((l) => l.v)
+}
+
+/** Documents renseignés à l'étape Documents. */
+export function onsiteDocuments(prep: PrepTrip | undefined): { label: string; value: string }[] {
+  const step = prep?.steps.find((s) => s.id === 'docs')
+  return (step?.proposals[step.selected] ?? []).filter((l) => l.v).map((l) => ({ label: l.k, value: l.v }))
+}

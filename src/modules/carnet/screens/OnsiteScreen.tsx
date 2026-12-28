@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Sheet, Sticker, cx, useOnline, useToast } from '../../../shared/ui'
-import { DOCUMENTS, TODAY_PROGRAM } from '../data/demo'
-import { balanceText, eur, totalOf } from '../logic'
+import { balanceText, eur, onsiteDocuments, onsiteProgram, totalOf } from '../logic'
 import { CatDot } from '../parts/bits'
 import { BASE, ScreenHead } from '../parts/common'
 import { ExpenseSheet } from '../parts/ExpenseSheet'
@@ -37,6 +36,9 @@ function Onsite({ trip }: { trip: Trip }) {
   const [adding, setAdding] = useState(false)
   const [souv, setSouv] = useState(false)
   const day = tripDay(trip)
+  const prep = carnet.state.preps[trip.id]
+  const program = onsiteProgram(prep, day)
+  const documents = onsiteDocuments(prep)
   const expenses = carnet.expensesOf(trip)
   const photos = useTripPhotos(trip).photos
   const nb = carnet.notebookOf(trip.id)
@@ -75,29 +77,31 @@ function Onsite({ trip }: { trip: Trip }) {
         <section className="card csection">
           <div className="eyebrow">Programme du jour</div>
           <div>
-            {TODAY_PROGRAM.map((p, i) => (
-              <div key={p.time} className={cx('row prog', i === 0 && 'row--first')} data-state={p.state}>
-                <span className="prog__time">{p.time}</span>
-                <span className="prog__dot" />
-                <span className="row__body">{p.label}</span>
+            {program.length === 0 && <p className="muted">Rien de prévu. Remplis l'étape Itinéraire dans Préparer.</p>}
+            {program.map((v, i) => (
+              <div key={i} className={cx('row', i === 0 && 'row--first')}>
+                <span className="row__body">{v}</span>
               </div>
             ))}
           </div>
         </section>
-        <section className="card csection">
-          <div className="eyebrow">Carte du voyage</div>
-          <TripMap pins={trip.pins.map(([label, lon, lat], i) => ({ label, lon, lat, n: i + 1 }))} height={220} />
-        </section>
+        {trip.pins.length > 0 && (
+          <section className="card csection">
+            <div className="eyebrow">Carte du voyage</div>
+            <TripMap pins={trip.pins.map(([label, lon, lat], i) => ({ label, lon, lat, n: i + 1 }))} height={220} />
+          </section>
+        )}
         <section className="card csection">
           <div className="spread">
             <span className="eyebrow">Réservations et documents</span>
             <strong className="okline">Hors ligne ✓</strong>
           </div>
           <div>
-            {DOCUMENTS.map((d, i) => (
+            {documents.length === 0 && <p className="muted">Aucun document noté. Ajoute-les à l'étape Documents.</p>}
+            {documents.map((d, i) => (
               <div key={d.label} className={cx('row', i === 0 && 'row--first')}>
-                <Sticker emoji={d.emoji} color={d.color} size={34} />
                 <span className="row__body row__title">{d.label}</span>
+                <span className="meta">{d.value}</span>
               </div>
             ))}
           </div>

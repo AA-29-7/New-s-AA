@@ -24,18 +24,29 @@ export function PrepScreen() {
   const prep = preps[id]
 
   if (carnet.loading) return <div className="page carnet" aria-busy="true"><div className="skeleton skeleton--row" /><div className="skeleton tripskeleton" /></div>
-  if (!prep) return <Navigate to={`${BASE}/preparer`} replace />
-
-  const done = stepsDone(prep.steps)
-  const suggested = suggestedStep(prep.steps)?.id
-  const total = plannedBudget(prep)
-  const level = budgetStatus(total, prep.ideal, prep.limit).level
-
   const create = () => {
     const newId = `n${Date.now()}`
     carnet.addPrep(blankPrep(newId, 'Nouveau voyage'))
     navigate(`${BASE}/preparer/${newId}`)
   }
+
+  if (!prep && tripId) return <Navigate to={`${BASE}/preparer`} replace />
+  if (!prep) {
+    return (
+      <div className="page carnet">
+        <ScreenHead eyebrow="Carnet de voyage" title="Préparer" />
+        <p className="muted">Aucun voyage en préparation.</p>
+        <button type="button" className="btn btn--primary" onClick={create}>
+          + Nouveau voyage
+        </button>
+      </div>
+    )
+  }
+
+  const done = stepsDone(prep.steps)
+  const suggested = suggestedStep(prep.steps)?.id
+  const total = plannedBudget(prep)
+  const level = budgetStatus(total, prep.ideal, prep.limit).level
 
   return (
     <div className="page carnet">
