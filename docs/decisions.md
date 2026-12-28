@@ -212,3 +212,6 @@
 - Écarté : créer un voyage au nom de l'autre (les règles l'interdisent) : « Commun » ou « Perso ».
 - Conséquences : « Commun / Perso » ne change pas après la création (dupliquer). Un voyage
   perso de l'autre ne se gère pas. Un déploiement sans configuration Firebase échoue.
+- Décision : la préprod porte les vraies données, `VITE_SEED_DEMO` passe à `false`
+  (aucun module n'y sème de démonstration, Habitudes compris). Remplace la démo
+  prévue le 2026-11-13.
