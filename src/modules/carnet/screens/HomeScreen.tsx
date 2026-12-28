@@ -7,6 +7,7 @@ import { ProgressBar, Sheet, Sticker, cx } from '../../../shared/ui'
 import { HOME_SECTIONS } from '../data/demo'
 import { balanceText, eur, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
 import { overrun } from '../money'
+import { Backup } from '../parts/Backup'
 import { BASE, ScreenHead, usePrepareOffer } from '../parts/common'
 import { Gauge, OwnerTag, TripSticker, formatRange, shortMonth } from '../parts/bits'
 import { tripDay, daysUntil, useCarnet } from '../store'
@@ -291,6 +292,7 @@ export function HomeScreen() {
           Terminer
         </button>
       </Sheet>
+      <Backup />
     </div>
   )
 }

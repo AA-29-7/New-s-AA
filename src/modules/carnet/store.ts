@@ -4,6 +4,7 @@ import { parseIso } from '../../shared/lib/dates'
 import { useToday } from '../../shared/lib/useToday'
 import { usePerson, type Owner } from '../../shared/person'
 import { blankPrep, DEFAULT_PREFS } from './data/demo'
+import type { ImportRow } from './importer'
 import { balance, copyTrip, daysUntil, duplicatePrep, generatedExpenses, newTrip, onsiteTrip, preparableIds, selectTrips } from './logic'
 import {
   ownerUid,
@@ -97,6 +98,7 @@ function useCarnetData() {
       homeOrder: mine?.homeOrder ?? DEFAULT_PREFS.homeOrder,
       homeOn: mine?.homeOn ?? DEFAULT_PREFS.homeOn,
       origin: mine?.origin ?? DEFAULT_PREFS.origin,
+      exportedAt: mine?.exportedAt ?? 0,
       lastCat: mine?.lastCat ?? DEFAULT_PREFS.lastCat,
       filters: mine?.filters ?? DEFAULT_PREFS.filters,
     }
@@ -166,6 +168,16 @@ function useCarnetData() {
       },
       settle: (trip: Trip) => {
         if (trip.owner === 'both') fire(tripsRepo.edit(trip.id, { settled: true, settledDiff: balance(expensesOf(trip)).diff }))
+      },
+      /** Ajoute des dépenses reprises ; `settled` : elles étaient déjà remboursées. */
+      importExpenses: (trip: Trip, rows: ImportRow[], settled: boolean) => {
+        const before = expensesOf(trip)
+        const now = Date.now()
+        rows.forEach((r, i) => fire(expensesRepo.create({ ...r, tripId: trip.id, at: now + i, ownerId: ownerUid(trip.owner, uidOf) })))
+        if (settled && trip.owner === 'both') {
+          const already = trip.settledDiff ?? (trip.settled ? balance(before).diff : 0)
+          fire(tripsRepo.edit(trip.id, { settled: true, settledDiff: already + balance(rows as Expense[]).diff }))
+        }
       },
       updateExpense: (id: string, patch: Partial<Omit<Expense, 'id' | 'at' | 'pending'>>) => fire(expensesRepo.edit(id, patch)),
       removeExpense: (id: string) => fire(expensesRepo.remove(id)),

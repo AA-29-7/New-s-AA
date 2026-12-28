@@ -338,6 +338,7 @@ export const DEFAULT_PREFS = {
   homeOrder: ['prep', 'frise', 'saved', 'souv', 'solde', 'budget'] as HomeSectionId[],
   homeOn: { prep: true, frise: true, saved: true } as Partial<Record<HomeSectionId, boolean>>,
   origin: 'Paris',
+  exportedAt: 0,
   lastCat: 'resto' as CatId,
   filters: { per: ['Pour deux'] } as Record<string, string[]>,
 }

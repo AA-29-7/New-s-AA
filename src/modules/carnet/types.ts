@@ -195,6 +195,8 @@ export interface Prefs {
   homeOrder: HomeSectionId[]
   homeOn: Partial<Record<HomeSectionId, boolean>>
   origin: string
+  /** Dernier téléchargement des données, 0 = jamais. */
+  exportedAt: number
   lastCat: CatId
   filters: Record<string, string[]>
 }

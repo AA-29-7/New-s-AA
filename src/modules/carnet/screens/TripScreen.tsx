@@ -8,6 +8,7 @@ import { BASE, Soon } from '../parts/common'
 import { CurrencyCard } from '../parts/CurrencyCard'
 import { ExpenseRow } from '../parts/ExpenseRow'
 import { ExpenseSheet } from '../parts/ExpenseSheet'
+import { ImportSheet } from '../parts/ImportSheet'
 import { Notebook } from '../parts/Notebook'
 import { Photos } from '../parts/Photos'
 import { TripActions } from '../parts/TripActions'
@@ -55,6 +56,7 @@ export function TripScreen() {
   const [adding, setAdding] = useState(false)
   const [going, setGoing] = useState(false)
   const [editing, setEditing] = useState<Expense>()
+  const [importing, setImporting] = useState(false)
   const { me } = usePerson()
 
   if (carnet.loading) return <TripSkeleton />
@@ -205,6 +207,11 @@ export function TripScreen() {
               )}
             </section>
             {canEdit && <CurrencyCard key={trip.id} trip={trip} />}
+            {canEdit && (
+              <button type="button" className="btn btn--outline btn--block" onClick={() => setImporting(true)}>
+                Importer des dépenses
+              </button>
+            )}
           </div>
         )}
 
@@ -240,6 +247,7 @@ export function TripScreen() {
         </button>
       )}
       <TripSheet trip={trip} needDates open={going} onClose={() => setGoing(false)} />
+      <ImportSheet trip={trip} expenses={expenses} open={importing} onClose={() => setImporting(false)} />
       <ExpenseSheet trip={trip} open={adding} onClose={() => setAdding(false)} />
       <ExpenseSheet trip={trip} expense={editing} open={!!editing} onClose={() => setEditing(undefined)} />
     </div>
