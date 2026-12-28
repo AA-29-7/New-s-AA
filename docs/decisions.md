@@ -226,3 +226,14 @@
   d'OpenStreetMap (nom d'un lieu saisi). Seuls le code de la devise ou le nom du lieu sont envoyés.
 - **Alerte de budget** : seulement après un budget choisi.
 - **Non fait** : partage en lecture avec la famille (accès public aux données), notifications (voir `notifications.md`).
+
+## 2026-12-28 — Discover alimenté par une tâche planifiée
+
+- Une tâche Claude cherche des offres tous les 3 jours et pousse `offres.json` sur `claude/offres` ; une action
+  GitHub les importe dans la préprod, sans validation humaine. Consigne : `discover-auto-consigne.md`.
+- Offre automatique retirée après 9 jours, sauf si enregistrée ou écartée par l'un des deux. Prix sans lien : retiré.
+- « Nouvelle recherche » ouvre la page des tâches planifiées. Écarté : déclenchement depuis l'appli (clé exposée
+  ou serveur payant), écriture directe dans Firestore par la tâche (clé donnant accès à tout, Journal compris).
+- Le dépôt est public : les offres déposées sont visibles.
+- **Risque accepté** : la tâche lit des pages web et peut écrire dans le dépôt ; détournée, elle pourrait modifier un
+  workflow et atteindre la clé. La consigne le limite, sans barrière technique.

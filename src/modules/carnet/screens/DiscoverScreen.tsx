@@ -98,6 +98,10 @@ export function DiscoverScreen() {
             ))}
           </datalist>
         </label>
+        <a className="link-btn" href="https://claude.ai/code/routines" target="_blank" rel="noreferrer">
+          Nouvelle recherche ↗
+        </a>
+        <span className="meta">depuis le compte Claude qui porte la tâche, puis « Run now »</span>
       </div>
 
       <div className="chips noscroll">

@@ -7,6 +7,8 @@ Préparer, vivre et garder en mémoire les voyages. Spécification :
 - `index.tsx` : routes du module (`/carnet/*`), résumé pour l'accueil, navigation.
 - `screens/` : Accueil, Nos voyages, Fiche voyage, Préparer, Étape, Discover, Sur place.
 - `parts/` : feuille « Nouvelle dépense », photos, carnet, carte (Leaflet + OpenStreetMap).
+- `autoOffers.ts` : règles de l'import automatique des offres (pures, `tests/unit/autoOffers.test.ts`),
+  utilisées par `scripts/import-offers.mjs` ; consigne de la tâche : `docs/discover-auto-consigne.md`.
 - `logic.ts` : règles métier pures (qui doit quoi, budget, étapes, filtres), testées
   dans `tests/unit/carnet.test.ts`.
 - `store.ts` : données Firestore (`trips`, `tripExpenses`, `tripNotes`, `tripPhotos`, `tripPreps`,
