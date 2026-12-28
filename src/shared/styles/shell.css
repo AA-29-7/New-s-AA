@@ -83,6 +83,32 @@
   box-shadow: 0 0 0 3px var(--user-base), var(--shadow-nav);
 }
 
+/* Mobile : rien ne doit élargir la page. Sinon Chrome Android agrandit la zone
+   d'affichage et la barre basse (fixed) sort de l'écran. */
+@media (max-width: 899.98px) {
+  .shell__main {
+    overflow-x: clip;
+    overflow-wrap: break-word;
+  }
+  /* Textes saisis (nom, souvenir, adresse collée) : coupés plutôt que rognés. */
+  .shell__main :is(.card, .inset) {
+    overflow-wrap: anywhere;
+  }
+  /* Les montants, eux, ne se coupent jamais. */
+  .shell__main :is(strong, .cnum, .cbig) {
+    overflow-wrap: normal;
+  }
+  /* En-tête sans gommette : le titre reste entier, le bouton passe à la ligne. */
+  .shell__main .chead__text:first-child {
+    min-width: 8.5rem;
+  }
+  .shell__main :is(.btn--block, .spread > .btn) {
+    padding-block: var(--space-2);
+    white-space: normal;
+    text-align: center;
+  }
+}
+
 @media (min-width: 900px) {
   .shell {
     display: flex;
