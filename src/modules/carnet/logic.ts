@@ -316,3 +316,15 @@ export function groupTrips(trips: Trip[], today: Date): Record<'upcoming' | 'ide
     shelved: trips.filter((t) => t.state),
   }
 }
+
+/** Copie d'une préparation sous un autre nom, dates effacées. */
+export function duplicatePrep(prep: PrepTrip, id: string, name: string): PrepTrip {
+  const copy = structuredClone(prep)
+  const dates = copy.steps.find((s) => s.id === 'dates')
+  if (dates) {
+    dates.proposals.forEach((lines) => lines.forEach((l) => (l.v = '')))
+    dates.filled = false
+    dates.status = 'todo'
+  }
+  return { ...copy, id, name }
+}

@@ -267,3 +267,27 @@ describe('coches et semis', () => {
     expect(await r.existsOnServer('2026-11')).toBe(true)
   })
 })
+
+describe('voyages', () => {
+  const tripsOf = (uid: string) => makeRepo(clientAs(uid))<BaseDoc & { name: string }>('trips', { hid: HID, uid })
+
+  it('l’autre membre ne supprime ni ne modifie un voyage perso', async () => {
+    await tripsOf(ALICE).upsert('perso', { name: 'Solo', ownerId: ALICE })
+    await expect(tripsOf(BOB).remove('perso')).rejects.toThrow()
+    await expect(tripsOf(BOB).upsert('perso', { name: 'Autre', ownerId: ALICE })).rejects.toThrow()
+    await tripsOf(ALICE).remove('perso')
+  })
+
+  it('listEq ne renvoie que les documents du champ demandé', async () => {
+    const photos = makeRepo(clientAs(ALICE))<BaseDoc & { tripId: string }>('tripPhotos', { hid: HID, uid: ALICE })
+    await photos.upsert('a', { tripId: 't1', ownerId: null })
+    await photos.upsert('b', { tripId: 't2', ownerId: null })
+    expect((await photos.listEq({ tripId: 't1' })).map((d) => d.id)).toEqual(['a'])
+  })
+
+  it('les deux membres gèrent un voyage commun', async () => {
+    await tripsOf(ALICE).upsert('commun', { name: 'Ensemble', ownerId: null })
+    await tripsOf(BOB).upsert('commun', { name: 'Ensemble 2', ownerId: null })
+    await tripsOf(BOB).remove('commun')
+  })
+})

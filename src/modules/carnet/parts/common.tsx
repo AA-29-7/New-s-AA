@@ -56,9 +56,10 @@ export function usePrepareOffer() {
   const toast = useToast()
   return (o: Offer) => {
     const id = `d${o.id}`
-    if (!carnet.state.preps[id]) {
-      carnet.addPrep(prepFromOffer(o))
-      toast(`« ${o.destination.split(',')[0]} » pré-rempli : destination, dates, budget`)
+    if (!carnet.tripById(id) && !carnet.state.preps[id]) {
+      const name = o.destination.split(',')[0]
+      carnet.createTrip({ name, owner: 'both' }, prepFromOffer(o))
+      toast(`« ${name} » pré-rempli : destination, dates, budget`)
     }
     navigate(`${BASE}/preparer/${id}`)
   }

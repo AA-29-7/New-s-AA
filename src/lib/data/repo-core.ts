@@ -63,6 +63,11 @@ export function makeRepo(db: Firestore) {
         return merge(s.docs.map(toDoc), m.docs.map(toDoc))
       },
 
+      /** Documents dont les champs valent `eq` (lecture unique ; cache seul hors connexion). */
+      async listEq(eq: Record<string, string | number | boolean>): Promise<WithId<T>[]> {
+        return this.list(...Object.entries(eq).map(([field, value]) => where(field, '==', value)))
+      },
+
       /**
        * Écoute temps réel ; `cb` reçoit la liste fusionnée, une fois que les deux
        * requêtes ont répondu puis à chaque changement.

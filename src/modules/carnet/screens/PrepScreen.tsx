@@ -1,6 +1,5 @@
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Chip, Ring, Sticker, cx } from '../../../shared/ui'
-import { blankPrep } from '../data/demo'
 import { budgetStatus, eur, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
 import { Gauge } from '../parts/bits'
 import { BASE, ScreenHead, Soon } from '../parts/common'
@@ -25,8 +24,7 @@ export function PrepScreen() {
 
   if (carnet.loading) return <div className="page carnet" aria-busy="true"><div className="skeleton skeleton--row" /><div className="skeleton tripskeleton" /></div>
   const create = () => {
-    const newId = `n${Date.now()}`
-    carnet.addPrep(blankPrep(newId, 'Nouveau voyage'))
+    const newId = carnet.createTrip({ name: 'Nouveau voyage', owner: 'both' })
     navigate(`${BASE}/preparer/${newId}`)
   }
 

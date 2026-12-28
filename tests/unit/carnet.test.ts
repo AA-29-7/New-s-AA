@@ -9,6 +9,7 @@ import {
   generatedExpenses,
   importResponse,
   matchesFilters,
+  duplicatePrep,
   isPast,
   selectTrips,
   checkTripInput,
@@ -22,6 +23,7 @@ import {
   tripDays,
   tripStats,
 } from '../../src/modules/carnet/logic'
+import { ownerUid } from '../../src/modules/carnet/docs'
 import type { Expense } from '../../src/modules/carnet/types'
 
 const e = (who: Expense['who'], amount: number): Expense => ({ id: String(Math.random()), cat: 'resto', label: '', amount, who, day: '' })
@@ -243,5 +245,24 @@ describe('cycle de vie d’un voyage', () => {
     const stats = tripStats([old], () => [])
     expect(stats.countries).toEqual([])
     expect(stats.continents).toBe(0)
+  })
+})
+
+describe('écritures d’un voyage', () => {
+  it('donne le propriétaire Firestore d’un voyage', () => {
+    const uidOf = (p: 'alex' | 'antoine') => `uid-${p}`
+    expect(ownerUid('both', uidOf)).toBeNull()
+    expect(ownerUid('alex', uidOf)).toBe('uid-alex')
+  })
+  it('duplique une préparation sans ses dates', () => {
+    const prep = blankPrep('v', 'Oslo')
+    const line = (p: typeof prep, step: string, k: string) => p.steps.find((s) => s.id === step)!.proposals[0].find((l) => l.k === k)!
+    line(prep, 'dates', 'Aller').v = '25 mars'
+    line(prep, 'logement', 'Quartier').v = 'Centre'
+    const copy = duplicatePrep(prep, 'w', 'Oslo (copie)')
+    expect([copy.id, copy.name]).toEqual(['w', 'Oslo (copie)'])
+    expect(line(copy, 'dates', 'Aller').v).toBe('')
+    expect(line(copy, 'logement', 'Quartier').v).toBe('Centre')
+    expect(line(prep, 'dates', 'Aller').v).toBe('25 mars')
   })
 })

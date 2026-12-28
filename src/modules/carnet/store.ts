@@ -2,14 +2,16 @@ import { createContext, createElement, useContext, useMemo, useState, type React
 import { useCollection, usePeople, useRepo, type DeepPartial } from '../../lib/data'
 import { parseIso } from '../../shared/lib/dates'
 import { useToday } from '../../shared/lib/useToday'
-import { usePerson } from '../../shared/person'
-import { DEFAULT_PREFS } from './data/demo'
-import { daysUntil, generatedExpenses, selectTrips } from './logic'
+import { usePerson, type Owner } from '../../shared/person'
+import { blankPrep, DEFAULT_PREFS } from './data/demo'
+import { daysUntil, duplicatePrep, generatedExpenses, isPast, newTrip, selectTrips } from './logic'
 import {
+  ownerUid,
   prepDoc,
   prepPatch,
   toPrep,
   toTrip,
+  tripToDoc,
   type ExpenseDoc,
   type NoteDoc,
   type PhotoDoc,
@@ -45,6 +47,7 @@ function useCarnetData() {
   const expensesRepo = useRepo<ExpenseDoc>('tripExpenses')
   const notesRepo = useRepo<NoteDoc>('tripNotes')
   const prepsRepo = useRepo<PrepDoc>('tripPreps')
+  const photosRepo = useRepo<PhotoDoc>('tripPhotos')
   const prefsRepo = useRepo<PrefsDoc>('userPrefs')
   const prefsId = `carnet_${myUid}`
 
@@ -77,7 +80,13 @@ function useCarnetData() {
       preps[d.id] = toPrep(d)
       prepAt[d.id] = d.at ?? 0
     }
-    const prepOrder = Object.keys(preps).sort((a, b) => prepAt[a] - prepAt[b])
+    // « Préparer » ne propose que les idées et les voyages à venir.
+    const prepOrder = Object.keys(preps)
+      .filter((id) => {
+        const t = tripById(id)
+        return !t || (!t.state && !isPast(t, today))
+      })
+      .sort((a, b) => prepAt[a] - prepAt[b])
 
     const mine = prefsDocs.docs.find((d) => d.id === prefsId)
     const prefs: Prefs = {
@@ -90,6 +99,7 @@ function useCarnetData() {
       filters: mine?.filters ?? DEFAULT_PREFS.filters,
     }
     const priv = { ownerId: myUid, visibility: 'private' } as const
+    const ownerOf = (trip: Trip | undefined) => ownerUid(trip?.owner ?? 'both', uidOf)
     const setPrefs = (patch: DeepPartial<PrefsDoc>) => fire(prefsRepo.upsert(prefsId, { ...patch, ...priv }))
 
     const notebookOf = (tripId: string): Notebook => {
@@ -107,7 +117,19 @@ function useCarnetData() {
       const before = preps[id]
       if (!before) return
       const patch = prepPatch(before, fn(before))
-      if (Object.keys(patch).length) fire(prepsRepo.upsert(id, { ...patch, ownerId: null }))
+      if (Object.keys(patch).length) fire(prepsRepo.upsert(id, { ...patch, ownerId: ownerOf(tripById(id)) }))
+    }
+
+    /** Écrit la préparation d'un voyage, visible tout de suite sur ce téléphone. */
+    const putPrep = (prep: PrepTrip, ownerId: string | null) => {
+      const at = Date.now()
+      setOptimistic((o) => ({ ...o, [prep.id]: { prep, at } }))
+      fire(prepsRepo.upsert(prep.id, { ...prepDoc(prep, at), ownerId }))
+    }
+    const putTrip = (trip: Trip, prep: PrepTrip) => {
+      const ownerId = ownerUid(trip.owner, uidOf)
+      fire(tripsRepo.upsert(trip.id, tripToDoc(trip, ownerId)))
+      putPrep(prep, ownerId)
     }
 
     return {
@@ -158,10 +180,39 @@ function useCarnetData() {
       setPrep,
       setStep: (prepId: string, stepId: Step['id'], fn: (st: Step) => Step) =>
         setPrep(prepId, (p) => ({ ...p, steps: p.steps.map((st) => (st.id === stepId ? fn(st) : st)) })),
-      addPrep: (prep: PrepTrip) => {
-        const at = Date.now()
-        setOptimistic((o) => ({ ...o, [prep.id]: { prep, at } }))
-        fire(prepsRepo.upsert(prep.id, { ...prepDoc(prep, at), ownerId: null }))
+      /** Un voyage et sa préparation portent le même identifiant. */
+      createTrip: (input: { name: string; owner: Owner; start?: string; end?: string }, prep?: PrepTrip): string => {
+        const id = prep?.id ?? newId('v')
+        const trip = newTrip(id, input.name, input.owner, input.start, input.end)
+        putTrip(trip, prep ?? blankPrep(id, trip.name))
+        return id
+      },
+      updateTrip: (id: string, patch: Partial<Pick<Trip, 'name' | 'start' | 'end'>> & { state?: Trip['state'] | null }) => {
+        const ownerId = ownerOf(tripById(id))
+        fire(tripsRepo.upsert(id, { ...(patch as Partial<TripDoc>), ownerId }))
+        if (patch.name && preps[id]) fire(prepsRepo.upsert(id, { name: patch.name, ownerId }))
+      },
+      duplicateTrip: (id: string): string | null => {
+        const trip = tripById(id)
+        if (!trip) return null
+        const copyId = newId('v')
+        const name = `${trip.name} (copie)`
+        putTrip(newTrip(copyId, name, trip.owner), duplicatePrep(preps[id] ?? blankPrep(id, trip.name), copyId, name))
+        return copyId
+      },
+      /** Supprime le voyage et tout ce qui s'y rattache, sans attendre le réseau. */
+      deleteTrip: async (id: string) => {
+        fire(tripsRepo.remove(id))
+        fire(prepsRepo.remove(id))
+        setOptimistic(({ [id]: _gone, ...rest }) => rest)
+        for (const d of expenseDocs.docs) if (d.tripId === id) fire(expensesRepo.remove(d.id))
+        for (const d of noteDocs.docs) if (d.tripId === id) fire(notesRepo.remove(d.id))
+        // Les photos ne sont pas abonnées ici : on les liste (hors connexion, celles déjà chargées sur ce téléphone).
+        try {
+          for (const d of await photosRepo.listEq({ tripId: id })) fire(photosRepo.remove(d.id))
+        } catch (e) {
+          console.error('Photos non supprimées', e)
+        }
       },
 
       toggleSaved: (id: number) =>
