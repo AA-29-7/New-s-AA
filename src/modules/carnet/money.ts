@@ -19,7 +19,22 @@ export const globalBalanceText = (trips: Trip[], expensesOf: (t: Trip) => Expens
   owes(trips.filter((t) => t.owner === 'both').reduce((sum, t) => sum + outstanding(t, expensesOf(t)), 0))
 
 /** Montant au-dessus de la limite du voyage (0 si on est dedans). */
-export const overrun = (trip: Trip, expenses: Expense[]) => Math.max(0, totalOf(expenses) - budgetBounds(trip).limit)
+export const overrun = (trip: Trip, expenses: Expense[]) => (trip.budgetSet ? Math.max(0, totalOf(expenses) - budgetBounds(trip).limit) : 0)
+
+/** Règlement enregistré sans son montant (avant `settledDiff`) : l'écart à figer avant de modifier les dépenses. */
+export const frozenDiff = (trip: Settlement, expenses: Expense[]): number | null =>
+  trip.settled && trip.settledDiff == null ? balance(expenses).diff : null
+
+/** Montant en euros à enregistrer : une dépense dont le montant saisi n'a pas changé garde sa valeur. */
+export function amountFields(expense: Expense | undefined, value: number, foreign: boolean, trip: Pick<Trip, 'currency' | 'rate'>): Pick<Expense, 'amount' | 'orig'> {
+  const rate = trip.currency && trip.rate ? trip.rate : null
+  if (expense) {
+    const shownForeign = !!expense.orig && !!rate && expense.orig.currency === trip.currency
+    const shown = shownForeign ? expense.orig!.amount : expense.amount
+    if (foreign === shownForeign && value === shown) return { amount: expense.amount, orig: expense.orig ?? null }
+  }
+  return foreign && rate ? { amount: toEur(value, rate), orig: { amount: value, currency: trip.currency! } } : { amount: value, orig: null }
+}
 
 /** `rate` : unités de la devise pour 1 €. */
 export const toEur = (amount: number, rate: number) => Math.round((amount / rate) * 100) / 100

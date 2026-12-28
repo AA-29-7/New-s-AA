@@ -38,8 +38,8 @@ describe('après un règlement', () => {
 
 describe('budget et devises', () => {
   it('signale le dépassement de la limite', () => {
-    expect(overrun({ ...trip, limit: 100 }, [e('alex', 130)])).toBe(30)
-    expect(overrun({ ...trip, limit: 100 }, [e('alex', 100)])).toBe(0)
+    expect(overrun({ ...trip, limit: 100, budgetSet: true }, [e('alex', 130)])).toBe(30)
+    expect(overrun({ ...trip, limit: 100, budgetSet: true }, [e('alex', 100)])).toBe(0)
   })
   it('convertit au taux du voyage (unités pour 1 €)', () => {
     expect(toEur(110, 1.1)).toBe(100)

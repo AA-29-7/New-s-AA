@@ -57,6 +57,8 @@ export interface Trip {
   settledDiff?: number
   /** Devise sur place et taux (unités pour 1 €). */
   currency?: string | null
+  /** Vrai dès qu'un budget a été choisi (sinon, pas d'alerte). */
+  budgetSet?: boolean
   /** Photo de couverture choisie. */
   cover?: string | null
   /** Dossier Drive pour les photos en plus des 20. */

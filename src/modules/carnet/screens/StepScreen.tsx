@@ -129,6 +129,12 @@ export function StepScreen() {
       toast('Colle d’abord la réponse')
       return
     }
+    // Rien de reconnu : on garde le texte collé pour le corriger.
+    const unread = step.kind === 'pack' || step.kind === 'acts' ? importList(pasted).length === 0 : JSON.stringify(importResponse(step, pasted).proposals) === JSON.stringify(step.proposals) && JSON.stringify(importResponse(step, pasted).budget) === JSON.stringify(step.budget)
+    if (unread) {
+      toast('Rien de reconnu dans cette réponse')
+      return
+    }
     if (step.kind === 'pack') addTemplate('Claude', importList(pasted))
     else if (step.kind === 'acts') {
       const found = importList(pasted).map((row) => newActivity(row.split(':')[0].trim(), row.split(':').slice(1).join(':').trim()))
@@ -297,9 +303,21 @@ export function StepScreen() {
             <strong>Total commun</strong>
             <strong className="cbig">{eur(budgetTotal(step))}</strong>
           </div>
-          <p className="meta">
-            Devise sur place : euro. Pas de conversion pour ce voyage. <Soon>Convertisseur</Soon>
-          </p>
+          {(['ideal', 'limit'] as const).map((k) => (
+            <label key={k} className="spread">
+              <span className="meta">{k === 'ideal' ? 'Budget idéal (€)' : 'Limite à ne pas dépasser (€)'}</span>
+              <DraftInput
+                className="field"
+                inputMode="numeric"
+                value={String(prep[k])}
+                sanitize={(raw) => raw.replace(/\D/g, '')}
+                onCommit={(raw) => {
+                  const v = parseInt(raw, 10) || 0
+                  if (v > 0) carnet.setBudget(prep.id, k === 'ideal' ? v : prep.ideal, k === 'limit' ? v : prep.limit)
+                }}
+              />
+            </label>
+          ))}
         </section>
       )}
 

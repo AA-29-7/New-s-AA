@@ -4,7 +4,7 @@ import { Segment, Sheet, Sticker, cx, useOnline, useToast } from '../../../share
 import { CATEGORIES, CATEGORY } from '../data/demo'
 import { eur } from '../logic'
 import { useCarnet } from '../store'
-import { toEur } from '../money'
+import { amountFields } from '../money'
 import type { CatId, Expense, Payer, Trip } from '../types'
 import { shortDay } from './bits'
 
@@ -43,7 +43,8 @@ export function ExpenseSheet({ trip, expense, open, onClose }: { trip: Trip; exp
   }, [open, expense?.id])
 
   const value = parseFloat(amount.replace(',', '.')) || 0
-  const euros = foreign && rate ? toEur(value, rate) : value
+  const money = amountFields(expense, value, foreign, trip)
+  const euros = money.amount
   const share = split === 'half' ? 0.5 : split === 'alex' ? 1 : split === 'antoine' ? 0 : Math.min(100, Number(percent) || 0) / 100
   const help =
     who === 'commun'
@@ -60,20 +61,19 @@ export function ExpenseSheet({ trip, expense, open, onClose }: { trip: Trip; exp
     const fields = {
       cat,
       label: label.trim() || CATEGORY[cat].name,
-      amount: euros,
+      ...money,
       who,
       day: day.trim(),
       share,
-      orig: foreign && rate ? { amount: value, currency: trip.currency! } : null,
     }
-    if (expense) carnet.updateExpense(expense.id, fields)
+    if (expense) carnet.updateExpense(trip, expense.id, fields)
     else carnet.addExpense(trip, fields)
     toast(`${expense ? 'Dépense corrigée' : `+${eur(euros)} · ${CATEGORY[cat].name}`}${online ? '' : ' · en attente d’envoi'}`)
     onClose()
   }
   const remove = () => {
     if (!expense) return
-    carnet.removeExpense(expense.id)
+    carnet.removeExpense(trip, expense.id)
     toast('Dépense supprimée')
     onClose()
   }

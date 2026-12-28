@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { downloadJson, exportAll } from '../../../lib/data/export'
 import { useScope } from '../../../lib/data/session'
-import { useToast } from '../../../shared/ui'
+import { useOnline, useToast } from '../../../shared/ui'
 import { useCarnet } from '../store'
 
 const MONTH = 30 * 24 * 3600 * 1000
@@ -11,11 +11,17 @@ export function Backup() {
   const carnet = useCarnet()
   const scope = useScope()
   const toast = useToast()
+  const online = useOnline()
   const [busy, setBusy] = useState(false)
   const last = carnet.state.exportedAt
   const late = carnet.trips.length > 0 && Date.now() - last > MONTH
 
   const download = async () => {
+    // Hors ligne, la copie serait incomplète (photos jamais ouvertes sur ce téléphone).
+    if (!online) {
+      toast('Il faut du réseau pour une copie complète')
+      return
+    }
     setBusy(true)
     try {
       downloadJson(await exportAll(scope), `le-qg-${new Date().toISOString().slice(0, 10)}.json`)

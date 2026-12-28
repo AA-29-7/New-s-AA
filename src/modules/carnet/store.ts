@@ -1,10 +1,11 @@
-import { createContext, createElement, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useCollection, usePeople, useRepo, type DeepPartial } from '../../lib/data'
 import { parseIso } from '../../shared/lib/dates'
 import { useToday } from '../../shared/lib/useToday'
 import { usePerson, type Owner } from '../../shared/person'
 import { blankPrep, DEFAULT_PREFS } from './data/demo'
 import type { ImportRow } from './importer'
+import { frozenDiff } from './money'
 import { balance, withDates, copyTrip, daysUntil, duplicatePrep, generatedExpenses, newTrip, onsiteTrip, preparableIds, selectTrips } from './logic'
 import {
   ownerUid,
@@ -117,6 +118,10 @@ function useCarnetData() {
       }
     }
 
+    const freezeSettlement = (trip: Trip) => {
+      const diff = frozenDiff(trip, expensesOf(trip))
+      if (diff != null) fire(tripsRepo.edit(trip.id, { settledDiff: diff }))
+    }
     const setPrep = (id: string, fn: (p: PrepTrip) => PrepTrip) => {
       const before = preps[id]
       if (!before) return
@@ -164,15 +169,18 @@ function useCarnetData() {
           )
         }
         fire(expensesRepo.upsert(newId('e'), { ...e, tripId: trip.id, at: base, ownerId: null }))
-        if (trip.settled && trip.owner === 'both') fire(tripsRepo.edit(trip.id, { settled: false }))
+        freezeSettlement(trip)
         setPrefs({ lastCat: e.cat as CatId })
       },
       settle: (trip: Trip) => {
         if (trip.owner === 'both') fire(tripsRepo.edit(trip.id, { settled: true, settledDiff: balance(expensesOf(trip)).diff }))
       },
+      /** Avant de toucher aux dépenses d'un voyage réglé à l'ancienne, on fige ce qui a été réglé. */
+      freezeSettlement,
       /** Ajoute des dépenses reprises ; `settled` : elles étaient déjà remboursées. */
       importExpenses: (trip: Trip, rows: ImportRow[], settled: boolean) => {
         const before = expensesOf(trip)
+        freezeSettlement(trip)
         const now = Date.now()
         rows.forEach((r, i) => fire(expensesRepo.create({ ...r, tripId: trip.id, at: now + i, ownerId: ownerUid(trip.owner, uidOf) })))
         if (settled && trip.owner === 'both') {
@@ -180,8 +188,18 @@ function useCarnetData() {
           fire(tripsRepo.edit(trip.id, { settled: true, settledDiff: already + balance(rows as Expense[]).diff }))
         }
       },
-      updateExpense: (id: string, patch: Partial<Omit<Expense, 'id' | 'at' | 'pending'>>) => fire(expensesRepo.edit(id, patch)),
-      removeExpense: (id: string) => fire(expensesRepo.remove(id)),
+      updateExpense: (trip: Trip, id: string, patch: Partial<Omit<Expense, 'id' | 'at' | 'pending'>>) => {
+        freezeSettlement(trip)
+        fire(expensesRepo.edit(id, patch))
+      },
+      removeExpense: (trip: Trip, id: string) => {
+        freezeSettlement(trip)
+        fire(expensesRepo.remove(id))
+      },
+      setBudget: (tripId: string, ideal: number, limit: number) => {
+        if (trips.some((t) => t.id === tripId)) fire(tripsRepo.edit(tripId, { ideal, limit, budgetSet: true }))
+        setPrep(tripId, (p) => ({ ...p, ideal, limit }))
+      },
       setPins: (tripId: string, pins: Trip['pins']) => fire(tripsRepo.edit(tripId, { pins: pins.map(([label, lon, lat]) => ({ label, lon, lat })) })),
       setCurrency: (tripId: string, currency: string | null, rate: number | null) => fire(tripsRepo.edit(tripId, { currency, rate })),
 
@@ -299,6 +317,21 @@ export function useTripPhotos(trip: Trip) {
     remove: (photo: Photo) => fire(photosRepo.remove(photo.id)),
     setCaption: (id: string, caption: string) => fire(photosRepo.edit(id, { caption })),
   }
+}
+
+/** L'image d'une seule photo (couverture), sans charger toute la galerie. */
+export function usePhotoData(id: string | null | undefined): string | undefined {
+  const photosRepo = useRepo<PhotoDoc>('tripPhotos')
+  const [data, setData] = useState<{ id: string; data?: string }>()
+  useEffect(() => {
+    if (!id) return
+    let live = true
+    void photosRepo.get(id).then((d) => live && setData({ id, data: d?.data })).catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [id, photosRepo])
+  return data && data.id === id ? data.data : undefined
 }
 
 /* ---------- Résumé pour l'accueil du QG ---------- */

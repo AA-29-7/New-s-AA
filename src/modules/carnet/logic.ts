@@ -129,6 +129,8 @@ export function regenerate(step: Step): Step {
  * l'ordre, les lignes restantes. Les lignes gardées ne changent pas.
  */
 export function importResponse(step: Step, text: string): Step {
+  // Claude met volontiers des libellés en gras.
+  text = text.replace(/\*\*|__|^\s*#+\s*/gm, '')
   if (step.kind === 'budget' && step.budget) return importBudget(step, text)
   const rows = text
     .split('\n')
@@ -190,7 +192,11 @@ export function claudePrompt(prep: PrepTrip, step: Step, adjust: string, trip?: 
     `Étape à préparer : ${step.title}.`,
     kept.length ? `À garder tel quel :\n${kept.join('\n')}` : '',
     adjust.trim() ? `Ajustement demandé : ${adjust.trim()}.` : '',
-    `Réponds uniquement avec ces lignes, au format « Libellé : valeur » :\n${wanted.join('\n')}`,
+    step.kind === 'acts'
+      ? 'Propose 5 à 10 activités. Réponds uniquement avec une ligne par activité, au format « Nom : lieu ».'
+      : step.kind === 'pack'
+        ? 'Propose notre liste d’affaires. Réponds uniquement avec un objet par ligne, sans titres.'
+        : `Réponds uniquement avec ces lignes, au format « Libellé : valeur » :\n${wanted.join('\n')}`,
   ]
     .filter(Boolean)
     .join('\n\n')
@@ -390,12 +396,15 @@ function importBudget(step: Step, text: string): Step {
   const budget = { ...step.budget! }
   let found = false
   for (const row of importList(text)) {
-    const m = /^([^:]+):\D*(\d[\d\s.]*)/.exec(row)
+    const m = /^([^:]+):(.*)$/.exec(row)
     const cat = m && CATEGORY_NAMES.find(([, name]) => plain(name).startsWith(plain(m[1])))
-    if (m && cat) {
-      budget[cat[0]] = Number(m[2].replace(/[\s.]/g, ''))
-      found = true
-    }
+    if (!m || !cat) continue
+    // Le dernier montant en euros est le total (« 3 nuits à 120 €, soit 360 € »).
+    const euros = [...m[2].matchAll(/(\d[\d\s.]*)(?:,\d+)?\s*€/g)].pop()?.[1]
+    const amount = euros ?? /\d[\d\s.]*/.exec(m[2])?.[0]
+    if (!amount) continue
+    budget[cat[0]] = Number(amount.replace(/[\s.]/g, ''))
+    found = true
   }
   return found ? { ...step, budget, status: step.status === 'ok' ? 'ok' : 'ia', filled: true } : step
 }

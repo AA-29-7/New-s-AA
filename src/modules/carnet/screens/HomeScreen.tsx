@@ -5,7 +5,7 @@ import { usePerson } from '../../../shared/person'
 import { THEME_OPTIONS, useTheme } from '../../../shared/theme'
 import { ProgressBar, Sheet, Sticker, cx } from '../../../shared/ui'
 import { HOME_SECTIONS } from '../data/demo'
-import { balanceText, eur, isIdea, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
+import { balanceText, canManage, eur, isIdea, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
 import { overrun } from '../money'
 import { Backup } from '../parts/Backup'
 import { BASE, ScreenHead, usePrepareOffer } from '../parts/common'
@@ -39,9 +39,10 @@ export function HomeScreen() {
   const [custom, setCustom] = useState(false)
 
   const next = carnet.nextTrip
-  // Sans voyage daté, l'idée en préparation reste visible.
-  const idea = next ? undefined : carnet.trips.find((t) => isIdea(t) && !t.state && !!state.preps[t.id])
   const { me } = usePerson()
+  // Sans voyage daté, l'idée en préparation reste visible.
+  const idea = next ? undefined : carnet.trips.find((t) => isIdea(t) && !t.state && canManage(t, me) && !!state.preps[t.id])
+  
   const prepared = next ?? idea
   const prep = prepared ? state.preps[prepared.id] : undefined
   const days = next ? Math.max(0, daysUntil(next)) : 0

@@ -1,7 +1,7 @@
 import { useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { DraftInput, Sheet, Sticker, cssVars, cx, useToast } from '../../../shared/ui'
 import { safeUrl } from '../offers'
-import { MAX_PHOTOS, useCarnet, useTripPhotos } from '../store'
+import { MAX_PHOTOS, useCarnet, usePhotoData, useTripPhotos } from '../store'
 import type { Photo, Trip } from '../types'
 import { Cover } from './bits'
 
@@ -38,11 +38,11 @@ export function useAddPhotos(trip: Trip) {
   }
 }
 
-/** En-tête d'un voyage : la photo de couverture choisie, sinon l'emoji. */
+/** En-tête d'un voyage : la photo de couverture choisie, sinon l'emoji. Ne charge que cette photo. */
 export function TripCover({ trip }: { trip: Trip }) {
-  const cover = useTripPhotos(trip).photos.find((p) => p.id === trip.cover)
-  return cover?.data ? (
-    <PhotoTile photo={cover} className="tripcover tripcover--photo" />
+  const data = usePhotoData(trip.cover)
+  return data ? (
+    <PhotoTile photo={{ id: trip.cover!, data }} className="tripcover tripcover--photo" />
   ) : (
     <Cover color={trip.color} emoji={trip.emoji} rotate={trip.rotate} sticker={64} className="tripcover" />
   )
