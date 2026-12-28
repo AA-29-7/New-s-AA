@@ -9,6 +9,7 @@ import {
   generatedExpenses,
   importResponse,
   matchesFilters,
+  itineraryOf,
   duplicatePrep,
   isPast,
   selectTrips,
@@ -264,5 +265,16 @@ describe('écritures d’un voyage', () => {
     expect(line(copy, 'dates', 'Aller').v).toBe('')
     expect(line(copy, 'logement', 'Quartier').v).toBe('Centre')
     expect(line(prep, 'dates', 'Aller').v).toBe('25 mars')
+  })
+})
+
+describe('itinéraire d’un voyage', () => {
+  it('reprend la préparation quand le voyage n’a pas d’itinéraire', () => {
+    const prep = blankPrep('v', 'Oslo')
+    prep.steps.find((s) => s.id === 'itin')!.proposals[0][1].v = 'Fjord'
+    const trip = newTrip('v', 'Oslo', 'both')
+    expect(itineraryOf(trip, prep)).toEqual([{ day: 'Jour 2', text: 'Fjord' }])
+    expect(itineraryOf({ ...trip, itinerary: ['Arrivée'] }, prep)).toEqual([{ day: 'Jour 1', text: 'Arrivée' }])
+    expect(itineraryOf(trip, undefined)).toEqual([])
   })
 })

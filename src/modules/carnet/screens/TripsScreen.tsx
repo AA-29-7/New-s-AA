@@ -3,14 +3,34 @@ import { Link } from 'react-router-dom'
 import { usePerson, type Person } from '../../../shared/person'
 import { Chip, Segment, cssVars } from '../../../shared/ui'
 import { CATEGORIES } from '../data/demo'
-import { eur, totalOf, tripStats } from '../logic'
-import { Cover, OwnerTag, formatRange, shortMonth } from '../parts/bits'
+import { eur, groupTrips, totalOf, tripStats } from '../logic'
+import { Cover, OwnerTag, TripSticker, formatRange, shortMonth } from '../parts/bits'
 import { BASE, ScreenHead } from '../parts/common'
-import { isPast, useCarnet } from '../store'
+import { TripSheet } from '../parts/TripSheet'
+import { useCarnet } from '../store'
+import type { Trip } from '../types'
 
 type PersoFilter = 'tous' | Person
 
-/** « Nos voyages » : statistiques et liste des voyages passés. */
+/** Voyages sans comptes à montrer : à venir, idées, mis de côté. */
+function TripRows({ trips, note }: { trips: Trip[]; note: (t: Trip) => string }) {
+  return (
+    <div>
+      {trips.map((t, i) => (
+        <Link key={t.id} to={`${BASE}/voyages/${t.id}`} state={{ from: 'trips' }} className={i === 0 ? 'row row--first crow' : 'row crow'}>
+          <TripSticker trip={t} size={34} />
+          <div className="row__body">
+            <div className="row__title ellipsis">{t.name}</div>
+            <div className="meta">{note(t)}</div>
+          </div>
+          <span className="link-btn">Ouvrir ›</span>
+        </Link>
+      ))}
+    </div>
+  )
+}
+
+/** « Nos voyages » : à venir, idées, voyages passés avec leurs statistiques, mis de côté. */
 export function TripsScreen() {
   const { me } = usePerson()
   const carnet = useCarnet()
@@ -19,17 +39,26 @@ export function TripsScreen() {
   const [stat, setStat] = useState<'cat' | 'pays'>('cat')
   const [view, setView] = useState<'list' | 'grid'>('list')
 
-  // Les voyages en cours ou à venir ne comptent pas dans les statistiques ni dans la liste.
-  const trips = carnet.trips.filter((t) => isPast(t))
+  const [adding, setAdding] = useState(false)
+  const shown = carnet.trips
     .filter((t) => (tab === 'commun' ? t.owner === 'both' : t.owner !== 'both'))
     .filter((t) => tab === 'commun' || perso === 'tous' || t.owner === perso)
-    .sort((a, b) => b.start.localeCompare(a.start))
+  // Seuls les voyages passés comptent dans les statistiques.
+  const { upcoming, ideas, past: trips, shelved } = groupTrips(shown, new Date())
   const stats = tripStats(trips, carnet.expensesOf)
   const plural = (n: number, w: string) => `${n} ${w}${n > 1 ? 's' : ''}`
 
   return (
     <div className="page carnet">
-      <ScreenHead eyebrow="Carnet de voyage" title="Nos voyages" />
+      <ScreenHead
+        eyebrow="Carnet de voyage"
+        title="Nos voyages"
+        action={
+          <button type="button" className="btn btn--surface btn--compact" onClick={() => setAdding(true)}>
+            + Voyage
+          </button>
+        }
+      />
       <Segment
         options={[
           { value: 'commun', label: 'Communs' },
@@ -48,6 +77,19 @@ export function TripsScreen() {
             </Chip>
           ))}
         </div>
+      )}
+
+      {upcoming.length > 0 && (
+        <section className="card csection">
+          <div className="eyebrow">À venir</div>
+          <TripRows trips={upcoming} note={(t) => formatRange(t.start, t.end)} />
+        </section>
+      )}
+      {ideas.length > 0 && (
+        <section className="card csection">
+          <div className="eyebrow">Idées</div>
+          <TripRows trips={ideas} note={() => 'Sans dates'} />
+        </section>
       )}
 
       <section className="card csection">
@@ -106,7 +148,7 @@ export function TripsScreen() {
       </section>
 
       <div className="spread">
-        <strong>{plural(trips.length, 'voyage')}</strong>
+        <strong>Passés · {plural(trips.length, 'voyage')}</strong>
         <Segment
           size="sm"
           inline
@@ -120,7 +162,7 @@ export function TripsScreen() {
         />
       </div>
 
-      {trips.length === 0 && <p className="muted">Aucun voyage ici pour l'instant.</p>}
+      {trips.length === 0 && <p className="muted">Aucun voyage passé pour l'instant. « + Voyage » avec d'anciennes dates en ajoute un.</p>}
       {view === 'list' ? (
         <div className="grid-auto carnet__grid">
           {trips.map((t) => (
@@ -132,7 +174,7 @@ export function TripsScreen() {
                   <strong className="tripcard__total">{eur(totalOf(carnet.expensesOf(t)))}</strong>
                 </span>
                 <span className="meta">{formatRange(t.start, t.end)}</span>
-                <span className="tripcard__memory">« {t.memory} »</span>
+                {t.memory && <span className="tripcard__memory">« {t.memory} »</span>}
                 <OwnerTag owner={t.owner} />
               </span>
             </Link>
@@ -151,6 +193,13 @@ export function TripsScreen() {
           ))}
         </div>
       )}
+      {shelved.length > 0 && (
+        <details className="card csection">
+          <summary className="eyebrow">Archivés et annulés · {shelved.length}</summary>
+          <TripRows trips={shelved} note={(t) => (t.state === 'annule' ? 'Annulé' : 'Archivé')} />
+        </details>
+      )}
+      <TripSheet open={adding} onClose={() => setAdding(false)} />
     </div>
   )
 }

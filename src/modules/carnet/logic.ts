@@ -328,3 +328,10 @@ export function duplicatePrep(prep: PrepTrip, id: string, name: string): PrepTri
   }
   return { ...copy, id, name }
 }
+
+/** Itinéraire affiché sur la fiche : celui du voyage, sinon celui de la préparation. */
+export function itineraryOf(trip: Pick<Trip, 'itinerary'>, prep: PrepTrip | undefined): { day: string; text: string }[] {
+  if (trip.itinerary.length) return trip.itinerary.map((text, i) => ({ day: `Jour ${i + 1}`, text }))
+  const step = prep?.steps.find((s) => s.id === 'itin')
+  return (step?.proposals[step.selected] ?? []).filter((l) => l.v).map((l) => ({ day: l.k, text: l.v }))
+}
