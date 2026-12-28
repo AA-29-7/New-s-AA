@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { usePerson } from '../../../shared/person'
 import { Segment, Sheet, useToast } from '../../../shared/ui'
-import { checkTripInput, continentOf } from '../logic'
+import { checkTripInput, continentOf, newTrip, withDates } from '../logic'
 import { useCarnet } from '../store'
 import type { Trip } from '../types'
 
@@ -46,6 +46,8 @@ export function TripSheet({
     let id = trip?.id
     if (id) carnet.updateTrip(id, { name: name.trim(), start, end, country: country.trim(), continent: continentOf(country) })
     else id = carnet.createTrip({ name, owner: owner === 'me' ? me : 'both', start, end, country })
+    if (start && carnet.state.preps[id]) carnet.setStep(id, 'dates', (s) => withDates(s, { ...(trip ?? newTrip(id!, name, 'both')), start, end }))
+    if (!trip) toast(`« ${name.trim()} » créé`)
     onClose()
     onSaved?.(id, end)
   }

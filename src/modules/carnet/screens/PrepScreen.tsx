@@ -24,7 +24,8 @@ export function PrepScreen() {
   const carnet = useCarnet()
   const navigate = useNavigate()
   const { preps, prepOrder } = carnet.state
-  const id = tripId ?? prepOrder[0]
+  const soon = carnet.nextTrip?.id
+  const id = tripId ?? (soon && prepOrder.includes(soon) ? soon : prepOrder[0])
   const prep = preps[id]
   const trip = carnet.tripById(id)
   const { me } = usePerson()

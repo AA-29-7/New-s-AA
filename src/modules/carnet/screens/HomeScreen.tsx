@@ -5,7 +5,7 @@ import { usePerson } from '../../../shared/person'
 import { THEME_OPTIONS, useTheme } from '../../../shared/theme'
 import { ProgressBar, Sheet, Sticker, cx } from '../../../shared/ui'
 import { HOME_SECTIONS } from '../data/demo'
-import { balanceText, eur, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
+import { balanceText, eur, isIdea, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
 import { overrun } from '../money'
 import { Backup } from '../parts/Backup'
 import { BASE, ScreenHead, usePrepareOffer } from '../parts/common'
@@ -39,8 +39,11 @@ export function HomeScreen() {
   const [custom, setCustom] = useState(false)
 
   const next = carnet.nextTrip
+  // Sans voyage daté, l'idée en préparation reste visible.
+  const idea = next ? undefined : carnet.trips.find((t) => isIdea(t) && !t.state && !!state.preps[t.id])
   const { me } = usePerson()
-  const prep = next ? state.preps[next.id] : undefined
+  const prepared = next ?? idea
+  const prep = prepared ? state.preps[prepared.id] : undefined
   const days = next ? Math.max(0, daysUntil(next)) : 0
   const count = useCountUp(days)
   const done = prep ? stepsDone(prep.steps) : 0
@@ -49,7 +52,7 @@ export function HomeScreen() {
   const saved = carnet.offers.filter((o) => state.saved.includes(o.id) && !state.dismissed.includes(o.id))
   const themeLabel = THEME_OPTIONS.find((t) => t.value === pref)?.label
   const cycleTheme = () => setPref(pref === 'auto' ? 'light' : pref === 'light' ? 'dark' : 'auto')
-  const prepLink = next ? `${BASE}/preparer/${next.id}` : `${BASE}/preparer`
+  const prepLink = prepared ? `${BASE}/preparer/${prepared.id}` : `${BASE}/preparer`
 
   const move = (i: number, d: number) => {
     const order = [...state.homeOrder]
@@ -71,7 +74,7 @@ export function HomeScreen() {
         </section>
       ) : (
         <section className="card csection">
-          <div className="eyebrow">À préparer ensuite</div>
+          <div className="eyebrow">À préparer ensuite{idea && ` · idée ${idea.name}`}</div>
           <div className="csection__row">
             <Sticker emoji={step.emoji} color={step.color} size={44} rotate={step.rotate} />
             <div className="row__body">

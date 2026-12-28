@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useToast } from '../../../shared/ui'
-import { checkTripInput } from '../logic'
+import { checkTripInput, withDates } from '../logic'
 import { useCarnet } from '../store'
 import type { Trip } from '../types'
 
@@ -23,6 +23,7 @@ export function TripDates({ trip }: { trip: Trip }) {
       return
     }
     carnet.updateTrip(trip.id, { start, end })
+    if (carnet.state.preps[trip.id]) carnet.setStep(trip.id, 'dates', (s) => withDates(s, { ...trip, start, end }))
     toast(start ? 'Dates enregistrées' : 'Dates retirées')
   }
 

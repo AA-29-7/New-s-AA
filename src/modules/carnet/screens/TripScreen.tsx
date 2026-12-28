@@ -94,6 +94,11 @@ export function TripScreen() {
         )}
       </div>
       <TripCover trip={trip} />
+      {canEdit && carnet.state.preps[trip.id] && !isPast(trip, new Date()) && (
+        <Link to={`${BASE}/preparer/${trip.id}`} className="link-btn">
+          Voir la préparation ›
+        </Link>
+      )}
       <header className="page__head stack stack--sm">
         <h1 className="chead__title">{trip.name}</h1>
         <p className="muted">

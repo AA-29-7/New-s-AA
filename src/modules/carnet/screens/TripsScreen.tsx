@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom'
 import { usePerson, type Person } from '../../../shared/person'
 import { Chip, Segment, cssVars } from '../../../shared/ui'
 import { CATEGORIES } from '../data/demo'
-import { eur, groupTrips, totalOf, tripStats } from '../logic'
+import { eur, groupTrips, totalOf, tripStats, countryCoord, perDay } from '../logic'
 import { Cover, OwnerTag, TripSticker, formatRange, shortMonth } from '../parts/bits'
 import { globalBalanceText } from '../money'
+import { TripMap } from '../parts/TripMap'
 import { BASE, ScreenHead } from '../parts/common'
 import { TripSheet } from '../parts/TripSheet'
 import { useCarnet } from '../store'
@@ -119,7 +120,7 @@ export function TripsScreen() {
           />
         </div>
         <p className="meta">
-          {plural(stats.trips, 'voyage')} · {stats.countries.length} pays · {plural(stats.continents, 'continent')} · {stats.days} j
+          {plural(stats.trips, 'voyage')} · {stats.countries.length} pays · {plural(stats.continents, 'continent')} · {stats.days} j · {eur(perDay(stats.total, stats.days))} par jour
         </p>
         {stat === 'cat' ? (
           <>
@@ -140,6 +141,15 @@ export function TripsScreen() {
           </>
         ) : (
           <div>
+            {stats.countries.some((c) => countryCoord(c.name)) && (
+              <TripMap
+                height={220}
+                pins={stats.countries.flatMap((c, i) => {
+                  const at = countryCoord(c.name)
+                  return at ? [{ label: c.name, lon: at[0], lat: at[1], n: i + 1 }] : []
+                })}
+              />
+            )}
             {stats.countries.map((g, i) => (
               <div key={g.name} className={i === 0 ? 'row row--first' : 'row'}>
                 <div className="row__body">

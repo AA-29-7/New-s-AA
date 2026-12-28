@@ -417,3 +417,28 @@ export const continentOf = (country: string) => Object.keys(CONTINENTS).find((c)
 export const newActivity = (name: string, place = '', day = 0): Activity => ({
   name, place, day, price: '', duration: '', rating: '', status: 0, color: 'mist',
 })
+
+export const perDay = (total: number, days: number) => (days > 0 ? Math.round(total / days) : 0)
+
+/** Centre approximatif des pays connus, [longitude, latitude]. */
+const COORDS: Record<string, [number, number]> = {
+  france: [2.5, 46.6], italie: [12.5, 42.8], espagne: [-3.7, 40.2], portugal: [-8, 39.6], 'royaume-uni': [-2, 53.5], angleterre: [-1.5, 52.5], ecosse: [-4.2, 56.8], irlande: [-8, 53.3], belgique: [4.6, 50.6], 'pays-bas': [5.5, 52.2], allemagne: [10.4, 51.1], autriche: [14.1, 47.6], suisse: [8.2, 46.8], danemark: [9.5, 56], suede: [15, 62], norvege: [9, 61], finlande: [26, 64], islande: [-19, 65], grece: [22, 39], croatie: [16, 45.2], slovenie: [14.8, 46.1], pologne: [19.4, 52], tchequie: [15.5, 49.8], hongrie: [19.5, 47.2], malte: [14.4, 35.9], chypre: [33.2, 35], roumanie: [25, 45.9], bulgarie: [25.3, 42.7], albanie: [20, 41], montenegro: [19.3, 42.8], estonie: [25.5, 58.7], lettonie: [25, 56.9], lituanie: [24, 55.3],
+  'etats-unis': [-98, 39], usa: [-98, 39], canada: [-106, 56], mexique: [-102, 23.6], bresil: [-52, -10], argentine: [-64, -35], chili: [-71, -35], perou: [-75, -9], colombie: [-74, 4], cuba: [-79, 21.7], 'costa rica': [-84, 10], guadeloupe: [-61.6, 16.2], martinique: [-61, 14.6],
+  japon: [138, 37], chine: [104, 35], thailande: [101, 15], vietnam: [106, 16], indonesie: [118, -2], inde: [79, 22], 'coree du sud': [128, 36], jordanie: [36.5, 31], 'emirats arabes unis': [54, 24], turquie: [35, 39], cambodge: [105, 12.6], 'sri lanka': [80.7, 7.8], maldives: [73.5, 4],
+  maroc: [-6, 32], tunisie: [9.5, 34], egypte: [30, 27], senegal: [-14.5, 14.5], 'afrique du sud': [24, -29], kenya: [38, 0], tanzanie: [35, -6], 'cap-vert': [-24, 16], maurice: [57.6, -20.3], reunion: [55.5, -21.1], madagascar: [47, -19],
+  australie: [134, -25], 'nouvelle-zelande': [172, -42], 'polynesie francaise': [-149.4, -17.6],
+}
+export const countryCoord = (country: string) => COORDS[plain(country)] ?? null
+
+/** Les vraies dates du voyage, recopiées dans les lignes de l'étape Dates. */
+export function withDates(step: Step, trip: Trip): Step {
+  if (!trip.start) return step
+  const fr = (iso: string) => iso.split('-').reverse().join('/')
+  const values: Record<string, string> = { Aller: fr(trip.start), Retour: fr(trip.end), Durée: `${tripDays(trip)} j` }
+  return {
+    ...step,
+    filled: true,
+    status: step.status === 'ok' ? 'ok' : 'wip',
+    proposals: step.proposals.map((p) => p.map((l) => (values[l.k] ? { ...l, v: values[l.k] } : l))),
+  }
+}
