@@ -4,7 +4,7 @@ import { longDate } from '../../../shared/lib/dates'
 import { usePerson } from '../../../shared/person'
 import { THEME_OPTIONS, useTheme } from '../../../shared/theme'
 import { ProgressBar, Sheet, Sticker, cx } from '../../../shared/ui'
-import { HOME_SECTIONS, OFFERS } from '../data/demo'
+import { HOME_SECTIONS } from '../data/demo'
 import { balanceText, eur, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
 import { BASE, ScreenHead, usePrepareOffer } from '../parts/common'
 import { Gauge, OwnerTag, TripSticker, formatRange, shortMonth } from '../parts/bits'
@@ -44,7 +44,7 @@ export function HomeScreen() {
   const done = prep ? stepsDone(prep.steps) : 0
   const step = prep ? (suggestedStep(prep.steps) ?? prep.steps[0]) : undefined
   const last = carnet.lastTrip
-  const saved = OFFERS.filter((o) => state.saved.includes(o.id) && !state.dismissed.includes(o.id))
+  const saved = carnet.offers.filter((o) => state.saved.includes(o.id) && !state.dismissed.includes(o.id))
   const themeLabel = THEME_OPTIONS.find((t) => t.value === pref)?.label
   const cycleTheme = () => setPref(pref === 'auto' ? 'light' : pref === 'light' ? 'dark' : 'auto')
   const prepLink = next ? `${BASE}/preparer/${next.id}` : `${BASE}/preparer`

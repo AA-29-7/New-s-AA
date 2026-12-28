@@ -150,6 +150,8 @@ export interface Offer {
   trip: string
   weather: string
   why: string
+  /** Page où l'offre a été lue. */
+  link?: string
   shortcuts: string[]
   /** Champs structurés pour les filtres. */
   zones: string[]

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { OFFERS, ROME_EXPENSES, TRIPS, blankPrep, blankSteps, lisbonPrep } from '../../src/modules/carnet/data/demo'
+import { OFFERS } from './offers.fixture'
+import { ROME_EXPENSES, TRIPS, blankPrep, blankSteps, lisbonPrep } from '../../src/modules/carnet/data/demo'
 import {
   activeFilters,
   balance,

@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Chip, Segment, Sheet, Sticker, cx, useToast } from '../../../shared/ui'
-import { FILTER_GROUPS, OFFERS, ORIGINS, SHORTCUTS, SHORTCUTS_VISIBLE } from '../data/demo'
+import { FILTER_GROUPS, ORIGINS, SHORTCUTS, SHORTCUTS_VISIBLE } from '../data/demo'
 import { activeFilters, eur, matchesFilters } from '../logic'
 import { Cover } from '../parts/bits'
 import { ScreenHead, usePrepareOffer } from '../parts/common'
 import { TripMap } from '../parts/TripMap'
+import { OfferImport } from '../parts/OfferImport'
+import { SearchLinks } from '../parts/SearchLinks'
 import { useCarnet } from '../store'
 import type { Offer } from '../types'
 
@@ -40,7 +42,8 @@ export function DiscoverScreen() {
     setShown(6)
     setParams(id === 'all' ? {} : { raccourci: id }, { replace: true })
   }
-  const pool = OFFERS.filter((o) => !state.dismissed.includes(o.id))
+  const [importing, setImporting] = useState(false)
+  const pool = carnet.offers.filter((o) => !state.dismissed.includes(o.id))
     .filter((o) => (shortcut === 'all' ? true : shortcut === 'saved' ? state.saved.includes(o.id) : o.shortcuts.includes(shortcut)))
     .filter((o) => matchesFilters(o, state.filters))
   const visible = pool.slice(0, shown)
@@ -77,9 +80,13 @@ export function DiscoverScreen() {
       <ScreenHead
         eyebrow="Offres du moment"
         title="Discover"
+        action={
+          <button type="button" className="btn btn--surface btn--compact" onClick={() => setImporting(true)}>
+            + Offres
+          </button>
+        }
       />
       <div className="fresh meta">
-        <span className="sync">Exemples fictifs : les vraies offres arrivent au prochain lot.</span>
         <label className="fresh__origin">
           Départ :
           <select value={state.origin} onChange={(e) => carnet.setPrefs({ origin: e.target.value })}>
@@ -127,8 +134,10 @@ export function DiscoverScreen() {
       {pool.length === 0 && (
         <div className="empty empty--inline">
           <Sticker emoji="🧭" color="mist" size={72} rotate={-4} />
-          <strong>Rien pour ce raccourci</strong>
-          <p className="empty__text">Essaie un autre raccourci ou enlève des filtres.</p>
+          <strong>{carnet.offers.length === 0 ? 'Aucune offre pour l’instant' : 'Rien pour ce raccourci'}</strong>
+          <p className="empty__text">
+            {carnet.offers.length === 0 ? 'Touche « + Offres » pour en demander à Claude.' : 'Essaie un autre raccourci ou enlève des filtres.'}
+          </p>
         </div>
       )}
 
@@ -157,6 +166,12 @@ export function DiscoverScreen() {
                 {o.trip} · {o.weather}
                 {o.reading ? ` · ${o.reading}` : ''}
               </p>
+              <SearchLinks destination={o.destination} origin={state.origin} />
+              {o.link && (
+                <a className="link-btn" href={o.link} target="_blank" rel="noreferrer">
+                  Voir l'offre ↗
+                </a>
+              )}
               <button type="button" className="btn btn--primary btn--block" onClick={() => prepare(o)}>
                 Préparer ce voyage
               </button>
@@ -274,6 +289,7 @@ export function DiscoverScreen() {
           </button>
         </div>
       </Sheet>
+      <OfferImport open={importing} onClose={() => setImporting(false)} />
     </div>
   )
 }

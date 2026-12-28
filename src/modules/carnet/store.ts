@@ -7,20 +7,23 @@ import { blankPrep, DEFAULT_PREFS } from './data/demo'
 import { copyTrip, daysUntil, duplicatePrep, generatedExpenses, newTrip, onsiteTrip, preparableIds, selectTrips } from './logic'
 import {
   ownerUid,
+  offerToDoc,
   prepDoc,
   prepPatch,
+  toOffer,
   toPrep,
   toTrip,
   tripToDoc,
   type ExpenseDoc,
   type NoteDoc,
+  type OfferDoc,
   type PhotoDoc,
   type PrefsDoc,
   type PrepDoc,
   type TripDoc,
 } from './docs'
 import { resizeImage } from './imageResize'
-import type { CatId, Expense, Notebook, NotebookPage, Photo, Prefs, PrepTrip, Step, Trip } from './types'
+import type { CatId, Expense, Notebook, NotebookPage, Offer, Photo, Prefs, PrepTrip, Step, Trip } from './types'
 
 const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 /** Écritures lancées sans attendre : hors connexion, la promesse ne se résout qu'au retour du réseau. */
@@ -49,12 +52,14 @@ function useCarnetData() {
   const prepsRepo = useRepo<PrepDoc>('tripPreps')
   const photosRepo = useRepo<PhotoDoc>('tripPhotos')
   const prefsRepo = useRepo<PrefsDoc>('userPrefs')
+  const offerDocs = useCollection<OfferDoc>('tripOffers')
+  const offersRepo = useRepo<OfferDoc>('tripOffers')
   const prefsId = `carnet_${myUid}`
 
   /** Préparations créées sur ce téléphone, visibles tout de suite (avant le premier instantané du serveur). */
   const [optimistic, setOptimistic] = useState<Record<string, { prep: PrepTrip; at: number }>>({})
 
-  const loading = tripDocs.loading || expenseDocs.loading || noteDocs.loading || prepDocs.loading || prefsDocs.loading
+  const loading = tripDocs.loading || expenseDocs.loading || noteDocs.loading || prepDocs.loading || prefsDocs.loading || offerDocs.loading
 
   return useMemo(() => {
     const { sorted: trips, lastTrip, friseTrips } = selectTrips(tripDocs.docs.map(toTrip), today)
@@ -137,6 +142,12 @@ function useCarnetData() {
       friseTrips,
       expensesOf,
       notebookOf,
+      /** Offres importées, les plus récentes d'abord. */
+      offers: offerDocs.docs.map(toOffer).sort((a, b) => b.id - a.id),
+      addOffers: (offers: Offer[]) => {
+        for (const o of offers) fire(offersRepo.upsert(String(o.id), { ...offerToDoc(o), ownerId: null }))
+      },
+      removeOffer: (id: number) => fire(offersRepo.remove(String(id))),
       /** Pour les écrans qui lisent l'état comme avant : préparations, préférences. */
       state: { preps, prepOrder, ...prefs, settled: Object.fromEntries(trips.map((t) => [t.id, !!t.settled])) },
       setPrefs,
@@ -215,7 +226,7 @@ function useCarnetData() {
       dismiss: (id: number) => fire(prefsRepo.arrayToggle(prefsId, 'dismissed', id, true, priv)),
 
     }
-  }, [tripDocs.docs, expenseDocs.docs, noteDocs.docs, prepDocs.docs, prefsDocs.docs, loading, me, myUid, optimistic, today])
+  }, [tripDocs.docs, expenseDocs.docs, noteDocs.docs, prepDocs.docs, prefsDocs.docs, offerDocs.docs, loading, me, myUid, optimistic, today])
 }
 
 export type Carnet = ReturnType<typeof useCarnetData>

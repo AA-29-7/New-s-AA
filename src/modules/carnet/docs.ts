@@ -1,7 +1,7 @@
 import type { BaseDoc, DeepPartial, WithId } from '../../lib/data'
 import type { Owner, Person } from '../../shared/person'
 import { STEP_ORDER } from './data/demo'
-import type { Activity, Expense, PackItem, Payer, Photo, Prefs, PrepTrip, Step, StepLine, Trip } from './types'
+import type { Activity, Expense, Offer, PackItem, Payer, Photo, Prefs, PrepTrip, Step, StepLine, Trip } from './types'
 
 /** Documents Firestore du Carnet et conversions pures (testées dans tests/unit/carnet.test.ts). */
 /** Firestore refuse les tableaux de tableaux : repères et propositions sont stockés comme objets. */
@@ -23,6 +23,8 @@ export type PrepDoc = BaseDoc & {
   /** Une activité par clé (`a0`, `a1`…) pour que deux personnes qui en modifient deux ne s'écrasent pas. */
   activities: Record<string, Activity>
 }
+/** `tripOffers` : offres importées, l'identifiant numérique est aussi celui du document. */
+export type OfferDoc = BaseDoc & Omit<Offer, 'id' | 'coord'> & { n: number; lon?: number; lat?: number }
 export type PrefsDoc = BaseDoc & Partial<Prefs>
 
 
@@ -85,3 +87,14 @@ export const prepDoc = (p: PrepTrip, at: number) => ({
   activities: Object.fromEntries(p.activities.map((a, i) => [`a${i}`, a])),
 })
 
+
+export const offerToDoc = ({ id, coord, ...o }: Offer) => ({ ...o, n: id, ...(coord ? { lon: coord[0], lat: coord[1] } : {}) })
+export const toOffer = (d: WithId<OfferDoc>): Offer => ({
+  ...(d as object),
+  id: d.n,
+  shortcuts: d.shortcuts ?? [],
+  zones: d.zones ?? [],
+  themes: d.themes ?? [],
+  when: d.when ?? [],
+  ...(d.lon != null && d.lat != null ? { coord: [d.lon, d.lat] as [number, number] } : {}),
+}) as unknown as Offer
