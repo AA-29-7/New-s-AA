@@ -2,14 +2,17 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Chip, OwnerDots, Sticker, cssVars, cx, useIsDesktop, useOnline, useToast } from '../../../shared/ui'
 import { CATEGORIES } from '../data/demo'
-import { balance, balanceText, budgetBounds, budgetStatus, eur, totalOf, tripDays } from '../logic'
+import { balance, balanceText, budgetBounds, budgetStatus, eur, isIdea, isPast, itineraryOf, totalOf, tripDays } from '../logic'
 import { CatDot, Cover, Gauge, OwnerTag, formatRange, useConfetti } from '../parts/bits'
 import { BASE, Soon } from '../parts/common'
 import { ExpenseSheet } from '../parts/ExpenseSheet'
 import { Notebook } from '../parts/Notebook'
 import { Photos } from '../parts/Photos'
+import { TripActions } from '../parts/TripActions'
 import { TripMap } from '../parts/TripMap'
+import { TripSheet } from '../parts/TripSheet'
 import { useCarnet } from '../store'
+import { usePerson } from '../../../shared/person'
 
 type Section = 'dep' | 'itin' | 'souv'
 const SECTIONS: { id: Section; label: string }[] = [
@@ -19,7 +22,6 @@ const SECTIONS: { id: Section; label: string }[] = [
 ]
 const BACK: Record<string, { label: string; to: string }> = {
   home: { label: 'Accueil', to: BASE },
-  onsite: { label: 'Sur place', to: `${BASE}/sur-place` },
   trips: { label: 'Nos voyages', to: `${BASE}/voyages` },
 }
 
@@ -47,11 +49,14 @@ export function TripScreen() {
   const [params] = useSearchParams()
   const [section, setSection] = useState<Section>((params.get('section') as Section) || 'dep')
   const [adding, setAdding] = useState(false)
+  const [going, setGoing] = useState(false)
+  const { me } = usePerson()
 
   if (carnet.loading) return <TripSkeleton />
   if (!trip) return <Navigate to={`${BASE}/voyages`} replace />
 
-  const back = BACK[(location.state as { from?: string } | null)?.from ?? 'trips'] ?? BACK.trips
+  const from = (location.state as { from?: string } | null)?.from ?? 'trips'
+  const back = from === 'onsite' ? { label: 'Sur place', to: `${BASE}/voyages/${trip.id}/sur-place` } : (BACK[from] ?? BACK.trips)
   const expenses = carnet.expensesOf(trip)
   const total = totalOf(expenses)
   const { ideal, limit } = budgetBounds(trip)
@@ -59,6 +64,9 @@ export function TripScreen() {
   const bal = balance(expenses)
   const settled = !!carnet.state.settled[trip.id]
   const shared = trip.owner === 'both'
+  // Le voyage perso de l'autre se consulte sans pouvoir être géré.
+  const canEdit = shared || trip.owner === me
+  const itinerary = itineraryOf(trip, carnet.state.preps[trip.id])
   const show = (s: Section) => desktop || section === s
 
   return (
@@ -67,9 +75,13 @@ export function TripScreen() {
         <Link to={back.to} className="link-btn link-btn--soft">
           ‹ {back.label}
         </Link>
-        <span className="btn btn--secondary btn--compact" aria-disabled="true">
-          Partager en lecture · <Soon />
-        </span>
+        {canEdit ? (
+          <TripActions trip={trip} />
+        ) : (
+          <span className="btn btn--secondary btn--compact" aria-disabled="true">
+            Partager en lecture · <Soon />
+          </span>
+        )}
       </div>
       <Cover color={trip.color} emoji={trip.emoji} rotate={trip.rotate} sticker={64} className="tripcover">
         <span className="tripcover__label">photo de couverture</span>
@@ -77,19 +89,33 @@ export function TripScreen() {
       <header className="page__head stack stack--sm">
         <h1 className="chead__title">{trip.name}</h1>
         <p className="muted">
-          {trip.country} · {formatRange(trip.start, trip.end)} · {tripDays(trip)} j
+          {trip.country && `${trip.country} · `}
+          {isIdea(trip) ? 'Une idée, sans dates' : `${formatRange(trip.start, trip.end)} · ${tripDays(trip)} j`}
+          {trip.state && (trip.state === 'annule' ? ' · Annulé' : ' · Archivé')}
         </p>
         <div>
           <OwnerTag owner={trip.owner} />
         </div>
       </header>
-      <div className="inset souvenir">
-        <Sticker emoji="💛" color="honey" size={34} rotate={-4} />
-        <div>
-          <div className="eyebrow">Souvenir préféré</div>
-          <p className="quote">« {trip.memory} »</p>
+      {canEdit && isIdea(trip) && !trip.state && (
+        <button type="button" className="btn btn--primary btn--block" onClick={() => setGoing(true)}>
+          On part !
+        </button>
+      )}
+      {canEdit && !trip.state && !isIdea(trip) && !isPast(trip) && (
+        <Link to={`${BASE}/voyages/${trip.id}/sur-place`} className="btn btn--primary btn--block">
+          📍 Sur place
+        </Link>
+      )}
+      {trip.memory && (
+        <div className="inset souvenir">
+          <Sticker emoji="💛" color="honey" size={34} rotate={-4} />
+          <div>
+            <div className="eyebrow">Souvenir préféré</div>
+            <p className="quote">« {trip.memory} »</p>
+          </div>
         </div>
-      </div>
+      )}
 
       {!desktop && (
         <div className="chips noscroll">
@@ -167,7 +193,7 @@ export function TripScreen() {
                 <div className="eyebrow">{!shared ? 'Voyage perso' : settled || bal.quits ? 'Comptes' : 'Pour être quittes'}</div>
                 <strong>{balanceText(trip, expenses, settled)}</strong>
               </div>
-              {shared && !settled && !bal.quits && (
+              {canEdit && shared && !settled && !bal.quits && (
                 <button
                   type="button"
                   className="btn btn--primary btn--block"
@@ -188,14 +214,15 @@ export function TripScreen() {
           <section className="card csection">
             <div className="eyebrow">Itinéraire</div>
             <div>
-              {trip.itinerary.map((v, i) => (
-                <div key={i} className={cx('row itin', i === 0 && 'row--first')}>
-                  <strong className="itin__day">Jour {i + 1}</strong>
-                  <span className="row__body">{v}</span>
+              {itinerary.length === 0 && <p className="muted">Rien de prévu pour l'instant.</p>}
+              {itinerary.map((d, i) => (
+                <div key={d.day} className={cx('row itin', i === 0 && 'row--first')}>
+                  <strong className="itin__day">{d.day}</strong>
+                  <span className="row__body">{d.text}</span>
                 </div>
               ))}
             </div>
-            <TripMap pins={trip.pins.map(([label, lon, lat], i) => ({ label, lon, lat, n: i + 1 }))} />
+            {trip.pins.length > 0 && <TripMap pins={trip.pins.map(([label, lon, lat], i) => ({ label, lon, lat, n: i + 1 }))} />}
           </section>
         )}
 
@@ -209,9 +236,12 @@ export function TripScreen() {
         )}
       </div>
 
-      <button type="button" className="fab" onClick={() => setAdding(true)} aria-label="Ajouter une dépense">
-        +
-      </button>
+      {canEdit && (
+        <button type="button" className="fab" onClick={() => setAdding(true)} aria-label="Ajouter une dépense">
+          +
+        </button>
+      )}
+      <TripSheet trip={trip} needDates open={going} onClose={() => setGoing(false)} />
       <ExpenseSheet trip={trip} open={adding} onClose={() => setAdding(false)} />
     </div>
   )

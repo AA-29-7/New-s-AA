@@ -18,6 +18,15 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Si l'app plante avant de s'afficher, le dire plutôt que laisser une page vide.
+      addEventListener('error', function (e) {
+        var root = document.getElementById('root')
+        if (root && !root.firstChild && e.message) {
+          root.textContent = "Le QG n'a pas pu démarrer. " + e.message
+        }
+      })
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

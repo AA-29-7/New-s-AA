@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
+import { usePerson } from '../../../shared/person'
 import { Sheet, Sticker, cx, useOnline, useToast } from '../../../shared/ui'
-import { DOCUMENTS, TODAY_PROGRAM } from '../data/demo'
-import { balanceText, eur, totalOf } from '../logic'
+import { balanceText, eur, onsiteDocuments, onsiteProgram, onsiteTrip, totalOf } from '../logic'
 import { CatDot } from '../parts/bits'
 import { BASE, ScreenHead } from '../parts/common'
 import { ExpenseSheet } from '../parts/ExpenseSheet'
@@ -11,21 +11,24 @@ import { TripMap } from '../parts/TripMap'
 import { tripDay, useCarnet, useTripPhotos } from '../store'
 import type { Trip } from '../types'
 
-/** Sur place : saisie rapide, programme du jour, documents, dépenses. */
-export function OnsiteScreen() {
+/** Ancienne adresse « /carnet/sur-place » : ouvre le prochain voyage. */
+export function OnsiteRedirect() {
   const carnet = useCarnet()
-  const trip = carnet.nextTrip
-  if (!trip) {
-    return (
-      <div className="page carnet">
-        <ScreenHead eyebrow="Carnet de voyage" title="Sur place" />
-        <p className="muted">{carnet.loading ? 'Chargement…' : 'Aucun voyage prévu pour l’instant. Prépare-en un depuis Discover.'}</p>
-        <Link to={`${BASE}/discover`} className="btn btn--primary">
-          Ouvrir Discover
-        </Link>
-      </div>
-    )
-  }
+  const { me } = usePerson()
+  if (carnet.loading) return <div className="page carnet" aria-busy="true"><div className="skeleton tripskeleton" /></div>
+  const trip = onsiteTrip(carnet.trips, new Date(), me)
+  return <Navigate to={trip ? `${BASE}/voyages/${trip.id}/sur-place` : `${BASE}/voyages`} replace />
+}
+
+/** Sur place, ouvert depuis un voyage : saisie rapide, programme du jour, documents, dépenses. */
+export function OnsiteScreen() {
+  const { id } = useParams()
+  const carnet = useCarnet()
+  const { me } = usePerson()
+  const trip = carnet.tripById(id)
+  if (carnet.loading) return <div className="page carnet" aria-busy="true"><div className="skeleton tripskeleton" /></div>
+  if (!trip) return <Navigate to={`${BASE}/voyages`} replace />
+  if (trip.owner !== 'both' && trip.owner !== me) return <Navigate to={`${BASE}/voyages/${trip.id}`} replace />
   return <Onsite trip={trip} />
 }
 
@@ -37,6 +40,9 @@ function Onsite({ trip }: { trip: Trip }) {
   const [adding, setAdding] = useState(false)
   const [souv, setSouv] = useState(false)
   const day = tripDay(trip)
+  const prep = carnet.state.preps[trip.id]
+  const program = onsiteProgram(prep, day)
+  const documents = onsiteDocuments(prep)
   const expenses = carnet.expensesOf(trip)
   const photos = useTripPhotos(trip).photos
   const nb = carnet.notebookOf(trip.id)
@@ -56,6 +62,9 @@ function Onsite({ trip }: { trip: Trip }) {
 
   return (
     <div className="page carnet">
+      <Link to={`${BASE}/voyages/${trip.id}`} className="link-btn link-btn--soft">
+        ‹ {trip.name}
+      </Link>
       <ScreenHead eyebrow={`${trip.name} · Jour ${day ?? 1}`} title="Sur place" action={<span className={cx('sync sync--chip')} data-offline={!online}>{online ? 'Synchronisé' : 'Hors connexion'}</span>} />
       {!day && <p className="inset meta">Aperçu : ce mode s'active tout seul le jour du départ.</p>}
       {!online && <p className="banner">Tout reste consultable. Tes dépenses et notes partiront au retour du réseau.</p>}
@@ -75,29 +84,31 @@ function Onsite({ trip }: { trip: Trip }) {
         <section className="card csection">
           <div className="eyebrow">Programme du jour</div>
           <div>
-            {TODAY_PROGRAM.map((p, i) => (
-              <div key={p.time} className={cx('row prog', i === 0 && 'row--first')} data-state={p.state}>
-                <span className="prog__time">{p.time}</span>
-                <span className="prog__dot" />
-                <span className="row__body">{p.label}</span>
+            {program.length === 0 && <p className="muted">Rien de prévu. Remplis l'étape Itinéraire dans Préparer.</p>}
+            {program.map((v, i) => (
+              <div key={i} className={cx('row', i === 0 && 'row--first')}>
+                <span className="row__body">{v}</span>
               </div>
             ))}
           </div>
         </section>
-        <section className="card csection">
-          <div className="eyebrow">Carte du voyage</div>
-          <TripMap pins={trip.pins.map(([label, lon, lat], i) => ({ label, lon, lat, n: i + 1 }))} height={220} />
-        </section>
+        {trip.pins.length > 0 && (
+          <section className="card csection">
+            <div className="eyebrow">Carte du voyage</div>
+            <TripMap pins={trip.pins.map(([label, lon, lat], i) => ({ label, lon, lat, n: i + 1 }))} height={220} />
+          </section>
+        )}
         <section className="card csection">
           <div className="spread">
             <span className="eyebrow">Réservations et documents</span>
             <strong className="okline">Hors ligne ✓</strong>
           </div>
           <div>
-            {DOCUMENTS.map((d, i) => (
+            {documents.length === 0 && <p className="muted">Aucun document noté. Ajoute-les à l'étape Documents.</p>}
+            {documents.map((d, i) => (
               <div key={d.label} className={cx('row', i === 0 && 'row--first')}>
-                <Sticker emoji={d.emoji} color={d.color} size={34} />
                 <span className="row__body row__title">{d.label}</span>
+                <span className="meta">{d.value}</span>
               </div>
             ))}
           </div>

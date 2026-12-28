@@ -1,5 +1,6 @@
 import { daysBetween, parseIso } from '../../shared/lib/dates'
-import type { CatId, Expense, Offer, PrepTrip, Step, Trip } from './types'
+import type { CatId, Expense, Offer, PrepTrip, Step, Trip, StepId } from './types'
+import type { Owner, Person } from '../../shared/person'
 
 /**
  * Règles métier du Carnet de voyage : fonctions pures, testées dans tests/unit.
@@ -139,7 +140,10 @@ export function importResponse(step: Step, text: string): Step {
   const rest: string[] = []
   for (const row of rows) {
     const m = /^([^:]{1,40}?)\s*:\s*(.+)$/.exec(row)
-    const i = m ? lines.findIndex((l, k) => !touched.has(k) && norm(l.k).startsWith(norm(m[1]))) : -1
+    // Un « Jour 7 » absent de l'itinéraire est ajouté, pas perdu.
+    const day = step.id === 'itin' && m ? /^jour\s*(\d{1,2})$/.exec(norm(m[1])) : null
+    if (day && !lines.some((l) => norm(l.k) === `jour ${day[1]}`)) lines.push({ k: `Jour ${day[1]}`, v: '', alts: [], locked: false })
+    const i = m ? lines.findIndex((l, k) => !touched.has(k) && (day ? norm(l.k) === `jour ${day[1]}` : norm(l.k).startsWith(norm(m[1])))) : -1
     if (m && i >= 0) {
       if (!lines[i].locked) lines[i].v = m[2].trim()
       touched.add(i)
@@ -198,6 +202,7 @@ export function tripStats(trips: Trip[], expensesOf: (t: Trip) => Expense[]): Tr
     const amount = totalOf(ex)
     total += amount
     for (const e of ex) byCategory[e.cat] += e.amount
+    if (!t.country) continue
     const c = countries.get(t.country) ?? { name: t.country, continent: t.continent, count: 0, amount: 0 }
     c.count++
     c.amount += amount
@@ -207,8 +212,8 @@ export function tripStats(trips: Trip[], expensesOf: (t: Trip) => Expense[]): Tr
     total,
     trips: trips.length,
     countries: [...countries.values()].sort((a, b) => b.amount - a.amount),
-    continents: new Set(trips.map((t) => t.continent)).size,
-    days: sum(trips.map(tripDays)),
+    continents: new Set(trips.map((t) => t.continent).filter(Boolean)).size,
+    days: sum(trips.filter((t) => !isIdea(t)).map(tripDays)),
     byCategory,
   }
 }
@@ -249,7 +254,7 @@ export const activeFilters = (f: Record<string, string[]>) =>
 /** Jours avant le départ (négatif une fois parti). */
 export const daysUntil = (trip: Trip, today = new Date()) => daysBetween(today, parseIso(trip.start))
 /** Voyage terminé (le retour est passé). */
-export const isPast = (trip: Trip, today = new Date()) => daysBetween(parseIso(trip.end), today) > 0
+export const isPast = (trip: Pick<Trip, 'start' | 'end'>, today = new Date()) => !isIdea(trip) && daysBetween(parseIso(trip.end), today) > 0
 /** Jour du voyage en cours (1 = jour du départ), ou null hors du voyage. */
 export function tripDay(trip: Trip, today = new Date()): number | null {
   const n = daysBetween(parseIso(trip.start), today) + 1
@@ -259,8 +264,9 @@ export function tripDay(trip: Trip, today = new Date()): number | null {
 /** Prochain voyage (à venir ou en cours), dernier voyage terminé, frise des voyages communs (5 derniers, du plus ancien au plus récent). */
 export function selectTrips(trips: Trip[], today: Date) {
   const sorted = [...trips].sort((a, b) => b.start.localeCompare(a.start))
-  const finished = sorted.filter((t) => isPast(t, today))
-  const upcoming = sorted.filter((t) => !isPast(t, today)).reverse()
+  const dated = sorted.filter((t) => !t.state && !isIdea(t))
+  const finished = dated.filter((t) => isPast(t, today))
+  const upcoming = dated.filter((t) => !isPast(t, today)).reverse()
   return {
     sorted,
     nextTrip: upcoming[0] as Trip | undefined,
@@ -268,3 +274,88 @@ export function selectTrips(trips: Trip[], today: Date) {
     friseTrips: finished.filter((t) => t.owner === 'both').slice(0, 5).reverse(),
   }
 }
+
+/** Programme du jour : la ligne « Jour n » de l'étape Itinéraire (jour 1 avant le départ). */
+export function onsiteProgram(prep: PrepTrip | undefined, day: number | null): string[] {
+  const step = prep?.steps.find((s) => s.id === 'itin')
+  const lines = step?.proposals[step.selected] ?? []
+  return lines.filter((l) => l.k === `Jour ${day ?? 1}` && l.v).map((l) => l.v)
+}
+
+/** Documents renseignés à l'étape Documents. */
+export function onsiteDocuments(prep: PrepTrip | undefined): { label: string; value: string }[] {
+  const step = prep?.steps.find((s) => s.id === 'docs')
+  return (step?.proposals[step.selected] ?? []).filter((l) => l.v).map((l) => ({ label: l.k, value: l.v }))
+}
+
+/* ---------- Cycle de vie d'un voyage ---------- */
+/** Une idée : un voyage sans dates. */
+export const isIdea = (t: Pick<Trip, 'start'>) => !t.start
+
+export function newTrip(id: string, name: string, owner: Owner, start = '', end = ''): Trip {
+  return {
+    id, name: name.trim(), owner, start, end,
+    country: '', continent: '', memory: '', emoji: '🧳', color: 'honey', rotate: 0,
+    total: 0, ideal: 1000, limit: 1400, photos: 0, pins: [], itinerary: [],
+  }
+}
+
+/** Message d'erreur du formulaire de voyage, ou null si la saisie est valable. */
+export function checkTripInput(name: string, start: string, end: string): string | null {
+  if (!name.trim()) return 'Indique une destination'
+  if (!start !== !end) return 'Indique les deux dates'
+  if (end < start) return 'Le retour est avant le départ'
+  return null
+}
+
+/** Sections de « Nos voyages ». */
+export function groupTrips(trips: Trip[], today: Date): Record<'upcoming' | 'ideas' | 'past' | 'shelved', Trip[]> {
+  const live = trips.filter((t) => !t.state)
+  const byStart = [...live.filter((t) => !isIdea(t))].sort((a, b) => a.start.localeCompare(b.start))
+  return {
+    upcoming: byStart.filter((t) => !isPast(t, today)),
+    ideas: live.filter(isIdea),
+    past: byStart.filter((t) => isPast(t, today)).reverse(),
+    shelved: trips.filter((t) => t.state),
+  }
+}
+
+/** Copie d'une préparation sous un autre nom, dates effacées. */
+export function duplicatePrep(prep: PrepTrip, id: string, name: string): PrepTrip {
+  const copy = structuredClone(prep)
+  const dates = copy.steps.find((s) => s.id === 'dates')
+  if (dates) {
+    dates.proposals.forEach((lines) => lines.forEach((l) => (l.v = '')))
+    dates.filled = false
+    dates.status = 'todo'
+  }
+  return { ...copy, id, name }
+}
+
+/** Itinéraire affiché sur la fiche : celui du voyage, sinon celui de la préparation. */
+export function itineraryOf(trip: Pick<Trip, 'itinerary'>, prep: PrepTrip | undefined): { day: string; text: string }[] {
+  if (trip.itinerary.length) return trip.itinerary.map((text, i) => ({ day: `Jour ${i + 1}`, text }))
+  const step = prep?.steps.find((s) => s.id === 'itin')
+  return (step?.proposals[step.selected] ?? []).filter((l) => l.v).map((l) => ({ day: l.k, text: l.v }))
+}
+
+/** Voyage ouvert par « Sur place » : le prochain (ou en cours) que cette personne peut gérer. */
+export function onsiteTrip(trips: Trip[], today: Date, me: Person): Trip | undefined {
+  return groupTrips(trips, today).upcoming.find((t) => canManage(t, me))
+}
+
+/** Libellé d'une ligne ajoutée à la main : un jour de plus dans l'itinéraire. */
+export const newLineLabel = (step: StepId, count: number) => `${step === 'itin' ? 'Jour' : 'Ligne'} ${count + 1}`
+
+/** Préparations proposées par « Préparer » : voyage existant, à venir ou idée, que l'on peut gérer. */
+export function preparableIds(ids: string[], trips: Trip[], today: Date, me: Person): string[] {
+  return ids.filter((id) => {
+    const t = trips.find((x) => x.id === id)
+    return !!t && !t.state && !isPast(t, today) && canManage(t, me)
+  })
+}
+
+export const canManage = (t: Pick<Trip, 'owner'>, me: Person) => t.owner === 'both' || t.owner === me
+
+/** Copie d'un voyage, sans dates, commun ou perso au choix. */
+export const copyTrip = (trip: Trip, id: string, owner: Owner): Trip => newTrip(id, `${trip.name} (copie)`, owner)

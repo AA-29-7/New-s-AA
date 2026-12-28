@@ -1,10 +1,12 @@
+import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Chip, Ring, Sticker, cx } from '../../../shared/ui'
-import { blankPrep } from '../data/demo'
-import { budgetStatus, eur, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
+import { budgetStatus, canManage, eur, isIdea, isPast, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
 import { Gauge } from '../parts/bits'
 import { BASE, ScreenHead, Soon } from '../parts/common'
+import { TripSheet } from '../parts/TripSheet'
 import { useCarnet } from '../store'
+import { usePerson } from '../../../shared/person'
 import type { StepStatus } from '../types'
 
 export const STATUS_LABEL: Record<StepStatus, string> = {
@@ -22,20 +24,36 @@ export function PrepScreen() {
   const { preps, prepOrder } = carnet.state
   const id = tripId ?? prepOrder[0]
   const prep = preps[id]
+  const trip = carnet.tripById(id)
+  const { me } = usePerson()
+  const [sheet, setSheet] = useState<'new' | 'go' | null>(null)
 
   if (carnet.loading) return <div className="page carnet" aria-busy="true"><div className="skeleton skeleton--row" /><div className="skeleton tripskeleton" /></div>
-  if (!prep) return <Navigate to={`${BASE}/preparer`} replace />
+  const create = () => setSheet('new')
+  // Un voyage déjà passé s'ouvre dans « Nos voyages » : il n'y a plus rien à préparer.
+  const created = (newId: string, end: string) =>
+    navigate(end && isPast({ start: end, end }) ? `${BASE}/voyages/${newId}` : `${BASE}/preparer/${newId}`)
+  const newSheet = <TripSheet open={sheet === 'new'} onClose={() => setSheet(null)} onSaved={created} />
+
+  if (trip && !canManage(trip, me)) return <Navigate to={`${BASE}/voyages/${trip.id}`} replace />
+  if (!prep && tripId) return <Navigate to={`${BASE}/preparer`} replace />
+  if (!prep) {
+    return (
+      <div className="page carnet">
+        <ScreenHead eyebrow="Carnet de voyage" title="Préparer" />
+        <p className="muted">Aucun voyage en préparation.</p>
+        <button type="button" className="btn btn--primary" onClick={create}>
+          + Nouveau voyage
+        </button>
+        {newSheet}
+      </div>
+    )
+  }
 
   const done = stepsDone(prep.steps)
   const suggested = suggestedStep(prep.steps)?.id
   const total = plannedBudget(prep)
   const level = budgetStatus(total, prep.ideal, prep.limit).level
-
-  const create = () => {
-    const newId = `n${Date.now()}`
-    carnet.addPrep(blankPrep(newId, 'Nouveau voyage'))
-    navigate(`${BASE}/preparer/${newId}`)
-  }
 
   return (
     <div className="page carnet">
@@ -58,6 +76,15 @@ export function PrepScreen() {
           + Nouveau voyage
         </Chip>
       </div>
+
+      {trip && isIdea(trip) && (
+        <div className="inset spread">
+          <span>Une idée, sans dates pour l’instant.</span>
+          <button type="button" className="btn btn--primary btn--compact" onClick={() => setSheet('go')}>
+            On part !
+          </button>
+        </div>
+      )}
 
       <div className="budgetbar">
         <div className="budgetbar__main">
@@ -88,6 +115,8 @@ export function PrepScreen() {
           </Link>
         ))}
       </div>
+      {newSheet}
+      <TripSheet trip={trip} needDates open={sheet === 'go'} onClose={() => setSheet(null)} />
     </div>
   )
 }

@@ -3,9 +3,10 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { nameOf, usePerson } from '../../../shared/person'
 import { CheckCircle, Chip, DraftInput, DraftTextarea, ProgressBar, Segment, Sheet, Sticker, cssVars, cx, useToast } from '../../../shared/ui'
 import { ADJUSTMENTS, CATEGORIES, PACK_TEMPLATES } from '../data/demo'
-import { budgetTotal, claudePrompt, eur, importResponse, regenerate, stepsDone } from '../logic'
+import { budgetTotal, canManage, claudePrompt, eur, importResponse, newLineLabel, regenerate, stepsDone } from '../logic'
 import { CatDot, Cover, useConfetti } from '../parts/bits'
 import { BASE, Soon } from '../parts/common'
+import { TripDates } from '../parts/TripDates'
 import { TripMap } from '../parts/TripMap'
 import { useCarnet } from '../store'
 import type { ActivityStatus, Payer, Step, StepId } from '../types'
@@ -35,13 +36,15 @@ export function StepScreen() {
   const step = prep?.steps.find((s) => s.id === stepId)
   if (carnet.loading) return <div className="page carnet" aria-busy="true"><div className="skeleton skeleton--row" /><div className="skeleton skeleton--row" /></div>
   if (!prep || !step) return <Navigate to={`${BASE}/preparer`} replace />
+  const owned = carnet.tripById(prep.id)
+  if (owned && !canManage(owned, me)) return <Navigate to={`${BASE}/voyages/${owned.id}`} replace />
 
   const setStep = (fn: (s: Step) => Step) => carnet.setStep(prep.id, step.id as StepId, fn)
   const auto = step.mode === 'auto'
   const lines = step.proposals[step.selected] ?? []
   const hasAlts = lines.some((l) => !l.locked && l.alts.length > 0)
   const done = stepsDone(prep.steps)
-  const pins = (carnet.tripById(prep.id) ?? carnet.nextTrip)?.pins ?? []
+  const pins = carnet.tripById(prep.id)?.pins ?? []
 
   const flash = () => {
     setShimmer((n) => n + 1)
@@ -68,7 +71,7 @@ export function StepScreen() {
   const addLine = () =>
     setStep((s) => ({
       ...s,
-      proposals: s.proposals.map((p, k) => (k === s.selected ? [...p, { k: `Ligne ${p.length + 1}`, v: '', alts: [], locked: false }] : p)),
+      proposals: s.proposals.map((p, k) => (k === s.selected ? [...p, { k: newLineLabel(stepId as StepId, p.length), v: '', alts: [], locked: false }] : p)),
     }))
 
   const validate = () => {
@@ -195,6 +198,8 @@ export function StepScreen() {
           )}
         </section>
       )}
+
+      {step.id === 'dates' && carnet.tripById(prep.id) && <TripDates trip={carnet.tripById(prep.id)!} />}
 
       {step.kind === 'lines' && auto && step.proposals.length > 1 && step.count > 1 && (
         <div className="chips noscroll">

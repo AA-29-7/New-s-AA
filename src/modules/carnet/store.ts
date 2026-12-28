@@ -1,12 +1,12 @@
 import { createContext, createElement, useContext, useMemo, useState, type ReactNode } from 'react'
-import { repo, useCollection, usePeople, useRepo, type DeepPartial } from '../../lib/data'
+import { useCollection, usePeople, useRepo, type DeepPartial } from '../../lib/data'
 import { parseIso } from '../../shared/lib/dates'
 import { useToday } from '../../shared/lib/useToday'
-import { usePerson } from '../../shared/person'
-import type { DemoSeeder } from '../../shared/seed/DemoSeed'
-import { DEFAULT_PREFS, NEXT_TRIP_ID, PHOTO_COLORS, ROME_EXPENSES, ROME_NOTEBOOK, TRIPS, lisbonPrep } from './data/demo'
-import { daysUntil, generatedExpenses, selectTrips } from './logic'
+import { usePerson, type Owner } from '../../shared/person'
+import { blankPrep, DEFAULT_PREFS } from './data/demo'
+import { copyTrip, daysUntil, duplicatePrep, generatedExpenses, newTrip, onsiteTrip, preparableIds, selectTrips } from './logic'
 import {
+  ownerUid,
   prepDoc,
   prepPatch,
   toPrep,
@@ -47,6 +47,7 @@ function useCarnetData() {
   const expensesRepo = useRepo<ExpenseDoc>('tripExpenses')
   const notesRepo = useRepo<NoteDoc>('tripNotes')
   const prepsRepo = useRepo<PrepDoc>('tripPreps')
+  const photosRepo = useRepo<PhotoDoc>('tripPhotos')
   const prefsRepo = useRepo<PrefsDoc>('userPrefs')
   const prefsId = `carnet_${myUid}`
 
@@ -56,7 +57,8 @@ function useCarnetData() {
   const loading = tripDocs.loading || expenseDocs.loading || noteDocs.loading || prepDocs.loading || prefsDocs.loading
 
   return useMemo(() => {
-    const { sorted: trips, nextTrip, lastTrip, friseTrips } = selectTrips(tripDocs.docs.map(toTrip), today)
+    const { sorted: trips, lastTrip, friseTrips } = selectTrips(tripDocs.docs.map(toTrip), today)
+    const nextTrip = onsiteTrip(trips, today, me)
     const tripById = (id: string | undefined) => trips.find((t) => t.id === id)
 
     const expensesByTrip = new Map<string, Expense[]>()
@@ -79,7 +81,9 @@ function useCarnetData() {
       preps[d.id] = toPrep(d)
       prepAt[d.id] = d.at ?? 0
     }
-    const prepOrder = Object.keys(preps).sort((a, b) => prepAt[a] - prepAt[b])
+    // « Préparer » ne propose que les idées et les voyages à venir.
+    const prepOrder = preparableIds(Object.keys(preps), trips, today, me)
+      .sort((a, b) => prepAt[a] - prepAt[b])
 
     const mine = prefsDocs.docs.find((d) => d.id === prefsId)
     const prefs: Prefs = {
@@ -109,7 +113,19 @@ function useCarnetData() {
       const before = preps[id]
       if (!before) return
       const patch = prepPatch(before, fn(before))
-      if (Object.keys(patch).length) fire(prepsRepo.upsert(id, { ...patch, ownerId: null }))
+      if (Object.keys(patch).length) fire(prepsRepo.edit(id, patch))
+    }
+
+    /** Écrit la préparation d'un voyage, visible tout de suite sur ce téléphone. */
+    const putPrep = (prep: PrepTrip, ownerId: string | null) => {
+      const at = Date.now()
+      setOptimistic((o) => ({ ...o, [prep.id]: { prep, at } }))
+      fire(prepsRepo.upsert(prep.id, { ...prepDoc(prep, at), ownerId }))
+    }
+    const putTrip = (trip: Trip, prep: PrepTrip) => {
+      const ownerId = ownerUid(trip.owner, uidOf)
+      fire(tripsRepo.upsert(trip.id, tripToDoc(trip, ownerId)))
+      putPrep(prep, ownerId)
     }
 
     return {
@@ -134,11 +150,11 @@ function useCarnetData() {
           )
         }
         fire(expensesRepo.upsert(newId('e'), { ...e, tripId: trip.id, at: base, ownerId: null }))
-        if (trip.settled && trip.owner === 'both') fire(tripsRepo.upsert(trip.id, { settled: false, ownerId: null }))
+        if (trip.settled && trip.owner === 'both') fire(tripsRepo.edit(trip.id, { settled: false }))
         setPrefs({ lastCat: e.cat as CatId })
       },
       settle: (trip: Trip) => {
-        if (trip.owner === 'both') fire(tripsRepo.upsert(trip.id, { settled: true, ownerId: null }))
+        if (trip.owner === 'both') fire(tripsRepo.edit(trip.id, { settled: true }))
       },
 
       setNotebookMode: (tripId: string, mode: 'free' | 'daily' | null) => {
@@ -160,10 +176,38 @@ function useCarnetData() {
       setPrep,
       setStep: (prepId: string, stepId: Step['id'], fn: (st: Step) => Step) =>
         setPrep(prepId, (p) => ({ ...p, steps: p.steps.map((st) => (st.id === stepId ? fn(st) : st)) })),
-      addPrep: (prep: PrepTrip) => {
-        const at = Date.now()
-        setOptimistic((o) => ({ ...o, [prep.id]: { prep, at } }))
-        fire(prepsRepo.upsert(prep.id, { ...prepDoc(prep, at), ownerId: null }))
+      /** Un voyage et sa préparation portent le même identifiant. */
+      createTrip: (input: { name: string; owner: Owner; start?: string; end?: string }, prep?: PrepTrip): string => {
+        const id = prep?.id ?? newId('v')
+        const trip = newTrip(id, input.name, input.owner, input.start, input.end)
+        putTrip(trip, prep ?? blankPrep(id, trip.name))
+        return id
+      },
+      updateTrip: (id: string, patch: Partial<Pick<Trip, 'name' | 'start' | 'end'>> & { state?: Trip['state'] | null }) => {
+        fire(tripsRepo.edit(id, patch as Partial<TripDoc>))
+        if (patch.name && preps[id]) fire(prepsRepo.edit(id, { name: patch.name }))
+      },
+      duplicateTrip: (id: string, owner: Owner): string | null => {
+        const trip = tripById(id)
+        if (!trip) return null
+        const copyId = newId('v')
+        const copy = copyTrip(trip, copyId, owner)
+        putTrip(copy, duplicatePrep(preps[id] ?? blankPrep(id, trip.name), copyId, copy.name))
+        return copyId
+      },
+      /** Supprime le voyage et tout ce qui s'y rattache, sans attendre le réseau. */
+      deleteTrip: async (id: string) => {
+        fire(tripsRepo.remove(id))
+        fire(prepsRepo.remove(id))
+        setOptimistic(({ [id]: _gone, ...rest }) => rest)
+        for (const d of expenseDocs.docs) if (d.tripId === id) fire(expensesRepo.remove(d.id))
+        for (const d of noteDocs.docs) if (d.tripId === id) fire(notesRepo.remove(d.id))
+        // Les photos ne sont pas abonnées ici : on les liste (hors connexion, celles déjà chargées sur ce téléphone).
+        try {
+          for (const d of await photosRepo.listEq({ tripId: id })) fire(photosRepo.remove(d.id))
+        } catch (e) {
+          console.error('Photos non supprimées', e)
+        }
       },
 
       toggleSaved: (id: number) =>
@@ -233,8 +277,9 @@ export function useCarnetSummary() {
   const trips = useCollection<TripDoc>('trips')
   const preps = useCollection<PrepDoc>('tripPreps')
   const today = useToday()
+  const { me } = usePerson()
   return useMemo(() => {
-    const next = selectTrips(trips.docs.map(toTrip), today).nextTrip
+    const next = onsiteTrip(trips.docs.map(toTrip), today, me)
     if (!next) return { title: trips.loading ? '…' : 'Aucun voyage prévu' }
     const days = daysUntil(next, today)
     const prep = preps.docs.find((p) => p.id === next.id)
@@ -243,43 +288,5 @@ export function useCarnetSummary() {
       title: next.name,
       note: days > 1 ? `dans ${days} jours` : days === 1 ? 'demain' : days === 0 ? 'c’est aujourd’hui' : `${done}/9 étapes`,
     }
-  }, [trips.docs, trips.loading, preps.docs, today])
-}
-
-/* ---------- Démo ---------- */
-/**
- * Démo (VITE_SEED_DEMO seulement). Chacun ne peut écrire que ses propres documents :
- * chaque personne sème ses voyages personnels ; la première à arriver sème aussi
- * les voyages communs, leurs dépenses, photos, pages de carnet et la préparation.
- */
-export const carnetSeeder: DemoSeeder = {
-  name: 'carnet',
-  async run({ scope, uidOf }) {
-    const me = (['alex', 'antoine'] as const).find((p) => uidOf(p) === scope.uid)
-    if (!me) return
-    const trips = repo<TripDoc>('trips', scope)
-    const expenses = repo<ExpenseDoc>('tripExpenses', scope)
-    const photos = repo<PhotoDoc>('tripPhotos', scope)
-    const notes = repo<NoteDoc>('tripNotes', scope)
-    const preps = repo<PrepDoc>('tripPreps', scope)
-
-    // Éléments communs : la préparation (écrite en dernier) sert de repère, un semis interrompu est repris.
-    if (!(await preps.existsOnServer(NEXT_TRIP_ID))) {
-      await Promise.all([
-        ...TRIPS.filter((t) => t.owner === 'both').map((t) => trips.createIfMissing(t.id, tripToDoc(t, null))),
-        ...ROME_EXPENSES.map(({ id, ...e }) => expenses.createIfMissing(id, { ...e, tripId: 'rome', ownerId: null })),
-        ...TRIPS.flatMap((t) =>
-          Array.from({ length: t.photos }, (_, i) =>
-            photos.createIfMissing(`${t.id}-demo${i}`, { tripId: t.id, color: PHOTO_COLORS[i % PHOTO_COLORS.length], at: i, ownerId: null }),
-          ),
-        ),
-        notes.createIfMissing('rome_mode', { tripId: 'rome', mode: ROME_NOTEBOOK.mode!, ownerId: null }),
-        ...ROME_NOTEBOOK.pages.map((p, i) => notes.createIfMissing(pageId('rome', i), { tripId: 'rome', index: i, ...p, ownerId: null })),
-      ])
-      await preps.createIfMissing(NEXT_TRIP_ID, { ...prepDoc(lisbonPrep(), 1), ownerId: null })
-    }
-    // Mes voyages personnels.
-    const mine = TRIPS.filter((t) => t.owner === me)
-    await Promise.all(mine.map((t) => trips.createIfMissing(t.id, tripToDoc(t, scope.uid))))
-  },
+  }, [trips.docs, trips.loading, preps.docs, today, me])
 }

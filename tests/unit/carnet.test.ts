@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { OFFERS, ROME_EXPENSES, TRIPS, blankSteps, lisbonPrep } from '../../src/modules/carnet/data/demo'
+import { OFFERS, ROME_EXPENSES, TRIPS, blankPrep, blankSteps, lisbonPrep } from '../../src/modules/carnet/data/demo'
 import {
   activeFilters,
   balance,
@@ -9,12 +9,26 @@ import {
   generatedExpenses,
   importResponse,
   matchesFilters,
+  copyTrip,
+  newLineLabel,
+  preparableIds,
+  onsiteTrip,
+  itineraryOf,
+  duplicatePrep,
+  isPast,
+  selectTrips,
+  checkTripInput,
+  groupTrips,
+  newTrip,
+  onsiteDocuments,
+  onsiteProgram,
   regenerate,
   suggestedStep,
   totalOf,
   tripDays,
   tripStats,
 } from '../../src/modules/carnet/logic'
+import { ownerUid, toTrip } from '../../src/modules/carnet/docs'
 import type { Expense } from '../../src/modules/carnet/types'
 
 const e = (who: Expense['who'], amount: number): Expense => ({ id: String(Math.random()), cat: 'resto', label: '', amount, who, day: '' })
@@ -175,5 +189,137 @@ describe('revue : écritures granulaires et voyages', () => {
     // En plein voyage, il reste « prochain » ; une fois terminé, il passe dans l'historique.
     expect(selectTrips(TRIPS, new Date(2026, 10, 28)).nextTrip?.id).toBe('lisbonne')
     expect(selectTrips(TRIPS, new Date(2026, 11, 2)).nextTrip).toBeUndefined()
+  })
+})
+
+describe('sur place, depuis la préparation', () => {
+  const prep = blankPrep('v', 'Test')
+  const set = (step: string, key: string, v: string) => {
+    prep.steps.find((s) => s.id === step)!.proposals[0].find((l) => l.k === key)!.v = v
+  }
+  set('itin', 'Jour 2', 'Musée')
+  set('docs', 'Assurance', 'n° 42')
+
+  it('donne le programme du jour demandé', () => {
+    expect(onsiteProgram(undefined, 1)).toEqual([])
+    expect(onsiteProgram(prep, 2)).toEqual(['Musée'])
+    expect(onsiteProgram(prep, 3)).toEqual([])
+  })
+  it('ne liste que les documents remplis', () => {
+    expect(onsiteDocuments(undefined)).toEqual([])
+    expect(onsiteDocuments(prep)).toEqual([{ label: 'Assurance', value: 'n° 42' }])
+  })
+})
+
+describe('cycle de vie d’un voyage', () => {
+  const today = new Date(2026, 11, 28)
+  const trip = (id: string, start = '', end = '', state?: 'annule' | 'archive') => ({ ...newTrip(id, id, 'both', start, end), state })
+  const idea = trip('idee')
+  const soon = trip('bientot', '2027-03-25', '2027-04-02')
+  const later = trip('plustard', '2027-06-01', '2027-06-05')
+  const old = trip('ancien', '2025-05-01', '2025-05-04')
+  const cancelled = trip('annule', '2027-01-10', '2027-01-12', 'annule')
+  const archived = trip('archive', '2024-01-10', '2024-01-12', 'archive')
+  const all = [later, idea, cancelled, old, archived, soon]
+
+  it('refuse une saisie incomplète', () => {
+    expect(checkTripInput('  ', '', '')).toBe('Indique une destination')
+    expect(checkTripInput('Oslo', '2027-03-25', '')).toBe('Indique les deux dates')
+    expect(checkTripInput('Oslo', '', '2027-03-25')).toBe('Indique les deux dates')
+    expect(checkTripInput('Oslo', '2027-03-25', '2027-03-24')).toBe('Le retour est avant le départ')
+    expect(checkTripInput('Oslo', '', '')).toBeNull()
+    expect(checkTripInput('Oslo', '2027-03-25', '2027-03-25')).toBeNull()
+  })
+  it('classe les voyages', () => {
+    const g = groupTrips(all, today)
+    expect(g.upcoming.map((t) => t.id)).toEqual(['bientot', 'plustard'])
+    expect(g.ideas.map((t) => t.id)).toEqual(['idee'])
+    expect(g.past.map((t) => t.id)).toEqual(['ancien'])
+    expect(g.shelved.map((t) => t.id).sort()).toEqual(['annule', 'archive'])
+  })
+  it('écarte idées, annulés et archivés du compte à rebours et de la frise', () => {
+    const s = selectTrips(all, today)
+    expect(s.nextTrip?.id).toBe('bientot')
+    expect(s.lastTrip?.id).toBe('ancien')
+    expect(s.friseTrips.map((t) => t.id)).toEqual(['ancien'])
+    expect(s.sorted).toHaveLength(6)
+    expect(isPast(idea, today)).toBe(false)
+    expect(selectTrips([idea], today).nextTrip).toBeUndefined()
+  })
+  it('ne compte pas un pays inconnu dans les statistiques', () => {
+    const stats = tripStats([old], () => [])
+    expect(stats.countries).toEqual([])
+    expect(stats.continents).toBe(0)
+  })
+})
+
+describe('écritures d’un voyage', () => {
+  it('donne le propriétaire Firestore d’un voyage', () => {
+    const uidOf = (p: 'alex' | 'antoine') => `uid-${p}`
+    expect(ownerUid('both', uidOf)).toBeNull()
+    expect(ownerUid('alex', uidOf)).toBe('uid-alex')
+  })
+  it('duplique une préparation sans ses dates', () => {
+    const prep = blankPrep('v', 'Oslo')
+    const line = (p: typeof prep, step: string, k: string) => p.steps.find((s) => s.id === step)!.proposals[0].find((l) => l.k === k)!
+    line(prep, 'dates', 'Aller').v = '25 mars'
+    line(prep, 'logement', 'Quartier').v = 'Centre'
+    const copy = duplicatePrep(prep, 'w', 'Oslo (copie)')
+    expect([copy.id, copy.name]).toEqual(['w', 'Oslo (copie)'])
+    expect(line(copy, 'dates', 'Aller').v).toBe('')
+    expect(line(copy, 'logement', 'Quartier').v).toBe('Centre')
+    expect(line(prep, 'dates', 'Aller').v).toBe('25 mars')
+  })
+})
+
+describe('itinéraire d’un voyage', () => {
+  it('reprend la préparation quand le voyage n’a pas d’itinéraire', () => {
+    const prep = blankPrep('v', 'Oslo')
+    prep.steps.find((s) => s.id === 'itin')!.proposals[0][1].v = 'Fjord'
+    const trip = newTrip('v', 'Oslo', 'both')
+    expect(itineraryOf(trip, prep)).toEqual([{ day: 'Jour 2', text: 'Fjord' }])
+    expect(itineraryOf({ ...trip, itinerary: ['Arrivée'] }, prep)).toEqual([{ day: 'Jour 1', text: 'Arrivée' }])
+    expect(itineraryOf(trip, undefined)).toEqual([])
+  })
+})
+
+describe('voyage de « Sur place »', () => {
+  it('prend le prochain voyage que l’on peut gérer', () => {
+    const today = new Date(2026, 11, 28)
+    const hers = newTrip('solo', 'Solo', 'alex', '2027-01-05', '2027-01-08')
+    const ours = newTrip('nous', 'Nous', 'both', '2027-03-25', '2027-04-02')
+    expect(onsiteTrip([ours, hers], today, 'antoine')?.id).toBe('nous')
+    expect(onsiteTrip([ours, hers], today, 'alex')?.id).toBe('solo')
+    expect(onsiteTrip([newTrip('idee', 'Idée', 'both')], today, 'alex')).toBeUndefined()
+  })
+})
+
+describe('corrections de la relecture finale', () => {
+  const today = new Date(2026, 11, 28)
+
+  it('ne plante pas sur un document de voyage incomplet', () => {
+    const broken = toTrip({ id: 'x', hid: 'foyer', ownerId: null, visibility: 'household', state: 'archive' } as never)
+    expect([broken.name, broken.start, broken.itinerary, broken.pins]).toEqual(['', '', [], []])
+    expect(() => selectTrips([broken, newTrip('a', 'A', 'both')], today)).not.toThrow()
+  })
+  it('montre le programme au-delà du troisième jour importé', () => {
+    const step = blankPrep('v', 'Oslo').steps.find((s) => s.id === 'itin')!
+    const done = importResponse(step, 'Jour 1 : Arrivée\nJour 2 : Musée\nJour 3 : Port\nJour 4 : Fjord\nJour 5 : Retour')
+    const prep = { ...blankPrep('v', 'Oslo'), steps: [done] }
+    expect(onsiteProgram(prep, 4)).toEqual(['Fjord'])
+    expect(onsiteProgram(prep, 5)).toEqual(['Retour'])
+  })
+  it('nomme une ligne ajoutée à l’itinéraire « Jour n »', () => {
+    expect(newLineLabel('itin', 3)).toBe('Jour 4')
+    expect(newLineLabel('dest', 4)).toBe('Ligne 5')
+  })
+  it('ne propose à préparer que les voyages gérables et existants', () => {
+    const trips = [newTrip('nous', 'Nous', 'both'), newTrip('solo', 'Solo', 'alex'), newTrip('vieux', 'Vieux', 'both', '2025-01-01', '2025-01-02')]
+    expect(preparableIds(['nous', 'solo', 'vieux', 'supprime'], trips, today, 'antoine')).toEqual(['nous'])
+    expect(preparableIds(['nous', 'solo'], trips, today, 'alex')).toEqual(['nous', 'solo'])
+  })
+  it('copie un voyage en commun ou en perso au choix', () => {
+    const copy = copyTrip(newTrip('a', 'Oslo', 'alex', '2027-01-01', '2027-01-03'), 'b', 'both')
+    expect([copy.id, copy.name, copy.owner, copy.start]).toEqual(['b', 'Oslo (copie)', 'both', ''])
   })
 })
