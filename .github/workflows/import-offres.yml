@@ -1,0 +1,49 @@
+# Importe dans Discover (préprod) la liste `offres.json` poussée sur `claude/offres`.
+# Le code exécuté vient de `preprod` ; de la branche poussée, seules les données sont lues.
+name: Importer les offres
+
+on:
+  push:
+    branches: [claude/offres]
+    paths: [offres.json]
+
+concurrency:
+  group: import-offres
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: preprod
+
+      - uses: actions/checkout@v4
+        with:
+          path: inbox
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Identifiants Firebase
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-key.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-key.json" >> "$GITHUB_ENV"
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Importer les offres
+        run: node scripts/import-offers.mjs inbox/offres.json
+
+      - name: Supprimer la clé
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-key.json"
