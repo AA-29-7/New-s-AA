@@ -3,7 +3,8 @@ import { KEEP_MS, planImport, type StoredOffer } from '../../src/modules/carnet/
 
 const NOW = 1_800_000_000_000
 const row = (destination: string, extra = {}) => ({ destination, price: 100, link: 'https://a.fr', ...extra })
-const run = (rows: unknown, existing: StoredOffer[] = [], kept: number[] = []) => planImport(JSON.stringify(rows), existing, kept, NOW)
+const run = (rows: unknown, existing: StoredOffer[] = [], saved: number[] = [], dismissed: number[] = []) =>
+  planImport(JSON.stringify(rows), existing, { saved, dismissed }, NOW)
 const old = (n: number, extra = {}): StoredOffer => ({ id: String(n), n, destination: `D${n}`, auto: true, foundAt: NOW - KEEP_MS - 1, ...extra })
 
 describe('import automatique des offres', () => {
@@ -36,7 +37,20 @@ describe('import automatique des offres', () => {
     expect(plan.remove).toEqual(['1'])
     expect(plan.add.map((o) => o.destination)).toEqual(['D1'])
   })
+  it('masque l’offre périmée écartée : plus visible pour personne, jamais rajoutée', () => {
+    const plan = run([row('D1'), row('D2')], [old(1), old(2, { hidden: true })], [], [1, 2])
+    expect(plan).toMatchObject({ remove: [], hide: ['1'], add: [] })
+  })
+  it('garde visible une offre écartée par l’un et enregistrée par l’autre', () => {
+    expect(run([row('Lyon')], [old(1)], [1], [1])).toMatchObject({ remove: [], hide: [] })
+  })
+  it('lit les nombres écrits entre guillemets', () => {
+    expect(run([row('Nice', { price: '189', nights: '3', lon: '7.2', lat: '43.7' })]).add[0]).toMatchObject({ price: 189, nights: 3, lon: 7.2, lat: 43.7 })
+  })
+  it('n’ajoute pas plus de 10 offres par passe', () => {
+    expect(run(Array.from({ length: 40 }, (_, i) => row(`V${i}`))).add).toHaveLength(10)
+  })
   it('ne touche à rien si la recherche est ratée', () => {
-    for (const bad of ['', 'désolé', '[]', '[{"price":1}]']) expect(() => planImport(bad, [old(1)], [], NOW)).toThrow()
+    for (const bad of ['', 'désolé', '[]', '[{"price":1}]']) expect(() => planImport(bad, [old(1)], { saved: [], dismissed: [] }, NOW)).toThrow()
   })
 })

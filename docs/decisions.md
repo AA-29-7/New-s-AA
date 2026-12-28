@@ -231,7 +231,9 @@
 
 - Une tâche Claude cherche des offres tous les 3 jours et pousse `offres.json` sur `claude/offres` ; une action
   GitHub les importe dans la préprod, sans validation humaine. Consigne : `discover-auto-consigne.md`.
-- Offre automatique retirée après 9 jours, sauf si enregistrée ou écartée par l'un des deux. Prix sans lien : retiré.
+- Offre automatique retirée après 9 jours, sauf si enregistrée ♥ ; si écartée, masquée pour les deux et la destination
+  ne revient pas. Prix sans lien : retiré. 10 ajouts au plus par passe.
+- La copie du workflow sur `claude/offres` ne suit pas les corrections faites sur `preprod` : la réaligner.
 - « Nouvelle recherche » ouvre la page des tâches planifiées. Écarté : déclenchement depuis l'appli (clé exposée
   ou serveur payant), écriture directe dans Firestore par la tâche (clé donnant accès à tout, Journal compris).
 - Le dépôt est public : les offres déposées sont visibles.

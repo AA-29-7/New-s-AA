@@ -6,30 +6,54 @@ import { parseOffers, safeUrl } from './offers.ts'
 
 export const KEEP_MS = 9 * 24 * 60 * 60 * 1000
 
-export type StoredOffer = { id: string; n: number; destination: string; auto?: boolean; foundAt?: number }
+const MAX_ADDED = 10
+const NUMERIC = ['price', 'hours', 'temp', 'nights', 'lon', 'lat']
+
+export type StoredOffer = { id: string; n: number; destination: string; auto?: boolean; foundAt?: number; hidden?: boolean }
 export type NewOffer = Record<string, unknown> & { n: number; destination: string; auto: true; foundAt: number }
 
 const key = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase()
 
-/** Une tâche automatique n'affiche jamais un prix qu'on ne peut pas vérifier. */
-function withoutUnsourcedPrices(answer: string): string {
+/** Nombres écrits entre guillemets relus ; une tâche automatique n'affiche jamais un prix invérifiable. */
+function cleanRows(answer: string): string {
   try {
     const rows = JSON.parse(answer.slice(answer.indexOf('['), answer.lastIndexOf(']') + 1)) as Record<string, unknown>[]
-    return JSON.stringify(rows.map((r) => (!r || safeUrl(r.link) ? r : { ...r, price: null, type: 'Idée', per: '', reading: '' })))
+    return JSON.stringify(
+      rows.map((raw) => {
+        if (!raw) return raw
+        const r = { ...raw }
+        for (const k of NUMERIC) {
+          const v = r[k]
+          if (typeof v === 'string' && v.trim() && Number.isFinite(Number(v))) r[k] = Number(v)
+        }
+        return safeUrl(r.link) ? r : { ...r, price: null, type: 'Idée', per: '', reading: '' }
+      }),
+    )
   } catch {
     return answer // illisible : parseOffers le dira
   }
 }
 
-/** `kept` : offres enregistrées ou écartées par l'une des deux personnes, jamais retirées. */
-export function planImport(answer: string, existing: StoredOffer[], kept: number[], now: number): { add: NewOffer[]; remove: string[] } {
-  const { offers } = parseOffers(withoutUnsourcedPrices(answer), now)
+/**
+ * Après 9 jours, une offre automatique est retirée. Enregistrée par l'un des deux : elle reste.
+ * Écartée : masquée pour tous, mais gardée pour que la destination ne revienne pas.
+ */
+export function planImport(
+  answer: string,
+  existing: StoredOffer[],
+  prefs: { saved: number[]; dismissed: number[] },
+  now: number,
+): { add: NewOffer[]; remove: string[]; hide: string[] } {
+  const { offers } = parseOffers(cleanRows(answer), now)
   if (!offers.length) throw new Error('Aucune offre lisible : rien n’est modifié.')
 
-  const expired = (o: StoredOffer) => !!o.auto && (o.foundAt ?? 0) < now - KEEP_MS && !kept.includes(o.n)
-  const present = new Set(existing.filter((o) => !expired(o)).map((o) => key(o.destination)))
+  const expired = existing.filter((o) => o.auto && (o.foundAt ?? 0) < now - KEEP_MS && !prefs.saved.includes(o.n))
+  const remove = expired.filter((o) => !prefs.dismissed.includes(o.n)).map((o) => o.id)
+  const hide = expired.filter((o) => prefs.dismissed.includes(o.n) && !o.hidden).map((o) => o.id)
+  const present = new Set(existing.filter((o) => !remove.includes(o.id)).map((o) => key(o.destination ?? '')))
   const add: NewOffer[] = []
   for (const { id: _id, coord, ...offer } of offers) {
+    if (add.length === MAX_ADDED) break
     if (present.has(key(offer.destination))) continue
     present.add(key(offer.destination))
     const fields = { ...offer, ...(coord ? { lon: coord[0], lat: coord[1] } : {}) }
@@ -41,5 +65,5 @@ export function planImport(answer: string, existing: StoredOffer[], kept: number
       foundAt: now,
     })
   }
-  return { add, remove: existing.filter(expired).map((o) => o.id) }
+  return { add, remove, hide }
 }

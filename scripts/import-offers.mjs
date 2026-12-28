@@ -15,13 +15,13 @@ try {
   if (!/preprod|demo/.test(project)) throw new Error(`Projet refusé : ${project} (préprod ou démo seulement).`)
   const answer = readFileSync(file, 'utf8')
   if (dryRun) {
-    console.log(`${planImport(answer, [], [], Date.now()).add.length} offres lisibles`)
+    console.log(`${planImport(answer, [], { saved: [], dismissed: [] }, Date.now()).add.length} offres lisibles`)
   } else {
     const { openOffers } = await import('../src/lib/data/admin.mjs')
     const store = await openOffers(project, hid)
-    const plan = planImport(answer, store.existing, store.kept, Date.now())
+    const plan = planImport(answer, store.existing, store.prefs, Date.now())
     await store.apply(plan)
-    console.log(`${plan.add.length} ajoutées, ${plan.remove.length} retirées`)
+    console.log(`${plan.add.length} ajoutées, ${plan.remove.length} retirées, ${plan.hide.length} masquées`)
   }
 } catch (e) {
   console.error(e.message)

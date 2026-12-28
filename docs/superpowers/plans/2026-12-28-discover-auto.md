@@ -134,6 +134,9 @@ Expected: message « Aucune liste d’offres reconnue », puis `1`.
 
 - [ ] **Step 1:** `/finir-session`, puis fusion dans `preprod` par pull request.
 - [ ] **Step 2:** Créer `claude/offres` depuis `preprod` (elle porte ainsi le fichier du workflow).
+- [ ] **Step 2b:** Vérifier que le compte de service du secret a le droit de lire et écrire Firestore (il ne
+  servait qu'au déploiement), et exiger les pull requests sur `preprod` et `main`.
+- [ ] **Step 2c:** Vérifier qu'une session planifiée peut pousser sur `claude/offres` ; activer sa notification.
 - [ ] **Step 3:** Créer la tâche planifiée : nouvelle session à chaque fois, `CRON_TZ=Europe/Paris 41 5 */3 * *`, consigne de la tâche 3, connecteurs ci-dessus.
 - [ ] **Step 4:** La lancer une fois ; vérifier que l'action réussit et que les offres apparaissent dans Discover.
 
