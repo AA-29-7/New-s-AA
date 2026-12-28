@@ -77,6 +77,12 @@ export function makeRepo(db: Firestore) {
       },
 
       /** Documents dont les champs valent `eq` (lecture unique ; cache seul hors connexion). */
+      /** Comme `list`, mais échoue plutôt que de répondre depuis le cache. */
+      async listFromServer(): Promise<WithId<T>[]> {
+        const [s, m] = await Promise.all([getDocsFromServer(shared([])), getDocsFromServer(mine([]))])
+        return merge(s.docs.map(toDoc), m.docs.map(toDoc))
+      },
+
       async listEq(eq: Record<string, string | number | boolean>): Promise<WithId<T>[]> {
         return this.list(...Object.entries(eq).map(([field, value]) => where(field, '==', value)))
       },

@@ -4,6 +4,8 @@ import { Chip, Ring, Sticker, cx } from '../../../shared/ui'
 import { budgetStatus, canManage, eur, isIdea, isPast, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
 import { Gauge } from '../parts/bits'
 import { BASE, ScreenHead, Soon } from '../parts/common'
+import { AboutTrip } from '../parts/AboutTrip'
+import { SearchLinks } from '../parts/SearchLinks'
 import { TripSheet } from '../parts/TripSheet'
 import { useCarnet } from '../store'
 import { usePerson } from '../../../shared/person'
@@ -22,7 +24,8 @@ export function PrepScreen() {
   const carnet = useCarnet()
   const navigate = useNavigate()
   const { preps, prepOrder } = carnet.state
-  const id = tripId ?? prepOrder[0]
+  const soon = carnet.nextTrip?.id
+  const id = tripId ?? (soon && prepOrder.includes(soon) ? soon : prepOrder[0])
   const prep = preps[id]
   const trip = carnet.tripById(id)
   const { me } = usePerson()
@@ -98,6 +101,9 @@ export function PrepScreen() {
           {done}/9
         </Ring>
       </div>
+
+      <AboutTrip key={prep.id} prep={prep} />
+      <SearchLinks destination={prep.name} start={trip?.start} end={trip?.end} origin={carnet.state.origin} />
 
       <div className="steps">
         {prep.steps.map((s) => (

@@ -1,0 +1,53 @@
+/** Lieux (lien Google Maps, export KML) et documents (numéro + lien). Pur, sauf la recherche par nom. */
+import { safeUrl } from './offers'
+
+export interface Place {
+  label: string
+  lat: number
+  lon: number
+}
+
+const PAIR = /(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/
+
+const valid = (lat: number, lon: number) => Math.abs(lat) <= 90 && Math.abs(lon) <= 180
+
+/** Coordonnées lues dans un lien Google Maps complet ou « latitude, longitude » ; sinon null. */
+export function parsePlace(input: string): Place | null {
+  let text = input.trim()
+  try {
+    text = decodeURIComponent(text)
+  } catch {
+    /* lien mal encodé : on lit tel quel */
+  }
+  const isLink = /^https?:\/\//i.test(text)
+  // Dans un lien, `!3d…!4d…` désigne le lieu ; `@…` n'est que le centre de la vue.
+  const exact = /!3d(-?[\d.]+)!4d(-?[\d.]+)/.exec(text)
+  const found = exact ?? (isLink ? (/[?&](?:q|query|ll)=(-?[\d.]+),\s*(-?[\d.]+)/.exec(text) ?? /@(-?[\d.]+),(-?[\d.]+)/.exec(text)) : new RegExp(`^${PAIR.source}$`).exec(text))
+  if (!found) return null
+  const lat = Number(found[1])
+  const lon = Number(found[2])
+  if (!valid(lat, lon)) return null
+  const name = /\/maps\/place\/([^/@]+)/.exec(text)?.[1]
+  return { label: name ? name.replace(/\+/g, ' ') : 'Lieu', lat, lon }
+}
+
+/** Recherche d'un lieu par son nom dans OpenStreetMap (gratuit, sans clé). */
+export async function findPlace(name: string): Promise<Place | null> {
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(name)}`)
+    const [hit] = (await res.json()) as { lat: string; lon: string }[]
+    return hit ? { label: name.trim(), lat: Number(hit.lat), lon: Number(hit.lon) } : null
+  } catch {
+    return null
+  }
+}
+
+const xml = (s: string) => s.replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]!)
+
+export function toKml(name: string, pins: [string, number, number][]): string {
+  const marks = pins.map(([label, lon, lat]) => `<Placemark><name>${xml(label)}</name><Point><coordinates>${lon},${lat}</coordinates></Point></Placemark>`).join('')
+  return `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xml(name)}</name>${marks}</Document></kml>`
+}
+
+export const docValue = (number: string, link: string) => [number.trim(), link.trim()].filter(Boolean).join(' · ')
+export const docLink = (value: string) => safeUrl(/https?:\/\/\S+/.exec(value)?.[0])

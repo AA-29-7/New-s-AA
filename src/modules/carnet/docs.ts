@@ -1,7 +1,7 @@
 import type { BaseDoc, DeepPartial, WithId } from '../../lib/data'
 import type { Owner, Person } from '../../shared/person'
 import { STEP_ORDER } from './data/demo'
-import type { Activity, Expense, PackItem, Payer, Photo, Prefs, PrepTrip, Step, StepLine, Trip } from './types'
+import type { Activity, Expense, Offer, PackItem, Payer, Photo, Prefs, PrepTrip, Step, StepLine, Trip } from './types'
 
 /** Documents Firestore du Carnet et conversions pures (testées dans tests/unit/carnet.test.ts). */
 /** Firestore refuse les tableaux de tableaux : repères et propositions sont stockés comme objets. */
@@ -9,7 +9,7 @@ export type PinDoc = { label: string; lon: number; lat: number }
 export type StepDoc = Omit<Step, 'proposals'> & { proposals: { lines: StepLine[] }[] }
 export type TripDoc = Omit<Trip, 'id' | 'pins'> & BaseDoc & { pins: PinDoc[] }
 export type ExpenseDoc = Omit<Expense, 'id' | 'pending'> & BaseDoc & { tripId: string }
-export type PhotoDoc = BaseDoc & { tripId: string; at: number; data?: string; color?: Photo['color'] }
+export type PhotoDoc = BaseDoc & { tripId: string; at: number; data?: string; color?: Photo['color']; caption?: string }
 /** `tripNotes` : `<tripId>_mode` (format du carnet) et `<tripId>_<NNN>` (une page). */
 export type NoteDoc = BaseDoc & { tripId: string; mode?: 'free' | 'daily'; index?: number; title?: string; text?: string; author?: Person; photos?: string[] }
 export type PrepDoc = BaseDoc & {
@@ -20,9 +20,12 @@ export type PrepDoc = BaseDoc & {
   steps: Partial<Record<Step['id'], StepDoc>>
   pack: Record<Payer, PackItem[]>
   packParams: string[]
+  about?: PrepTrip['about']
   /** Une activité par clé (`a0`, `a1`…) pour que deux personnes qui en modifient deux ne s'écrasent pas. */
   activities: Record<string, Activity>
 }
+/** `tripOffers` : offres importées, l'identifiant numérique est aussi celui du document. */
+export type OfferDoc = BaseDoc & Omit<Offer, 'id' | 'coord'> & { n: number; lon?: number; lat?: number }
 export type PrefsDoc = BaseDoc & Partial<Prefs>
 
 
@@ -44,6 +47,7 @@ export const toPrep = (d: WithId<PrepDoc>): PrepTrip => ({
   steps: STEP_ORDER.map((id) => d.steps?.[id]).filter((s): s is StepDoc => !!s).map(decodeStep),
   pack: d.pack ?? { alex: [], antoine: [], commun: [] },
   packParams: d.packParams ?? [],
+  ...(d.about ? { about: d.about } : {}),
   activities: Object.entries(d.activities ?? {})
     .sort(([a], [b]) => Number(a.slice(1)) - Number(b.slice(1)))
     .map(([, a]) => a),
@@ -60,6 +64,7 @@ export function prepPatch(before: PrepTrip, after: PrepTrip): DeepPartial<PrepDo
   for (const who of ['alex', 'antoine', 'commun'] as const) if (!same(before.pack[who], after.pack[who])) pack[who] = after.pack[who]
   if (Object.keys(pack).length) patch.pack = pack
   if (!same(before.packParams, after.packParams)) patch.packParams = after.packParams
+  if (!same(before.about, after.about)) patch.about = after.about
   const activities: Record<string, Activity> = {}
   after.activities.forEach((a, i) => {
     if (!same(before.activities[i], a)) activities[`a${i}`] = a
@@ -75,6 +80,7 @@ export function prepPatch(before: PrepTrip, after: PrepTrip): DeepPartial<PrepDo
 }
 
 export const prepDoc = (p: PrepTrip, at: number) => ({
+  ...(p.about ? { about: p.about } : {}),
   name: p.name,
   ideal: p.ideal,
   limit: p.limit,
@@ -85,3 +91,14 @@ export const prepDoc = (p: PrepTrip, at: number) => ({
   activities: Object.fromEntries(p.activities.map((a, i) => [`a${i}`, a])),
 })
 
+
+export const offerToDoc = ({ id, coord, ...o }: Offer) => ({ ...o, n: id, ...(coord ? { lon: coord[0], lat: coord[1] } : {}) })
+export const toOffer = (d: WithId<OfferDoc>): Offer => ({
+  ...(d as object),
+  id: d.n,
+  shortcuts: d.shortcuts ?? [],
+  zones: d.zones ?? [],
+  themes: d.themes ?? [],
+  when: d.when ?? [],
+  ...(d.lon != null && d.lat != null ? { coord: [d.lon, d.lat] as [number, number] } : {}),
+}) as unknown as Offer

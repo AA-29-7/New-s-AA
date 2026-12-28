@@ -20,6 +20,10 @@ export interface Expense {
   amount: number
   who: Payer
   day: string
+  /** Part d'Alex dans la dépense, de 0 à 1 (0,5 si absente). */
+  share?: number
+  /** Saisie dans la devise du voyage ; `amount` reste en euros. */
+  orig?: { amount: number; currency: string } | null
   /** Ordre de saisie (millisecondes) ; les plus récentes sont en bas. */
   at: number
   /** Saisie hors connexion, pas encore envoyée (posé à la lecture). */
@@ -49,6 +53,17 @@ export interface Trip {
   photos: number
   /** Comptes réglés (« Marquer comme réglé »). */
   settled?: boolean
+  /** Écart déjà remboursé : seul le nouveau solde reste dû. */
+  settledDiff?: number
+  /** Devise sur place et taux (unités pour 1 €). */
+  currency?: string | null
+  /** Vrai dès qu'un budget a été choisi (sinon, pas d'alerte). */
+  budgetSet?: boolean
+  /** Photo de couverture choisie. */
+  cover?: string | null
+  /** Dossier Drive pour les photos en plus des 20. */
+  drive?: string | null
+  rate?: number | null
   /** Coordonnées des repères : [libellé, longitude, latitude]. */
   pins: [string, number, number][]
   itinerary: string[]
@@ -60,6 +75,7 @@ export interface Photo {
   color?: StickerColor
   /** Photo redimensionnée (data URL JPEG, < 1 Mo) stockée dans le document. */
   data?: string
+  caption?: string
 }
 
 export interface NotebookPage {
@@ -134,6 +150,15 @@ export interface PrepTrip {
   pack: Record<Payer, PackItem[]>
   packParams: string[]
   activities: Activity[]
+  /** Pour que les propositions de Claude soient à votre goût. */
+  about?: About
+}
+
+export interface About {
+  reason: string
+  pace: string
+  tastes: string
+  avoid: string
 }
 
 export interface Offer {
@@ -150,6 +175,8 @@ export interface Offer {
   trip: string
   weather: string
   why: string
+  /** Page où l'offre a été lue. */
+  link?: string
   shortcuts: string[]
   /** Champs structurés pour les filtres. */
   zones: string[]
@@ -175,6 +202,10 @@ export interface Prefs {
   homeOrder: HomeSectionId[]
   homeOn: Partial<Record<HomeSectionId, boolean>>
   origin: string
+  /** Dernier téléchargement des données, 0 = jamais. */
+  exportedAt: number
+  /** Listes de valise gardées pour les prochains voyages. */
+  packTemplates: { label: string; items: string[] }[]
   lastCat: CatId
   filters: Record<string, string[]>
 }

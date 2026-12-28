@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { usePerson } from '../../../shared/person'
 import { Segment, Sheet, useToast } from '../../../shared/ui'
-import { checkTripInput } from '../logic'
+import { checkTripInput, continentOf, newTrip, withDates } from '../logic'
 import { useCarnet } from '../store'
 import type { Trip } from '../types'
 
@@ -26,6 +26,7 @@ export function TripSheet({
   const [owner, setOwner] = useState<'both' | 'me'>('both')
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
+  const [country, setCountry] = useState('')
 
   useEffect(() => {
     if (!open) return
@@ -33,6 +34,7 @@ export function TripSheet({
     setOwner('both')
     setStart(trip?.start ?? '')
     setEnd(trip?.end ?? '')
+    setCountry(trip?.country ?? '')
   }, [open])
 
   const save = () => {
@@ -42,8 +44,10 @@ export function TripSheet({
       return
     }
     let id = trip?.id
-    if (id) carnet.updateTrip(id, { name: name.trim(), start, end })
-    else id = carnet.createTrip({ name, owner: owner === 'me' ? me : 'both', start, end })
+    if (id) carnet.updateTrip(id, { name: name.trim(), start, end, country: country.trim(), continent: continentOf(country) })
+    else id = carnet.createTrip({ name, owner: owner === 'me' ? me : 'both', start, end, country })
+    if (start && carnet.state.preps[id]) carnet.setStep(id, 'dates', (s) => withDates(s, { ...(trip ?? newTrip(id!, name, 'both')), start, end }))
+    if (!trip) toast(`« ${name.trim()} » créé`)
     onClose()
     onSaved?.(id, end)
   }
@@ -53,6 +57,10 @@ export function TripSheet({
       <label className="stack stack--sm">
         <span className="eyebrow">Destination</span>
         <input className="field" autoFocus={!needDates} placeholder="Où allez-vous ?" value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <label className="stack stack--sm">
+        <span className="eyebrow">Pays (facultatif)</span>
+        <input className="field" value={country} onChange={(e) => setCountry(e.target.value)} />
       </label>
       {!trip && (
         <Segment

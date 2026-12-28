@@ -15,7 +15,7 @@ export interface ExportFile {
  */
 export async function exportAll(scope: Scope): Promise<ExportFile> {
   const entries = await Promise.all(
-    COLLECTIONS.map(async (name) => [name, await repo(name, scope).list()] as const),
+    COLLECTIONS.map(async (name) => [name, await repo(name, scope).listFromServer()] as const),
   )
   return {
     version: 1,
@@ -33,5 +33,6 @@ export function downloadJson(data: ExportFile, filename = `new-aas-export-${data
   a.href = url
   a.download = filename
   a.click()
-  URL.revokeObjectURL(url)
+  // Sur iPhone, libérer l'adresse tout de suite annule le téléchargement.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }

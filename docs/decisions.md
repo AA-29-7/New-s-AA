@@ -215,3 +215,14 @@
 - Décision : la préprod porte les vraies données, `VITE_SEED_DEMO` passe à `false`
   (aucun module n'y sème de démonstration, Habitudes compris). Remplace la démo
   prévue le 2026-11-13.
+
+## 2026-12-28 — Carnet, lots 2 à 4
+
+- **Discover** : plus d'offres fictives. Les offres viennent d'une réponse de Claude collée (collection commune
+  `tripOffers`), avec des liens de recherche pré-remplis. Aucun service payant.
+- **Dépenses** : `amount` reste en euros ; `share` = part d'Alex (0,5 si absente) ; `orig` garde le montant en
+  devise. Un taux par voyage. `settledDiff` = ce qui a déjà été remboursé, seul l'écart reste dû.
+- **Services externes appelés depuis l'appli** : frankfurter.app (taux du jour, sur demande) et Nominatim
+  d'OpenStreetMap (nom d'un lieu saisi). Seuls le code de la devise ou le nom du lieu sont envoyés.
+- **Alerte de budget** : seulement après un budget choisi.
+- **Non fait** : partage en lecture avec la famille (accès public aux données), notifications (voir `notifications.md`).

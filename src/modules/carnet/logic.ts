@@ -1,5 +1,7 @@
 import { daysBetween, parseIso } from '../../shared/lib/dates'
-import type { CatId, Expense, Offer, PrepTrip, Step, Trip, StepId } from './types'
+import { CATEGORIES } from './data/demo'
+import { outstanding, owes } from './money'
+import type { CatId, Expense, Offer, PrepTrip, Step, Trip, StepId, Activity } from './types'
 import type { Owner, Person } from '../../shared/person'
 
 /**
@@ -49,15 +51,13 @@ export function balance(expenses: Expense[]): Balance {
   const paidByAlex = sum(expenses.filter((e) => e.who === 'alex').map((e) => e.amount))
   const paidByAntoine = sum(expenses.filter((e) => e.who === 'antoine').map((e) => e.amount))
   const fromSavings = sum(expenses.filter((e) => e.who === 'commun').map((e) => e.amount))
-  const diff = paidByAlex - (paidByAlex + paidByAntoine) / 2
+  // Celui qui paie avance la part de l'autre.
+  const diff = sum(expenses.map((e) => (e.who === 'alex' ? e.amount * (1 - (e.share ?? 0.5)) : e.who === 'antoine' ? -e.amount * (e.share ?? 0.5) : 0)))
   return { paidByAlex, paidByAntoine, fromSavings, diff, quits: Math.abs(diff) < 1 }
 }
 
-export function balanceText(trip: Pick<Trip, 'owner'>, expenses: Expense[], settled = false): string {
-  if (trip.owner !== 'both') return 'Rien à partager'
-  const b = balance(expenses)
-  if (settled || b.quits) return 'Vous êtes quittes'
-  return b.diff > 0 ? `Antoine doit ${eur(b.diff)} à Alex` : `Alex doit ${eur(-b.diff)} à Antoine`
+export function balanceText(trip: Pick<Trip, 'owner' | 'settled' | 'settledDiff'>, expenses: Expense[]): string {
+  return trip.owner === 'both' ? owes(outstanding(trip, expenses)) : 'Rien à partager'
 }
 
 /** Idéal et limite d'un voyage ; déduits du total quand ils ne sont pas fixés. */
@@ -129,6 +129,9 @@ export function regenerate(step: Step): Step {
  * l'ordre, les lignes restantes. Les lignes gardées ne changent pas.
  */
 export function importResponse(step: Step, text: string): Step {
+  // Claude met volontiers des libellés en gras.
+  text = text.replace(/\*\*|__|^\s*#+\s*/gm, '')
+  if (step.kind === 'budget' && step.budget) return importBudget(step, text)
   const rows = text
     .split('\n')
     .map((r) => r.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim())
@@ -160,17 +163,40 @@ export function importResponse(step: Step, text: string): Step {
 }
 
 /** Demande à copier pour générer une étape avec Claude. */
-export function claudePrompt(prep: PrepTrip, step: Step, adjust: string): string {
+export function claudePrompt(prep: PrepTrip, step: Step, adjust: string, trip?: { start: string; end: string; origin: string }): string {
   const lines = step.proposals[step.selected] ?? []
   const kept = lines.filter((l) => l.locked && l.v).map((l) => `- ${l.k} : ${l.v}`)
-  const wanted = lines.filter((l) => !l.locked).map((l) => `- ${l.k} :`)
+  let wanted = lines.filter((l) => !l.locked).map((l) => `- ${l.k} :`)
+  if (step.kind === 'budget') wanted = CATEGORY_NAMES.map(([, name]) => `- ${name} :`)
+  // L'itinéraire couvre tout le séjour, même au-delà des lignes déjà créées.
+  if (step.id === 'itin' && trip?.start && trip.end) {
+    wanted = Array.from({ length: tripDays(trip) }, (_, i) => `Jour ${i + 1}`)
+      .filter((k) => !lines.some((l) => l.locked && l.k === k))
+      .map((k) => `- ${k} :`)
+  }
+  const about = prep.about
+  const tastes = about
+    ? [
+        about.reason && `Raison du voyage : ${about.reason}.`,
+        about.pace && `Rythme : ${about.pace}.`,
+        about.tastes && `Nous aimons : ${about.tastes}.`,
+        about.avoid && `À éviter : ${about.avoid}.`,
+      ].filter(Boolean).join('\n')
+    : ''
   return [
     `Nous préparons un voyage à deux : ${prep.name}.`,
     `Budget idéal ${eur(prep.ideal)}, limite ${eur(prep.limit)}.`,
+    trip?.origin ? `Départ de ${trip.origin}.` : '',
+    trip?.start ? `Dates : du ${trip.start} au ${trip.end}.` : '',
+    tastes,
     `Étape à préparer : ${step.title}.`,
     kept.length ? `À garder tel quel :\n${kept.join('\n')}` : '',
     adjust.trim() ? `Ajustement demandé : ${adjust.trim()}.` : '',
-    `Réponds uniquement avec ces lignes, au format « Libellé : valeur » :\n${wanted.join('\n')}`,
+    step.kind === 'acts'
+      ? 'Propose 5 à 10 activités. Réponds uniquement avec une ligne par activité, au format « Nom : lieu ».'
+      : step.kind === 'pack'
+        ? 'Propose notre liste d’affaires. Réponds uniquement avec un objet par ligne, sans titres.'
+        : `Réponds uniquement avec ces lignes, au format « Libellé : valeur » :\n${wanted.join('\n')}`,
   ]
     .filter(Boolean)
     .join('\n\n')
@@ -292,10 +318,10 @@ export function onsiteDocuments(prep: PrepTrip | undefined): { label: string; va
 /** Une idée : un voyage sans dates. */
 export const isIdea = (t: Pick<Trip, 'start'>) => !t.start
 
-export function newTrip(id: string, name: string, owner: Owner, start = '', end = ''): Trip {
+export function newTrip(id: string, name: string, owner: Owner, start = '', end = '', country = ''): Trip {
   return {
     id, name: name.trim(), owner, start, end,
-    country: '', continent: '', memory: '', emoji: '🧳', color: 'honey', rotate: 0,
+    country: country.trim(), continent: continentOf(country), memory: '', emoji: '🧳', color: 'honey', rotate: 0,
     total: 0, ideal: 1000, limit: 1400, photos: 0, pins: [], itinerary: [],
   }
 }
@@ -359,3 +385,69 @@ export const canManage = (t: Pick<Trip, 'owner'>, me: Person) => t.owner === 'bo
 
 /** Copie d'un voyage, sans dates, commun ou perso au choix. */
 export const copyTrip = (trip: Trip, id: string, owner: Owner): Trip => newTrip(id, `${trip.name} (copie)`, owner)
+
+/** Noms des catégories, pour parler à Claude et lire sa réponse. */
+export const CATEGORY_NAMES: [CatId, string][] = CATEGORIES.map((c) => [c.id, c.name])
+
+const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
+
+/** « Transport : environ 1 200 € » → budget de la catégorie. */
+function importBudget(step: Step, text: string): Step {
+  const budget = { ...step.budget! }
+  let found = false
+  for (const row of importList(text)) {
+    const m = /^([^:]+):(.*)$/.exec(row)
+    const cat = m && CATEGORY_NAMES.find(([, name]) => plain(name).startsWith(plain(m[1])))
+    if (!m || !cat) continue
+    // Le dernier montant en euros est le total (« 3 nuits à 120 €, soit 360 € »).
+    const euros = [...m[2].matchAll(/(\d[\d\s.]*)(?:,\d+)?\s*€/g)].pop()?.[1]
+    const amount = euros ?? /\d[\d\s.]*/.exec(m[2])?.[0]
+    if (!amount) continue
+    budget[cat[0]] = Number(amount.replace(/[\s.]/g, ''))
+    found = true
+  }
+  return found ? { ...step, budget, status: step.status === 'ok' ? 'ok' : 'ia', filled: true } : step
+}
+
+/** Liste collée : une ligne par élément, sans puces ni numéros. */
+export const importList = (text: string) =>
+  text.split('\n').map((r) => r.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean)
+
+const CONTINENTS: Record<string, string[]> = {
+  Europe: ['france', 'italie', 'espagne', 'portugal', 'royaume-uni', 'angleterre', 'ecosse', 'irlande', 'belgique', 'pays-bas', 'allemagne', 'autriche', 'suisse', 'danemark', 'suede', 'norvege', 'finlande', 'islande', 'grece', 'croatie', 'slovenie', 'pologne', 'tchequie', 'hongrie', 'malte', 'chypre', 'roumanie', 'bulgarie', 'albanie', 'montenegro', 'estonie', 'lettonie', 'lituanie'],
+  Amérique: ['etats-unis', 'usa', 'canada', 'mexique', 'bresil', 'argentine', 'chili', 'perou', 'colombie', 'cuba', 'costa rica', 'guadeloupe', 'martinique'],
+  Asie: ['japon', 'chine', 'thailande', 'vietnam', 'indonesie', 'inde', 'coree du sud', 'jordanie', 'emirats arabes unis', 'turquie', 'cambodge', 'sri lanka', 'maldives'],
+  Afrique: ['maroc', 'tunisie', 'egypte', 'senegal', 'afrique du sud', 'kenya', 'tanzanie', 'cap-vert', 'maurice', 'reunion', 'madagascar'],
+  Océanie: ['australie', 'nouvelle-zelande', 'polynesie francaise'],
+}
+export const continentOf = (country: string) => Object.keys(CONTINENTS).find((c) => CONTINENTS[c].includes(plain(country))) ?? ''
+
+/** Activité ajoutée à la main ou importée : le reste se complète plus tard. */
+export const newActivity = (name: string, place = '', day = 0): Activity => ({
+  name, place, day, price: '', duration: '', rating: '', status: 0, color: 'mist',
+})
+
+export const perDay = (total: number, days: number) => (days > 0 ? Math.round(total / days) : 0)
+
+/** Centre approximatif des pays connus, [longitude, latitude]. */
+const COORDS: Record<string, [number, number]> = {
+  france: [2.5, 46.6], italie: [12.5, 42.8], espagne: [-3.7, 40.2], portugal: [-8, 39.6], 'royaume-uni': [-2, 53.5], angleterre: [-1.5, 52.5], ecosse: [-4.2, 56.8], irlande: [-8, 53.3], belgique: [4.6, 50.6], 'pays-bas': [5.5, 52.2], allemagne: [10.4, 51.1], autriche: [14.1, 47.6], suisse: [8.2, 46.8], danemark: [9.5, 56], suede: [15, 62], norvege: [9, 61], finlande: [26, 64], islande: [-19, 65], grece: [22, 39], croatie: [16, 45.2], slovenie: [14.8, 46.1], pologne: [19.4, 52], tchequie: [15.5, 49.8], hongrie: [19.5, 47.2], malte: [14.4, 35.9], chypre: [33.2, 35], roumanie: [25, 45.9], bulgarie: [25.3, 42.7], albanie: [20, 41], montenegro: [19.3, 42.8], estonie: [25.5, 58.7], lettonie: [25, 56.9], lituanie: [24, 55.3],
+  'etats-unis': [-98, 39], usa: [-98, 39], canada: [-106, 56], mexique: [-102, 23.6], bresil: [-52, -10], argentine: [-64, -35], chili: [-71, -35], perou: [-75, -9], colombie: [-74, 4], cuba: [-79, 21.7], 'costa rica': [-84, 10], guadeloupe: [-61.6, 16.2], martinique: [-61, 14.6],
+  japon: [138, 37], chine: [104, 35], thailande: [101, 15], vietnam: [106, 16], indonesie: [118, -2], inde: [79, 22], 'coree du sud': [128, 36], jordanie: [36.5, 31], 'emirats arabes unis': [54, 24], turquie: [35, 39], cambodge: [105, 12.6], 'sri lanka': [80.7, 7.8], maldives: [73.5, 4],
+  maroc: [-6, 32], tunisie: [9.5, 34], egypte: [30, 27], senegal: [-14.5, 14.5], 'afrique du sud': [24, -29], kenya: [38, 0], tanzanie: [35, -6], 'cap-vert': [-24, 16], maurice: [57.6, -20.3], reunion: [55.5, -21.1], madagascar: [47, -19],
+  australie: [134, -25], 'nouvelle-zelande': [172, -42], 'polynesie francaise': [-149.4, -17.6],
+}
+export const countryCoord = (country: string) => COORDS[plain(country)] ?? null
+
+/** Les vraies dates du voyage, recopiées dans les lignes de l'étape Dates. */
+export function withDates(step: Step, trip: Trip): Step {
+  if (!trip.start) return step
+  const fr = (iso: string) => iso.split('-').reverse().join('/')
+  const values: Record<string, string> = { Aller: fr(trip.start), Retour: fr(trip.end), Durée: `${tripDays(trip)} j` }
+  return {
+    ...step,
+    filled: true,
+    status: step.status === 'ok' ? 'ok' : 'wip',
+    proposals: step.proposals.map((p) => p.map((l) => (values[l.k] ? { ...l, v: values[l.k] } : l))),
+  }
+}

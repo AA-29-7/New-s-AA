@@ -1,26 +1,31 @@
-import { createContext, createElement, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useCollection, usePeople, useRepo, type DeepPartial } from '../../lib/data'
 import { parseIso } from '../../shared/lib/dates'
 import { useToday } from '../../shared/lib/useToday'
 import { usePerson, type Owner } from '../../shared/person'
 import { blankPrep, DEFAULT_PREFS } from './data/demo'
-import { copyTrip, daysUntil, duplicatePrep, generatedExpenses, newTrip, onsiteTrip, preparableIds, selectTrips } from './logic'
+import type { ImportRow } from './importer'
+import { frozenDiff } from './money'
+import { balance, withDates, copyTrip, daysUntil, duplicatePrep, generatedExpenses, newTrip, onsiteTrip, preparableIds, selectTrips } from './logic'
 import {
   ownerUid,
+  offerToDoc,
   prepDoc,
   prepPatch,
+  toOffer,
   toPrep,
   toTrip,
   tripToDoc,
   type ExpenseDoc,
   type NoteDoc,
+  type OfferDoc,
   type PhotoDoc,
   type PrefsDoc,
   type PrepDoc,
   type TripDoc,
 } from './docs'
 import { resizeImage } from './imageResize'
-import type { CatId, Expense, Notebook, NotebookPage, Photo, Prefs, PrepTrip, Step, Trip } from './types'
+import type { CatId, Expense, Notebook, NotebookPage, Offer, Photo, Prefs, PrepTrip, Step, Trip } from './types'
 
 const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 /** Écritures lancées sans attendre : hors connexion, la promesse ne se résout qu'au retour du réseau. */
@@ -49,12 +54,14 @@ function useCarnetData() {
   const prepsRepo = useRepo<PrepDoc>('tripPreps')
   const photosRepo = useRepo<PhotoDoc>('tripPhotos')
   const prefsRepo = useRepo<PrefsDoc>('userPrefs')
+  const offerDocs = useCollection<OfferDoc>('tripOffers')
+  const offersRepo = useRepo<OfferDoc>('tripOffers')
   const prefsId = `carnet_${myUid}`
 
   /** Préparations créées sur ce téléphone, visibles tout de suite (avant le premier instantané du serveur). */
   const [optimistic, setOptimistic] = useState<Record<string, { prep: PrepTrip; at: number }>>({})
 
-  const loading = tripDocs.loading || expenseDocs.loading || noteDocs.loading || prepDocs.loading || prefsDocs.loading
+  const loading = tripDocs.loading || expenseDocs.loading || noteDocs.loading || prepDocs.loading || prefsDocs.loading || offerDocs.loading
 
   return useMemo(() => {
     const { sorted: trips, lastTrip, friseTrips } = selectTrips(tripDocs.docs.map(toTrip), today)
@@ -64,7 +71,7 @@ function useCarnetData() {
     const expensesByTrip = new Map<string, Expense[]>()
     for (const d of expenseDocs.docs) {
       const list = expensesByTrip.get(d.tripId) ?? []
-      list.push({ id: d.id, cat: d.cat, label: d.label, amount: d.amount, who: d.who, day: d.day, at: d.at ?? 0, pending: d.pending })
+      list.push({ id: d.id, cat: d.cat, label: d.label, amount: d.amount, who: d.who, day: d.day, share: d.share, orig: d.orig, at: d.at ?? 0, pending: d.pending })
       expensesByTrip.set(d.tripId, list)
     }
     for (const list of expensesByTrip.values()) list.sort((a, b) => a.at - b.at)
@@ -92,6 +99,8 @@ function useCarnetData() {
       homeOrder: mine?.homeOrder ?? DEFAULT_PREFS.homeOrder,
       homeOn: mine?.homeOn ?? DEFAULT_PREFS.homeOn,
       origin: mine?.origin ?? DEFAULT_PREFS.origin,
+      exportedAt: mine?.exportedAt ?? 0,
+      packTemplates: mine?.packTemplates ?? [],
       lastCat: mine?.lastCat ?? DEFAULT_PREFS.lastCat,
       filters: mine?.filters ?? DEFAULT_PREFS.filters,
     }
@@ -109,6 +118,10 @@ function useCarnetData() {
       }
     }
 
+    const freezeSettlement = (trip: Trip) => {
+      const diff = frozenDiff(trip, expensesOf(trip))
+      if (diff != null) fire(tripsRepo.edit(trip.id, { settledDiff: diff }))
+    }
     const setPrep = (id: string, fn: (p: PrepTrip) => PrepTrip) => {
       const before = preps[id]
       if (!before) return
@@ -137,6 +150,12 @@ function useCarnetData() {
       friseTrips,
       expensesOf,
       notebookOf,
+      /** Offres importées, les plus récentes d'abord. */
+      offers: offerDocs.docs.map(toOffer).sort((a, b) => b.id - a.id),
+      addOffers: (offers: Offer[]) => {
+        for (const o of offers) fire(offersRepo.upsert(String(o.id), { ...offerToDoc(o), ownerId: null }))
+      },
+      removeOffer: (id: number) => fire(offersRepo.remove(String(id))),
       /** Pour les écrans qui lisent l'état comme avant : préparations, préférences. */
       state: { preps, prepOrder, ...prefs, settled: Object.fromEntries(trips.map((t) => [t.id, !!t.settled])) },
       setPrefs,
@@ -150,12 +169,39 @@ function useCarnetData() {
           )
         }
         fire(expensesRepo.upsert(newId('e'), { ...e, tripId: trip.id, at: base, ownerId: null }))
-        if (trip.settled && trip.owner === 'both') fire(tripsRepo.edit(trip.id, { settled: false }))
+        freezeSettlement(trip)
         setPrefs({ lastCat: e.cat as CatId })
       },
       settle: (trip: Trip) => {
-        if (trip.owner === 'both') fire(tripsRepo.edit(trip.id, { settled: true }))
+        if (trip.owner === 'both') fire(tripsRepo.edit(trip.id, { settled: true, settledDiff: balance(expensesOf(trip)).diff }))
       },
+      /** Avant de toucher aux dépenses d'un voyage réglé à l'ancienne, on fige ce qui a été réglé. */
+      freezeSettlement,
+      /** Ajoute des dépenses reprises ; `settled` : elles étaient déjà remboursées. */
+      importExpenses: (trip: Trip, rows: ImportRow[], settled: boolean) => {
+        const before = expensesOf(trip)
+        freezeSettlement(trip)
+        const now = Date.now()
+        rows.forEach((r, i) => fire(expensesRepo.create({ ...r, tripId: trip.id, at: now + i, ownerId: ownerUid(trip.owner, uidOf) })))
+        if (settled && trip.owner === 'both') {
+          const already = trip.settledDiff ?? (trip.settled ? balance(before).diff : 0)
+          fire(tripsRepo.edit(trip.id, { settled: true, settledDiff: already + balance(rows as Expense[]).diff }))
+        }
+      },
+      updateExpense: (trip: Trip, id: string, patch: Partial<Omit<Expense, 'id' | 'at' | 'pending'>>) => {
+        freezeSettlement(trip)
+        fire(expensesRepo.edit(id, patch))
+      },
+      removeExpense: (trip: Trip, id: string) => {
+        freezeSettlement(trip)
+        fire(expensesRepo.remove(id))
+      },
+      setBudget: (tripId: string, ideal: number, limit: number) => {
+        if (trips.some((t) => t.id === tripId)) fire(tripsRepo.edit(tripId, { ideal, limit, budgetSet: true }))
+        setPrep(tripId, (p) => ({ ...p, ideal, limit }))
+      },
+      setPins: (tripId: string, pins: Trip['pins']) => fire(tripsRepo.edit(tripId, { pins: pins.map(([label, lon, lat]) => ({ label, lon, lat })) })),
+      setCurrency: (tripId: string, currency: string | null, rate: number | null) => fire(tripsRepo.edit(tripId, { currency, rate })),
 
       setNotebookMode: (tripId: string, mode: 'free' | 'daily' | null) => {
         if (mode) fire(notesRepo.upsert(`${tripId}_mode`, { tripId, mode, ownerId: null }))
@@ -177,13 +223,14 @@ function useCarnetData() {
       setStep: (prepId: string, stepId: Step['id'], fn: (st: Step) => Step) =>
         setPrep(prepId, (p) => ({ ...p, steps: p.steps.map((st) => (st.id === stepId ? fn(st) : st)) })),
       /** Un voyage et sa préparation portent le même identifiant. */
-      createTrip: (input: { name: string; owner: Owner; start?: string; end?: string }, prep?: PrepTrip): string => {
+      createTrip: (input: { name: string; owner: Owner; start?: string; end?: string; country?: string }, prep?: PrepTrip): string => {
         const id = prep?.id ?? newId('v')
-        const trip = newTrip(id, input.name, input.owner, input.start, input.end)
-        putTrip(trip, prep ?? blankPrep(id, trip.name))
+        const trip = newTrip(id, input.name, input.owner, input.start, input.end, input.country)
+        const draft = prep ?? blankPrep(id, trip.name)
+        putTrip(trip, { ...draft, steps: draft.steps.map((st) => (st.id === 'dates' ? withDates(st, trip) : st)) })
         return id
       },
-      updateTrip: (id: string, patch: Partial<Pick<Trip, 'name' | 'start' | 'end'>> & { state?: Trip['state'] | null }) => {
+      updateTrip: (id: string, patch: Partial<Pick<Trip, 'name' | 'start' | 'end' | 'country' | 'continent' | 'cover' | 'drive'>> & { state?: Trip['state'] | null }) => {
         fire(tripsRepo.edit(id, patch as Partial<TripDoc>))
         if (patch.name && preps[id]) fire(prepsRepo.edit(id, { name: patch.name }))
       },
@@ -215,7 +262,7 @@ function useCarnetData() {
       dismiss: (id: number) => fire(prefsRepo.arrayToggle(prefsId, 'dismissed', id, true, priv)),
 
     }
-  }, [tripDocs.docs, expenseDocs.docs, noteDocs.docs, prepDocs.docs, prefsDocs.docs, loading, me, myUid, optimistic, today])
+  }, [tripDocs.docs, expenseDocs.docs, noteDocs.docs, prepDocs.docs, prefsDocs.docs, offerDocs.docs, loading, me, myUid, optimistic, today])
 }
 
 export type Carnet = ReturnType<typeof useCarnetData>
@@ -242,7 +289,7 @@ export function useTripPhotos(trip: Trip) {
   const { docs, loading } = useCollection<PhotoDoc>('tripPhotos', { eq: { tripId: trip.id } })
   const photosRepo = useRepo<PhotoDoc>('tripPhotos')
   const photos = useMemo<Photo[]>(
-    () => [...docs].sort((a, b) => (a.at ?? 0) - (b.at ?? 0)).map((d) => ({ id: d.id, color: d.color, data: d.data })),
+    () => [...docs].sort((a, b) => (a.at ?? 0) - (b.at ?? 0)).map((d) => ({ id: d.id, color: d.color, data: d.data, caption: d.caption })),
     [docs],
   )
   return {
@@ -268,7 +315,23 @@ export function useTripPhotos(trip: Trip) {
       return { ids, skipped: Math.max(0, images.length - room), failed }
     },
     remove: (photo: Photo) => fire(photosRepo.remove(photo.id)),
+    setCaption: (id: string, caption: string) => fire(photosRepo.edit(id, { caption })),
   }
+}
+
+/** L'image d'une seule photo (couverture), sans charger toute la galerie. */
+export function usePhotoData(id: string | null | undefined): string | undefined {
+  const photosRepo = useRepo<PhotoDoc>('tripPhotos')
+  const [data, setData] = useState<{ id: string; data?: string }>()
+  useEffect(() => {
+    if (!id) return
+    let live = true
+    void photosRepo.get(id).then((d) => live && setData({ id, data: d?.data })).catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [id, photosRepo])
+  return data && data.id === id ? data.data : undefined
 }
 
 /* ---------- Résumé pour l'accueil du QG ---------- */

@@ -4,8 +4,10 @@ import { longDate } from '../../../shared/lib/dates'
 import { usePerson } from '../../../shared/person'
 import { THEME_OPTIONS, useTheme } from '../../../shared/theme'
 import { ProgressBar, Sheet, Sticker, cx } from '../../../shared/ui'
-import { HOME_SECTIONS, OFFERS } from '../data/demo'
-import { balanceText, eur, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
+import { HOME_SECTIONS } from '../data/demo'
+import { balanceText, canManage, eur, isIdea, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
+import { overrun } from '../money'
+import { Backup } from '../parts/Backup'
 import { BASE, ScreenHead, usePrepareOffer } from '../parts/common'
 import { Gauge, OwnerTag, TripSticker, formatRange, shortMonth } from '../parts/bits'
 import { tripDay, daysUntil, useCarnet } from '../store'
@@ -38,16 +40,20 @@ export function HomeScreen() {
 
   const next = carnet.nextTrip
   const { me } = usePerson()
-  const prep = next ? state.preps[next.id] : undefined
+  // Sans voyage daté, l'idée en préparation reste visible.
+  const idea = next ? undefined : carnet.trips.find((t) => isIdea(t) && !t.state && canManage(t, me) && !!state.preps[t.id])
+  
+  const prepared = next ?? idea
+  const prep = prepared ? state.preps[prepared.id] : undefined
   const days = next ? Math.max(0, daysUntil(next)) : 0
   const count = useCountUp(days)
   const done = prep ? stepsDone(prep.steps) : 0
   const step = prep ? (suggestedStep(prep.steps) ?? prep.steps[0]) : undefined
   const last = carnet.lastTrip
-  const saved = OFFERS.filter((o) => state.saved.includes(o.id) && !state.dismissed.includes(o.id))
+  const saved = carnet.offers.filter((o) => state.saved.includes(o.id) && !state.dismissed.includes(o.id))
   const themeLabel = THEME_OPTIONS.find((t) => t.value === pref)?.label
   const cycleTheme = () => setPref(pref === 'auto' ? 'light' : pref === 'light' ? 'dark' : 'auto')
-  const prepLink = next ? `${BASE}/preparer/${next.id}` : `${BASE}/preparer`
+  const prepLink = prepared ? `${BASE}/preparer/${prepared.id}` : `${BASE}/preparer`
 
   const move = (i: number, d: number) => {
     const order = [...state.homeOrder]
@@ -69,7 +75,7 @@ export function HomeScreen() {
         </section>
       ) : (
         <section className="card csection">
-          <div className="eyebrow">À préparer ensuite</div>
+          <div className="eyebrow">À préparer ensuite{idea && ` · idée ${idea.name}`}</div>
           <div className="csection__row">
             <Sticker emoji={step.emoji} color={step.color} size={44} rotate={step.rotate} />
             <div className="row__body">
@@ -160,7 +166,7 @@ export function HomeScreen() {
       last && (
       <Link to={`${BASE}/voyages/${last.id}`} state={{ from: 'home' }} className="card card--click csection">
         <div className="eyebrow">Comptes · {last.name}</div>
-        <div className="cbig">{balanceText(last, carnet.expensesOf(last), last.settled)}</div>
+        <div className="cbig">{balanceText(last, carnet.expensesOf(last))}</div>
         <span className="link-btn">Voir les dépenses ›</span>
       </Link>
       ),
@@ -200,6 +206,12 @@ export function HomeScreen() {
       {next && (next.owner === 'both' || next.owner === me) && tripDay(next) && (
         <Link to={`${BASE}/voyages/${next.id}/sur-place`} className="btn btn--primary btn--block">
           📍 Sur place · {next.name}
+        </Link>
+      )}
+
+      {next && overrun(next, carnet.expensesOf(next)) > 0 && (
+        <Link to={`${BASE}/voyages/${next.id}`} className="banner">
+          Budget dépassé de {eur(overrun(next, carnet.expensesOf(next)))} · {next.name}
         </Link>
       )}
 
@@ -284,6 +296,7 @@ export function HomeScreen() {
           Terminer
         </button>
       </Sheet>
+      <Backup />
     </div>
   )
 }
