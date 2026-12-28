@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Chip, Ring, Sticker, cx } from '../../../shared/ui'
-import { budgetStatus, eur, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
+import { budgetStatus, eur, isIdea, isPast, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
 import { Gauge } from '../parts/bits'
 import { BASE, ScreenHead, Soon } from '../parts/common'
+import { TripSheet } from '../parts/TripSheet'
 import { useCarnet } from '../store'
 import type { StepStatus } from '../types'
 
@@ -21,12 +23,15 @@ export function PrepScreen() {
   const { preps, prepOrder } = carnet.state
   const id = tripId ?? prepOrder[0]
   const prep = preps[id]
+  const trip = carnet.tripById(id)
+  const [sheet, setSheet] = useState<'new' | 'go' | null>(null)
 
   if (carnet.loading) return <div className="page carnet" aria-busy="true"><div className="skeleton skeleton--row" /><div className="skeleton tripskeleton" /></div>
-  const create = () => {
-    const newId = carnet.createTrip({ name: 'Nouveau voyage', owner: 'both' })
-    navigate(`${BASE}/preparer/${newId}`)
-  }
+  const create = () => setSheet('new')
+  // Un voyage déjà passé s'ouvre dans « Nos voyages » : il n'y a plus rien à préparer.
+  const created = (newId: string, end: string) =>
+    navigate(end && isPast({ start: end, end }) ? `${BASE}/voyages/${newId}` : `${BASE}/preparer/${newId}`)
+  const newSheet = <TripSheet open={sheet === 'new'} onClose={() => setSheet(null)} onSaved={created} />
 
   if (!prep && tripId) return <Navigate to={`${BASE}/preparer`} replace />
   if (!prep) {
@@ -37,6 +42,7 @@ export function PrepScreen() {
         <button type="button" className="btn btn--primary" onClick={create}>
           + Nouveau voyage
         </button>
+        {newSheet}
       </div>
     )
   }
@@ -68,6 +74,15 @@ export function PrepScreen() {
         </Chip>
       </div>
 
+      {trip && isIdea(trip) && (
+        <div className="inset spread">
+          <span>Une idée, sans dates pour l’instant.</span>
+          <button type="button" className="btn btn--primary btn--compact" onClick={() => setSheet('go')}>
+            On part !
+          </button>
+        </div>
+      )}
+
       <div className="budgetbar">
         <div className="budgetbar__main">
           <div className="spread">
@@ -97,6 +112,8 @@ export function PrepScreen() {
           </Link>
         ))}
       </div>
+      {newSheet}
+      <TripSheet trip={trip} needDates open={sheet === 'go'} onClose={() => setSheet(null)} />
     </div>
   )
 }

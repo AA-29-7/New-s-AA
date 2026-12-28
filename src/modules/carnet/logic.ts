@@ -251,7 +251,7 @@ export const activeFilters = (f: Record<string, string[]>) =>
 /** Jours avant le départ (négatif une fois parti). */
 export const daysUntil = (trip: Trip, today = new Date()) => daysBetween(today, parseIso(trip.start))
 /** Voyage terminé (le retour est passé). */
-export const isPast = (trip: Trip, today = new Date()) => !isIdea(trip) && daysBetween(parseIso(trip.end), today) > 0
+export const isPast = (trip: Pick<Trip, 'start' | 'end'>, today = new Date()) => !isIdea(trip) && daysBetween(parseIso(trip.end), today) > 0
 /** Jour du voyage en cours (1 = jour du départ), ou null hors du voyage. */
 export function tripDay(trip: Trip, today = new Date()): number | null {
   const n = daysBetween(parseIso(trip.start), today) + 1

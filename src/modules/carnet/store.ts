@@ -84,7 +84,7 @@ function useCarnetData() {
     const prepOrder = Object.keys(preps)
       .filter((id) => {
         const t = tripById(id)
-        return !t || (!t.state && !isPast(t, today))
+        return !t || (!t.state && !isPast(t, today) && (t.owner === 'both' || t.owner === me))
       })
       .sort((a, b) => prepAt[a] - prepAt[b])
 

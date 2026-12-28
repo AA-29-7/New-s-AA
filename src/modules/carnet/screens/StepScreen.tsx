@@ -6,6 +6,7 @@ import { ADJUSTMENTS, CATEGORIES, PACK_TEMPLATES } from '../data/demo'
 import { budgetTotal, claudePrompt, eur, importResponse, regenerate, stepsDone } from '../logic'
 import { CatDot, Cover, useConfetti } from '../parts/bits'
 import { BASE, Soon } from '../parts/common'
+import { TripDates } from '../parts/TripDates'
 import { TripMap } from '../parts/TripMap'
 import { useCarnet } from '../store'
 import type { ActivityStatus, Payer, Step, StepId } from '../types'
@@ -195,6 +196,8 @@ export function StepScreen() {
           )}
         </section>
       )}
+
+      {step.id === 'dates' && carnet.tripById(prep.id) && <TripDates trip={carnet.tripById(prep.id)!} />}
 
       {step.kind === 'lines' && auto && step.proposals.length > 1 && step.count > 1 && (
         <div className="chips noscroll">
