@@ -339,6 +339,7 @@ export const DEFAULT_PREFS = {
   homeOn: { prep: true, frise: true, saved: true } as Partial<Record<HomeSectionId, boolean>>,
   origin: 'Paris',
   exportedAt: 0,
+  packTemplates: [] as { label: string; items: string[] }[],
   lastCat: 'resto' as CatId,
   filters: { per: ['Pour deux'] } as Record<string, string[]>,
 }

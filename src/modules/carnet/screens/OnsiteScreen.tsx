@@ -1,3 +1,4 @@
+import { docLink } from '../places'
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { usePerson } from '../../../shared/person'
@@ -109,7 +110,13 @@ function Onsite({ trip }: { trip: Trip }) {
             {documents.map((d, i) => (
               <div key={d.label} className={cx('row', i === 0 && 'row--first')}>
                 <span className="row__body row__title">{d.label}</span>
-                <span className="meta">{d.value}</span>
+                {docLink(d.value) ? (
+                  <a className="link-btn" href={docLink(d.value)} target="_blank" rel="noreferrer">
+                    {d.value.split(' · ')[0].startsWith('http') ? 'Ouvrir ↗' : `${d.value.split(' · ')[0]} ↗`}
+                  </a>
+                ) : (
+                  <span className="meta">{d.value}</span>
+                )}
               </div>
             ))}
           </div>

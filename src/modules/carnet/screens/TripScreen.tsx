@@ -9,6 +9,7 @@ import { CurrencyCard } from '../parts/CurrencyCard'
 import { ExpenseRow } from '../parts/ExpenseRow'
 import { ExpenseSheet } from '../parts/ExpenseSheet'
 import { ImportSheet } from '../parts/ImportSheet'
+import { Places } from '../parts/Places'
 import { Notebook } from '../parts/Notebook'
 import { Photos } from '../parts/Photos'
 import { TripActions } from '../parts/TripActions'
@@ -228,6 +229,7 @@ export function TripScreen() {
               ))}
             </div>
             {trip.pins.length > 0 && <TripMap pins={trip.pins.map(([label, lon, lat], i) => ({ label, lon, lat, n: i + 1 }))} />}
+            <Places trip={trip} canEdit={canEdit} />
           </section>
         )}
 

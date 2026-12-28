@@ -197,6 +197,8 @@ export interface Prefs {
   origin: string
   /** Dernier téléchargement des données, 0 = jamais. */
   exportedAt: number
+  /** Listes de valise gardées pour les prochains voyages. */
+  packTemplates: { label: string; items: string[] }[]
   lastCat: CatId
   filters: Record<string, string[]>
 }

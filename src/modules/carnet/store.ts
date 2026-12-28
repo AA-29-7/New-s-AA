@@ -99,6 +99,7 @@ function useCarnetData() {
       homeOn: mine?.homeOn ?? DEFAULT_PREFS.homeOn,
       origin: mine?.origin ?? DEFAULT_PREFS.origin,
       exportedAt: mine?.exportedAt ?? 0,
+      packTemplates: mine?.packTemplates ?? [],
       lastCat: mine?.lastCat ?? DEFAULT_PREFS.lastCat,
       filters: mine?.filters ?? DEFAULT_PREFS.filters,
     }
@@ -181,6 +182,7 @@ function useCarnetData() {
       },
       updateExpense: (id: string, patch: Partial<Omit<Expense, 'id' | 'at' | 'pending'>>) => fire(expensesRepo.edit(id, patch)),
       removeExpense: (id: string) => fire(expensesRepo.remove(id)),
+      setPins: (tripId: string, pins: Trip['pins']) => fire(tripsRepo.edit(tripId, { pins: pins.map(([label, lon, lat]) => ({ label, lon, lat })) })),
       setCurrency: (tripId: string, currency: string | null, rate: number | null) => fire(tripsRepo.edit(tripId, { currency, rate })),
 
       setNotebookMode: (tripId: string, mode: 'free' | 'daily' | null) => {
