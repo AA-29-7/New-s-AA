@@ -17,8 +17,7 @@ date du relevé (`reading`). Sinon `price: null`. N'invente jamais un prix, un h
 **Format.** Une liste JSON de 5 à 10 objets avec : destination, type (Séjour, Train, Vol, Hôtel, Activité ou Idée),
 dates, price, per, reading, trip (durée du trajet), weather, why, link, transport (Avion, Train ou Voiture), hours,
 temp, nights, themes (liste parmi Culture, Nature, Fête, Repos), zone (France, Europe, Méditerranée ou Monde),
-visa (true/false), lon, lat, when (liste, vide si rien ne s'applique, parmi "Ce week-end", "Ce mois-ci",
-"N'importe quand en mars").
+visa (true/false), lon, lat.
 price, hours, temp, nights, lon et lat sont des nombres, sans guillemets ni symbole.
 destination s'écrit toujours « Ville, Pays » (ou « Région, France »). Aucun nom ni donnée personnelle : le dépôt est public.
 

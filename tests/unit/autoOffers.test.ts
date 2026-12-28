@@ -47,6 +47,12 @@ describe('import automatique des offres', () => {
   it('lit les nombres écrits entre guillemets', () => {
     expect(run([row('Nice', { price: '189', nights: '3', lon: '7.2', lat: '43.7' })]).add[0]).toMatchObject({ price: 189, nights: 3, lon: 7.2, lat: 43.7 })
   })
+  it('traite un prix illisible comme une offre sans prix', () => {
+    expect(run([row('Nice', { price: '1 200 €', per: 'pour deux' })]).add[0]).toMatchObject({ price: null, type: 'Idée', per: 'Idée sans prix' })
+  })
+  it('ne garde pas « Ce week-end » : la date du relevé passe vite', () => {
+    expect(run([row('Nice', { when: ['Ce week-end'] })]).add[0]).toMatchObject({ when: [] })
+  })
   it('n’ajoute pas plus de 10 offres par passe', () => {
     expect(run(Array.from({ length: 40 }, (_, i) => row(`V${i}`))).add).toHaveLength(10)
   })

@@ -14,7 +14,10 @@ export type NewOffer = Record<string, unknown> & { n: number; destination: strin
 
 const key = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase()
 
-/** Nombres écrits entre guillemets relus ; une tâche automatique n'affiche jamais un prix invérifiable. */
+/**
+ * Nombres écrits entre guillemets relus ; jamais de prix invérifiable ou illisible.
+ * `when` est vidé : « Ce week-end » serait faux dès la semaine suivante.
+ */
 function cleanRows(answer: string): string {
   try {
     const rows = JSON.parse(answer.slice(answer.indexOf('['), answer.lastIndexOf(']') + 1)) as Record<string, unknown>[]
@@ -26,7 +29,8 @@ function cleanRows(answer: string): string {
           const v = r[k]
           if (typeof v === 'string' && v.trim() && Number.isFinite(Number(v))) r[k] = Number(v)
         }
-        return safeUrl(r.link) ? r : { ...r, price: null, type: 'Idée', per: '', reading: '' }
+        r.when = []
+        return safeUrl(r.link) && typeof r.price === 'number' ? r : { ...r, price: null, type: 'Idée', per: '', reading: '' }
       }),
     )
   } catch {

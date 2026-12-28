@@ -1,11 +1,11 @@
-# Discover alimenté automatiquement — design (à valider)
+# Discover alimenté automatiquement — design (validé)
 
 ## But
 Ouvrir Discover et y trouver des offres récentes sans copier-coller. Coût : 0 € en plus de l'abonnement Claude.
 
 ## Fonctionnement
 1. Une tâche planifiée Claude cherche des offres tous les 3 jours (départ de Paris par défaut).
-2. Elle dépose la liste (JSON, même format que « + Offres ») dans la branche `offres`, jamais `main`.
+2. Elle dépose la liste (JSON, même format que « + Offres ») sur la branche `claude/offres`, jamais `main`.
 3. Une action GitHub vérifie la liste (`parseOffers`) et l'écrit dans `tripOffers` de la préprod,
    avec la clé déjà enregistrée en secret. La tâche Claude ne voit jamais cette clé.
 4. Discover affiche les nouvelles offres sans rechargement.
@@ -19,6 +19,7 @@ Ouvrir Discover et y trouver des offres récentes sans copier-coller. Coût : 0 
 
 ## Ménage
 - Une offre automatique est retirée après 9 jours, sauf si l'un des deux l'a enregistrée (♥).
+- Écartée par l'un des deux, elle est alors masquée pour les deux, sans être supprimée.
 - Une destination écartée par l'un des deux, ou déjà présente, n'est pas rajoutée.
 - Les offres ajoutées à la main ne sont pas touchées.
 
@@ -39,4 +40,4 @@ payant. Écarté.
 ## Contraintes et non-buts
 - Le dépôt est public : les offres déposées y sont visibles. Aucune donnée personnelle dans la liste.
 - Pas de notification, pas de réservation, pas de déploiement en production.
-- L'action GitHub n'est déclenchée que par la branche `offres`.
+- L'action GitHub n'est déclenchée que par la branche `claude/offres`.
