@@ -1,5 +1,5 @@
 import { daysBetween, parseIso } from '../../shared/lib/dates'
-import type { CatId, Expense, Offer, PrepTrip, Step, Trip } from './types'
+import type { CatId, Expense, Offer, PrepTrip, Step, Trip, StepId } from './types'
 import type { Owner, Person } from '../../shared/person'
 
 /**
@@ -140,7 +140,10 @@ export function importResponse(step: Step, text: string): Step {
   const rest: string[] = []
   for (const row of rows) {
     const m = /^([^:]{1,40}?)\s*:\s*(.+)$/.exec(row)
-    const i = m ? lines.findIndex((l, k) => !touched.has(k) && norm(l.k).startsWith(norm(m[1]))) : -1
+    // Un « Jour 7 » absent de l'itinéraire est ajouté, pas perdu.
+    const day = step.id === 'itin' && m ? /^jour\s*(\d{1,2})$/.exec(norm(m[1])) : null
+    if (day && !lines.some((l) => norm(l.k) === `jour ${day[1]}`)) lines.push({ k: `Jour ${day[1]}`, v: '', alts: [], locked: false })
+    const i = m ? lines.findIndex((l, k) => !touched.has(k) && (day ? norm(l.k) === `jour ${day[1]}` : norm(l.k).startsWith(norm(m[1])))) : -1
     if (m && i >= 0) {
       if (!lines[i].locked) lines[i].v = m[2].trim()
       touched.add(i)
@@ -338,5 +341,21 @@ export function itineraryOf(trip: Pick<Trip, 'itinerary'>, prep: PrepTrip | unde
 
 /** Voyage ouvert par « Sur place » : le prochain (ou en cours) que cette personne peut gérer. */
 export function onsiteTrip(trips: Trip[], today: Date, me: Person): Trip | undefined {
-  return groupTrips(trips, today).upcoming.find((t) => t.owner === 'both' || t.owner === me)
+  return groupTrips(trips, today).upcoming.find((t) => canManage(t, me))
 }
+
+/** Libellé d'une ligne ajoutée à la main : un jour de plus dans l'itinéraire. */
+export const newLineLabel = (step: StepId, count: number) => `${step === 'itin' ? 'Jour' : 'Ligne'} ${count + 1}`
+
+/** Préparations proposées par « Préparer » : voyage existant, à venir ou idée, que l'on peut gérer. */
+export function preparableIds(ids: string[], trips: Trip[], today: Date, me: Person): string[] {
+  return ids.filter((id) => {
+    const t = trips.find((x) => x.id === id)
+    return !!t && !t.state && !isPast(t, today) && canManage(t, me)
+  })
+}
+
+export const canManage = (t: Pick<Trip, 'owner'>, me: Person) => t.owner === 'both' || t.owner === me
+
+/** Copie d'un voyage, sans dates, commun ou perso au choix. */
+export const copyTrip = (trip: Trip, id: string, owner: Owner): Trip => newTrip(id, `${trip.name} (copie)`, owner)

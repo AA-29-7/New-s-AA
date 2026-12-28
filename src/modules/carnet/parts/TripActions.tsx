@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { usePerson, type Owner } from '../../../shared/person'
 import { Sheet, useToast } from '../../../shared/ui'
 import { useCarnet } from '../store'
 import type { Trip } from '../types'
@@ -11,7 +12,8 @@ export function TripActions({ trip }: { trip: Trip }) {
   const carnet = useCarnet()
   const navigate = useNavigate()
   const toast = useToast()
-  const [open, setOpen] = useState<'menu' | 'edit' | 'delete' | null>(null)
+  const [open, setOpen] = useState<'menu' | 'edit' | 'copy' | 'delete' | null>(null)
+  const { me } = usePerson()
   const close = () => setOpen(null)
 
   const setState = (state: Trip['state'] | null, message: string) => {
@@ -19,8 +21,8 @@ export function TripActions({ trip }: { trip: Trip }) {
     toast(message)
     close()
   }
-  const duplicate = () => {
-    const id = carnet.duplicateTrip(trip.id)
+  const duplicate = (owner: Owner) => {
+    const id = carnet.duplicateTrip(trip.id, owner)
     close()
     if (id) navigate(`${BASE}/preparer/${id}`)
   }
@@ -40,7 +42,7 @@ export function TripActions({ trip }: { trip: Trip }) {
         <button type="button" className="btn btn--secondary btn--block" onClick={() => setOpen('edit')}>
           Modifier
         </button>
-        <button type="button" className="btn btn--secondary btn--block" onClick={duplicate}>
+        <button type="button" className="btn btn--secondary btn--block" onClick={() => setOpen('copy')}>
           Dupliquer
         </button>
         {trip.state ? (
@@ -59,6 +61,14 @@ export function TripActions({ trip }: { trip: Trip }) {
         )}
         <button type="button" className="btn btn--danger btn--block" onClick={() => setOpen('delete')}>
           Supprimer
+        </button>
+      </Sheet>
+      <Sheet open={open === 'copy'} onClose={close} title="Dupliquer" closeLabel="Annuler">
+        <button type="button" className="btn btn--secondary btn--block" onClick={() => duplicate('both')}>
+          Copie commune
+        </button>
+        <button type="button" className="btn btn--secondary btn--block" onClick={() => duplicate(me)}>
+          Copie perso
         </button>
       </Sheet>
       <Sheet open={open === 'delete'} onClose={close} title="Supprimer ?" closeLabel="Garder">

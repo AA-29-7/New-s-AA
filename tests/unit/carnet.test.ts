@@ -9,6 +9,9 @@ import {
   generatedExpenses,
   importResponse,
   matchesFilters,
+  copyTrip,
+  newLineLabel,
+  preparableIds,
   onsiteTrip,
   itineraryOf,
   duplicatePrep,
@@ -25,7 +28,7 @@ import {
   tripDays,
   tripStats,
 } from '../../src/modules/carnet/logic'
-import { ownerUid } from '../../src/modules/carnet/docs'
+import { ownerUid, toTrip } from '../../src/modules/carnet/docs'
 import type { Expense } from '../../src/modules/carnet/types'
 
 const e = (who: Expense['who'], amount: number): Expense => ({ id: String(Math.random()), cat: 'resto', label: '', amount, who, day: '' })
@@ -288,5 +291,35 @@ describe('voyage de « Sur place »', () => {
     expect(onsiteTrip([ours, hers], today, 'antoine')?.id).toBe('nous')
     expect(onsiteTrip([ours, hers], today, 'alex')?.id).toBe('solo')
     expect(onsiteTrip([newTrip('idee', 'Idée', 'both')], today, 'alex')).toBeUndefined()
+  })
+})
+
+describe('corrections de la relecture finale', () => {
+  const today = new Date(2026, 11, 28)
+
+  it('ne plante pas sur un document de voyage incomplet', () => {
+    const broken = toTrip({ id: 'x', hid: 'foyer', ownerId: null, visibility: 'household', state: 'archive' } as never)
+    expect([broken.name, broken.start, broken.itinerary, broken.pins]).toEqual(['', '', [], []])
+    expect(() => selectTrips([broken, newTrip('a', 'A', 'both')], today)).not.toThrow()
+  })
+  it('montre le programme au-delà du troisième jour importé', () => {
+    const step = blankPrep('v', 'Oslo').steps.find((s) => s.id === 'itin')!
+    const done = importResponse(step, 'Jour 1 : Arrivée\nJour 2 : Musée\nJour 3 : Port\nJour 4 : Fjord\nJour 5 : Retour')
+    const prep = { ...blankPrep('v', 'Oslo'), steps: [done] }
+    expect(onsiteProgram(prep, 4)).toEqual(['Fjord'])
+    expect(onsiteProgram(prep, 5)).toEqual(['Retour'])
+  })
+  it('nomme une ligne ajoutée à l’itinéraire « Jour n »', () => {
+    expect(newLineLabel('itin', 3)).toBe('Jour 4')
+    expect(newLineLabel('dest', 4)).toBe('Ligne 5')
+  })
+  it('ne propose à préparer que les voyages gérables et existants', () => {
+    const trips = [newTrip('nous', 'Nous', 'both'), newTrip('solo', 'Solo', 'alex'), newTrip('vieux', 'Vieux', 'both', '2025-01-01', '2025-01-02')]
+    expect(preparableIds(['nous', 'solo', 'vieux', 'supprime'], trips, today, 'antoine')).toEqual(['nous'])
+    expect(preparableIds(['nous', 'solo'], trips, today, 'alex')).toEqual(['nous', 'solo'])
+  })
+  it('copie un voyage en commun ou en perso au choix', () => {
+    const copy = copyTrip(newTrip('a', 'Oslo', 'alex', '2027-01-01', '2027-01-03'), 'b', 'both')
+    expect([copy.id, copy.name, copy.owner, copy.start]).toEqual(['b', 'Oslo (copie)', 'both', ''])
   })
 })

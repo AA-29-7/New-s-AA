@@ -285,6 +285,20 @@ describe('voyages', () => {
     expect((await photos.listEq({ tripId: 't1' })).map((d) => d.id)).toEqual(['a'])
   })
 
+  it('edit ne recrée pas un voyage supprimé par l’autre', async () => {
+    await tripsOf(ALICE).upsert('parti', { name: 'Parti', ownerId: null })
+    await tripsOf(BOB).remove('parti')
+    await expect(tripsOf(ALICE).edit('parti', { name: 'Revenu' })).rejects.toThrow()
+    expect(await tripsOf(ALICE).get('parti')).toBeNull()
+  })
+
+  it('edit fusionne les champs imbriqués sans écraser les voisins', async () => {
+    const preps = makeRepo(clientAs(ALICE))<BaseDoc & { steps: Record<string, Record<string, number>> }>('tripPreps', { hid: HID, uid: ALICE })
+    await preps.upsert('p', { steps: { a: { n: 1 }, b: { n: 2 } }, ownerId: null })
+    await preps.edit('p', { steps: { a: { n: 3 } } })
+    expect((await preps.get('p'))?.steps).toEqual({ a: { n: 3 }, b: { n: 2 } })
+  })
+
   it('les deux membres gèrent un voyage commun', async () => {
     await tripsOf(ALICE).upsert('commun', { name: 'Ensemble', ownerId: null })
     await tripsOf(BOB).upsert('commun', { name: 'Ensemble 2', ownerId: null })

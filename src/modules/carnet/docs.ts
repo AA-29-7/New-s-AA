@@ -30,7 +30,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 export const encodeStep = (st: Step): StepDoc => ({ ...st, proposals: st.proposals.map((lines) => ({ lines })) })
 export const decodeStep = (d: StepDoc): Step => ({ ...d, proposals: (d.proposals ?? []).map((p) => p.lines ?? []) })
-export const toTrip = (d: WithId<TripDoc>): Trip => ({ ...(d as object), pins: (d.pins ?? []).map((p): [string, number, number] => [p.label, p.lon, p.lat]) }) as unknown as Trip
+export const toTrip = (d: WithId<TripDoc>): Trip => ({ name: '', start: '', end: '', memory: '', itinerary: [], ...(d as object), pins: (d.pins ?? []).map((p): [string, number, number] => [p.label, p.lon, p.lat]) }) as unknown as Trip
 export const tripToDoc = ({ id: _id, pins, ...t }: Trip, ownerId: string | null) => ({ ...t, pins: pins.map(([label, lon, lat]) => ({ label, lon, lat })), ownerId })
 
 /** `ownerId` Firestore d'un voyage et de sa préparation : null = commun. */
