@@ -4,7 +4,7 @@ import { parseIso } from '../../shared/lib/dates'
 import { useToday } from '../../shared/lib/useToday'
 import { usePerson, type Owner } from '../../shared/person'
 import { blankPrep, DEFAULT_PREFS } from './data/demo'
-import { copyTrip, daysUntil, duplicatePrep, generatedExpenses, newTrip, onsiteTrip, preparableIds, selectTrips } from './logic'
+import { balance, copyTrip, daysUntil, duplicatePrep, generatedExpenses, newTrip, onsiteTrip, preparableIds, selectTrips } from './logic'
 import {
   ownerUid,
   offerToDoc,
@@ -69,7 +69,7 @@ function useCarnetData() {
     const expensesByTrip = new Map<string, Expense[]>()
     for (const d of expenseDocs.docs) {
       const list = expensesByTrip.get(d.tripId) ?? []
-      list.push({ id: d.id, cat: d.cat, label: d.label, amount: d.amount, who: d.who, day: d.day, at: d.at ?? 0, pending: d.pending })
+      list.push({ id: d.id, cat: d.cat, label: d.label, amount: d.amount, who: d.who, day: d.day, share: d.share, orig: d.orig, at: d.at ?? 0, pending: d.pending })
       expensesByTrip.set(d.tripId, list)
     }
     for (const list of expensesByTrip.values()) list.sort((a, b) => a.at - b.at)
@@ -165,8 +165,11 @@ function useCarnetData() {
         setPrefs({ lastCat: e.cat as CatId })
       },
       settle: (trip: Trip) => {
-        if (trip.owner === 'both') fire(tripsRepo.edit(trip.id, { settled: true }))
+        if (trip.owner === 'both') fire(tripsRepo.edit(trip.id, { settled: true, settledDiff: balance(expensesOf(trip)).diff }))
       },
+      updateExpense: (id: string, patch: Partial<Omit<Expense, 'id' | 'at' | 'pending'>>) => fire(expensesRepo.edit(id, patch)),
+      removeExpense: (id: string) => fire(expensesRepo.remove(id)),
+      setCurrency: (tripId: string, currency: string | null, rate: number | null) => fire(tripsRepo.edit(tripId, { currency, rate })),
 
       setNotebookMode: (tripId: string, mode: 'free' | 'daily' | null) => {
         if (mode) fire(notesRepo.upsert(`${tripId}_mode`, { tripId, mode, ownerId: null }))

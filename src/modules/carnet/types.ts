@@ -20,6 +20,10 @@ export interface Expense {
   amount: number
   who: Payer
   day: string
+  /** Part d'Alex dans la dépense, de 0 à 1 (0,5 si absente). */
+  share?: number
+  /** Saisie dans la devise du voyage ; `amount` reste en euros. */
+  orig?: { amount: number; currency: string } | null
   /** Ordre de saisie (millisecondes) ; les plus récentes sont en bas. */
   at: number
   /** Saisie hors connexion, pas encore envoyée (posé à la lecture). */
@@ -49,6 +53,11 @@ export interface Trip {
   photos: number
   /** Comptes réglés (« Marquer comme réglé »). */
   settled?: boolean
+  /** Écart déjà remboursé : seul le nouveau solde reste dû. */
+  settledDiff?: number
+  /** Devise sur place et taux (unités pour 1 €). */
+  currency?: string | null
+  rate?: number | null
   /** Coordonnées des repères : [libellé, longitude, latitude]. */
   pins: [string, number, number][]
   itinerary: string[]

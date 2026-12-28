@@ -48,10 +48,10 @@ describe('qui doit quoi', () => {
   })
   it('est quitte sous 1 € d’écart, ou une fois réglé', () => {
     expect(balanceText(rome, [e('alex', 10), e('antoine', 9.5)])).toBe('Vous êtes quittes')
-    expect(balanceText(rome, ROME_EXPENSES, true)).toBe('Vous êtes quittes')
+    expect(balanceText({ ...rome, settled: true }, ROME_EXPENSES)).toBe('Vous êtes quittes')
   })
   it('n’a rien à partager pour un voyage perso', () => {
-    expect(balanceText({ owner: 'alex' }, [e('alex', 100)])).toBe('Rien à partager')
+    expect(balanceText({ owner: 'alex' as const }, [e('alex', 100)])).toBe('Rien à partager')
   })
 })
 

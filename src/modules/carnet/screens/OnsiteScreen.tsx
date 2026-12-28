@@ -3,13 +3,13 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { usePerson } from '../../../shared/person'
 import { Sheet, Sticker, cx, useOnline, useToast } from '../../../shared/ui'
 import { balanceText, eur, onsiteDocuments, onsiteProgram, onsiteTrip, totalOf } from '../logic'
-import { CatDot } from '../parts/bits'
 import { BASE, ScreenHead } from '../parts/common'
+import { ExpenseRow } from '../parts/ExpenseRow'
 import { ExpenseSheet } from '../parts/ExpenseSheet'
 import { PhotoTile, useAddPhotos } from '../parts/Photos'
 import { TripMap } from '../parts/TripMap'
 import { tripDay, useCarnet, useTripPhotos } from '../store'
-import type { Trip } from '../types'
+import type { Expense, Trip } from '../types'
 
 /** Ancienne adresse « /carnet/sur-place » : ouvre le prochain voyage. */
 export function OnsiteRedirect() {
@@ -39,6 +39,7 @@ function Onsite({ trip }: { trip: Trip }) {
   const add = useAddPhotos(trip)
   const [adding, setAdding] = useState(false)
   const [souv, setSouv] = useState(false)
+  const [editing, setEditing] = useState<Expense>()
   const day = tripDay(trip)
   const prep = carnet.state.preps[trip.id]
   const program = onsiteProgram(prep, day)
@@ -119,24 +120,14 @@ function Onsite({ trip }: { trip: Trip }) {
             <strong className="cbig">{eur(totalOf(expenses))}</strong>
           </div>
           <div className="inset">
-            <strong>{balanceText(trip, expenses, trip.settled)}</strong>
+            <strong>{balanceText(trip, expenses)}</strong>
           </div>
           {expenses.length === 0 ? (
             <p className="muted">Rien pour l'instant. Le bouton + ajoute une dépense en deux gestes.</p>
           ) : (
             <div>
               {[...expenses].reverse().map((e, i) => (
-                <div key={e.id} className={cx('row', i === 0 && 'row--first')}>
-                  <CatDot cat={e.cat} />
-                  <div className="row__body">
-                    <div className="row__title ellipsis">{e.label}</div>
-                    <div className="meta">
-                      {e.who === 'commun' ? 'Épargne commune' : `Payé par ${e.who === 'alex' ? 'Alex' : 'Antoine'}`}
-                      {e.pending && !online ? ' · en attente d’envoi' : ''}
-                    </div>
-                  </div>
-                  <strong>{eur(e.amount)}</strong>
-                </div>
+                <ExpenseRow key={e.id} expense={e} first={i === 0} offline={!online} onEdit={() => setEditing(e)} />
               ))}
             </div>
           )}
@@ -147,6 +138,7 @@ function Onsite({ trip }: { trip: Trip }) {
         +
       </button>
       <ExpenseSheet trip={trip} open={adding} onClose={() => setAdding(false)} />
+      <ExpenseSheet trip={trip} expense={editing} open={!!editing} onClose={() => setEditing(undefined)} />
       <Sheet open={souv} onClose={() => setSouv(false)} title="Souvenirs du jour">
         <textarea className="field" placeholder="Une note sur ta journée…" value={note} onChange={(e) => setNote(e.target.value)} />
         <button type="button" className="btn btn--primary btn--block" onClick={saveNote}>

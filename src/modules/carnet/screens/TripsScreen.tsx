@@ -5,6 +5,7 @@ import { Chip, Segment, cssVars } from '../../../shared/ui'
 import { CATEGORIES } from '../data/demo'
 import { eur, groupTrips, totalOf, tripStats } from '../logic'
 import { Cover, OwnerTag, TripSticker, formatRange, shortMonth } from '../parts/bits'
+import { globalBalanceText } from '../money'
 import { BASE, ScreenHead } from '../parts/common'
 import { TripSheet } from '../parts/TripSheet'
 import { useCarnet } from '../store'
@@ -76,6 +77,13 @@ export function TripsScreen() {
               {p === 'tous' ? 'Tous' : p === 'alex' ? 'Alex' : 'Antoine'}
             </Chip>
           ))}
+        </div>
+      )}
+
+      {tab === 'commun' && (
+        <div className="inset spread">
+          <span>Solde de tous vos voyages</span>
+          <strong>{globalBalanceText(carnet.trips, carnet.expensesOf)}</strong>
         </div>
       )}
 

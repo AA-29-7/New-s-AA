@@ -1,5 +1,6 @@
 import { daysBetween, parseIso } from '../../shared/lib/dates'
 import { CATEGORIES } from './data/demo'
+import { outstanding, owes } from './money'
 import type { CatId, Expense, Offer, PrepTrip, Step, Trip, StepId, Activity } from './types'
 import type { Owner, Person } from '../../shared/person'
 
@@ -50,15 +51,13 @@ export function balance(expenses: Expense[]): Balance {
   const paidByAlex = sum(expenses.filter((e) => e.who === 'alex').map((e) => e.amount))
   const paidByAntoine = sum(expenses.filter((e) => e.who === 'antoine').map((e) => e.amount))
   const fromSavings = sum(expenses.filter((e) => e.who === 'commun').map((e) => e.amount))
-  const diff = paidByAlex - (paidByAlex + paidByAntoine) / 2
+  // Celui qui paie avance la part de l'autre.
+  const diff = sum(expenses.map((e) => (e.who === 'alex' ? e.amount * (1 - (e.share ?? 0.5)) : e.who === 'antoine' ? -e.amount * (e.share ?? 0.5) : 0)))
   return { paidByAlex, paidByAntoine, fromSavings, diff, quits: Math.abs(diff) < 1 }
 }
 
-export function balanceText(trip: Pick<Trip, 'owner'>, expenses: Expense[], settled = false): string {
-  if (trip.owner !== 'both') return 'Rien à partager'
-  const b = balance(expenses)
-  if (settled || b.quits) return 'Vous êtes quittes'
-  return b.diff > 0 ? `Antoine doit ${eur(b.diff)} à Alex` : `Alex doit ${eur(-b.diff)} à Antoine`
+export function balanceText(trip: Pick<Trip, 'owner' | 'settled' | 'settledDiff'>, expenses: Expense[]): string {
+  return trip.owner === 'both' ? owes(outstanding(trip, expenses)) : 'Rien à partager'
 }
 
 /** Idéal et limite d'un voyage ; déduits du total quand ils ne sont pas fixés. */

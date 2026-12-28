@@ -6,6 +6,7 @@ import { THEME_OPTIONS, useTheme } from '../../../shared/theme'
 import { ProgressBar, Sheet, Sticker, cx } from '../../../shared/ui'
 import { HOME_SECTIONS } from '../data/demo'
 import { balanceText, eur, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
+import { overrun } from '../money'
 import { BASE, ScreenHead, usePrepareOffer } from '../parts/common'
 import { Gauge, OwnerTag, TripSticker, formatRange, shortMonth } from '../parts/bits'
 import { tripDay, daysUntil, useCarnet } from '../store'
@@ -160,7 +161,7 @@ export function HomeScreen() {
       last && (
       <Link to={`${BASE}/voyages/${last.id}`} state={{ from: 'home' }} className="card card--click csection">
         <div className="eyebrow">Comptes · {last.name}</div>
-        <div className="cbig">{balanceText(last, carnet.expensesOf(last), last.settled)}</div>
+        <div className="cbig">{balanceText(last, carnet.expensesOf(last))}</div>
         <span className="link-btn">Voir les dépenses ›</span>
       </Link>
       ),
@@ -200,6 +201,12 @@ export function HomeScreen() {
       {next && (next.owner === 'both' || next.owner === me) && tripDay(next) && (
         <Link to={`${BASE}/voyages/${next.id}/sur-place`} className="btn btn--primary btn--block">
           📍 Sur place · {next.name}
+        </Link>
+      )}
+
+      {next && overrun(next, carnet.expensesOf(next)) > 0 && (
+        <Link to={`${BASE}/voyages/${next.id}`} className="banner">
+          Budget dépassé de {eur(overrun(next, carnet.expensesOf(next)))} · {next.name}
         </Link>
       )}
 

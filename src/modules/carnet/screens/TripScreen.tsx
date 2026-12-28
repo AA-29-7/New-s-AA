@@ -5,13 +5,17 @@ import { CATEGORIES } from '../data/demo'
 import { balance, balanceText, budgetBounds, budgetStatus, eur, isIdea, isPast, itineraryOf, totalOf, tripDays } from '../logic'
 import { CatDot, Cover, Gauge, OwnerTag, formatRange, useConfetti } from '../parts/bits'
 import { BASE, Soon } from '../parts/common'
+import { CurrencyCard } from '../parts/CurrencyCard'
+import { ExpenseRow } from '../parts/ExpenseRow'
 import { ExpenseSheet } from '../parts/ExpenseSheet'
 import { Notebook } from '../parts/Notebook'
 import { Photos } from '../parts/Photos'
 import { TripActions } from '../parts/TripActions'
 import { TripMap } from '../parts/TripMap'
 import { TripSheet } from '../parts/TripSheet'
+import { outstanding, overrun } from '../money'
 import { useCarnet } from '../store'
+import type { Expense } from '../types'
 import { usePerson } from '../../../shared/person'
 
 type Section = 'dep' | 'itin' | 'souv'
@@ -50,6 +54,7 @@ export function TripScreen() {
   const [section, setSection] = useState<Section>((params.get('section') as Section) || 'dep')
   const [adding, setAdding] = useState(false)
   const [going, setGoing] = useState(false)
+  const [editing, setEditing] = useState<Expense>()
   const { me } = usePerson()
 
   if (carnet.loading) return <TripSkeleton />
@@ -62,7 +67,8 @@ export function TripScreen() {
   const { ideal, limit } = budgetBounds(trip)
   const status = budgetStatus(total, ideal, limit)
   const bal = balance(expenses)
-  const settled = !!carnet.state.settled[trip.id]
+  const due = Math.abs(outstanding(trip, expenses)) >= 1
+  const over = overrun(trip, expenses)
   const shared = trip.owner === 'both'
   // Le voyage perso de l'autre se consulte sans pouvoir être géré.
   const canEdit = shared || trip.owner === me
@@ -142,9 +148,10 @@ export function TripScreen() {
               </div>
               <div className="inset balance">
                 <OwnerDots owner="both" />
-                <strong>{balanceText(trip, expenses, settled)}</strong>
+                <strong>{balanceText(trip, expenses)}</strong>
               </div>
               <Gauge value={total} ideal={ideal} limit={limit} level={status.level} />
+              {over > 0 && <p className="banner">Budget dépassé de {eur(over)}.</p>}
               <div className="stack stack--sm">
                 {CATEGORIES.map((c) => ({ c, v: totalOf(expenses.filter((e) => e.cat === c.id)) }))
                   .filter(({ v }) => v > 0)
@@ -162,17 +169,7 @@ export function TripScreen() {
               <div>
                 {expenses.length === 0 && <p className="muted">Rien pour l'instant. Le bouton + ajoute une dépense en deux gestes.</p>}
                 {[...expenses].reverse().map((e, i) => (
-                  <div key={e.id} className={cx('row', i === 0 && 'row--first')}>
-                    <CatDot cat={e.cat} />
-                    <div className="row__body">
-                      <div className="row__title ellipsis">{e.label}</div>
-                      <div className="meta">
-                        {e.who === 'commun' ? 'Épargne commune' : `Payé par ${e.who === 'alex' ? 'Alex' : 'Antoine'}`} · {e.day}
-                        {e.pending && !online ? ' · en attente d’envoi' : ''}
-                      </div>
-                    </div>
-                    <strong className="row__amount">{eur(e.amount)}</strong>
-                  </div>
+                  <ExpenseRow key={e.id} expense={e} first={i === 0} offline={!online} onEdit={canEdit ? () => setEditing(e) : undefined} />
                 ))}
               </div>
             </section>
@@ -188,12 +185,12 @@ export function TripScreen() {
                   <strong>{trip.owner === 'alex' ? '—' : eur(bal.paidByAntoine)}</strong>
                 </div>
               </div>
-              <p className="meta">Épargne commune : {eur(bal.fromSavings)}. N'entre pas dans les remboursements.</p>
+              <p className="meta">Compte commun : {eur(bal.fromSavings)}. N'entre pas dans les remboursements.</p>
               <div className="inset">
-                <div className="eyebrow">{!shared ? 'Voyage perso' : settled || bal.quits ? 'Comptes' : 'Pour être quittes'}</div>
-                <strong>{balanceText(trip, expenses, settled)}</strong>
+                <div className="eyebrow">{!shared ? 'Voyage perso' : due ? 'Pour être quittes' : 'Comptes'}</div>
+                <strong>{balanceText(trip, expenses)}</strong>
               </div>
-              {canEdit && shared && !settled && !bal.quits && (
+              {canEdit && shared && due && (
                 <button
                   type="button"
                   className="btn btn--primary btn--block"
@@ -207,6 +204,7 @@ export function TripScreen() {
                 </button>
               )}
             </section>
+            {canEdit && <CurrencyCard key={trip.id} trip={trip} />}
           </div>
         )}
 
@@ -243,6 +241,7 @@ export function TripScreen() {
       )}
       <TripSheet trip={trip} needDates open={going} onClose={() => setGoing(false)} />
       <ExpenseSheet trip={trip} open={adding} onClose={() => setAdding(false)} />
+      <ExpenseSheet trip={trip} expense={editing} open={!!editing} onClose={() => setEditing(undefined)} />
     </div>
   )
 }
