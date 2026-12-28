@@ -1,5 +1,6 @@
 import { daysBetween, parseIso } from '../../shared/lib/dates'
 import type { CatId, Expense, Offer, PrepTrip, Step, Trip } from './types'
+import type { Owner } from '../../shared/person'
 
 /**
  * Règles métier du Carnet de voyage : fonctions pures, testées dans tests/unit.
@@ -198,6 +199,7 @@ export function tripStats(trips: Trip[], expensesOf: (t: Trip) => Expense[]): Tr
     const amount = totalOf(ex)
     total += amount
     for (const e of ex) byCategory[e.cat] += e.amount
+    if (!t.country) continue
     const c = countries.get(t.country) ?? { name: t.country, continent: t.continent, count: 0, amount: 0 }
     c.count++
     c.amount += amount
@@ -207,8 +209,8 @@ export function tripStats(trips: Trip[], expensesOf: (t: Trip) => Expense[]): Tr
     total,
     trips: trips.length,
     countries: [...countries.values()].sort((a, b) => b.amount - a.amount),
-    continents: new Set(trips.map((t) => t.continent)).size,
-    days: sum(trips.map(tripDays)),
+    continents: new Set(trips.map((t) => t.continent).filter(Boolean)).size,
+    days: sum(trips.filter((t) => !isIdea(t)).map(tripDays)),
     byCategory,
   }
 }
@@ -249,7 +251,7 @@ export const activeFilters = (f: Record<string, string[]>) =>
 /** Jours avant le départ (négatif une fois parti). */
 export const daysUntil = (trip: Trip, today = new Date()) => daysBetween(today, parseIso(trip.start))
 /** Voyage terminé (le retour est passé). */
-export const isPast = (trip: Trip, today = new Date()) => daysBetween(parseIso(trip.end), today) > 0
+export const isPast = (trip: Trip, today = new Date()) => !isIdea(trip) && daysBetween(parseIso(trip.end), today) > 0
 /** Jour du voyage en cours (1 = jour du départ), ou null hors du voyage. */
 export function tripDay(trip: Trip, today = new Date()): number | null {
   const n = daysBetween(parseIso(trip.start), today) + 1
@@ -259,8 +261,9 @@ export function tripDay(trip: Trip, today = new Date()): number | null {
 /** Prochain voyage (à venir ou en cours), dernier voyage terminé, frise des voyages communs (5 derniers, du plus ancien au plus récent). */
 export function selectTrips(trips: Trip[], today: Date) {
   const sorted = [...trips].sort((a, b) => b.start.localeCompare(a.start))
-  const finished = sorted.filter((t) => isPast(t, today))
-  const upcoming = sorted.filter((t) => !isPast(t, today)).reverse()
+  const dated = sorted.filter((t) => !t.state && !isIdea(t))
+  const finished = dated.filter((t) => isPast(t, today))
+  const upcoming = dated.filter((t) => !isPast(t, today)).reverse()
   return {
     sorted,
     nextTrip: upcoming[0] as Trip | undefined,
@@ -280,4 +283,36 @@ export function onsiteProgram(prep: PrepTrip | undefined, day: number | null): s
 export function onsiteDocuments(prep: PrepTrip | undefined): { label: string; value: string }[] {
   const step = prep?.steps.find((s) => s.id === 'docs')
   return (step?.proposals[step.selected] ?? []).filter((l) => l.v).map((l) => ({ label: l.k, value: l.v }))
+}
+
+/* ---------- Cycle de vie d'un voyage ---------- */
+/** Une idée : un voyage sans dates. */
+export const isIdea = (t: Pick<Trip, 'start'>) => !t.start
+
+export function newTrip(id: string, name: string, owner: Owner, start = '', end = ''): Trip {
+  return {
+    id, name: name.trim(), owner, start, end,
+    country: '', continent: '', memory: '', emoji: '🧳', color: 'honey', rotate: 0,
+    total: 0, ideal: 1000, limit: 1400, photos: 0, pins: [], itinerary: [],
+  }
+}
+
+/** Message d'erreur du formulaire de voyage, ou null si la saisie est valable. */
+export function checkTripInput(name: string, start: string, end: string): string | null {
+  if (!name.trim()) return 'Indique une destination'
+  if (!start !== !end) return 'Indique les deux dates'
+  if (end < start) return 'Le retour est avant le départ'
+  return null
+}
+
+/** Sections de « Nos voyages ». */
+export function groupTrips(trips: Trip[], today: Date): Record<'upcoming' | 'ideas' | 'past' | 'shelved', Trip[]> {
+  const live = trips.filter((t) => !t.state)
+  const byStart = [...live.filter((t) => !isIdea(t))].sort((a, b) => a.start.localeCompare(b.start))
+  return {
+    upcoming: byStart.filter((t) => !isPast(t, today)),
+    ideas: live.filter(isIdea),
+    past: byStart.filter((t) => isPast(t, today)).reverse(),
+    shelved: trips.filter((t) => t.state),
+  }
 }

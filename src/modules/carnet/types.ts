@@ -31,10 +31,12 @@ export interface Trip {
   name: string
   country: string
   continent: string
-  /** Dates ISO (AAAA-MM-JJ). */
+  /** Dates ISO (AAAA-MM-JJ) ; vides pour une idée. */
   start: string
   end: string
   owner: Owner
+  /** Voyage mis de côté sans être supprimé. */
+  state?: 'annule' | 'archive'
   emoji: string
   color: StickerColor
   rotate: number

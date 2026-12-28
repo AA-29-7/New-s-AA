@@ -9,6 +9,11 @@ import {
   generatedExpenses,
   importResponse,
   matchesFilters,
+  isPast,
+  selectTrips,
+  checkTripInput,
+  groupTrips,
+  newTrip,
   onsiteDocuments,
   onsiteProgram,
   regenerate,
@@ -196,5 +201,47 @@ describe('sur place, depuis la préparation', () => {
   it('ne liste que les documents remplis', () => {
     expect(onsiteDocuments(undefined)).toEqual([])
     expect(onsiteDocuments(prep)).toEqual([{ label: 'Assurance', value: 'n° 42' }])
+  })
+})
+
+describe('cycle de vie d’un voyage', () => {
+  const today = new Date(2026, 11, 28)
+  const trip = (id: string, start = '', end = '', state?: 'annule' | 'archive') => ({ ...newTrip(id, id, 'both', start, end), state })
+  const idea = trip('idee')
+  const soon = trip('bientot', '2027-03-25', '2027-04-02')
+  const later = trip('plustard', '2027-06-01', '2027-06-05')
+  const old = trip('ancien', '2025-05-01', '2025-05-04')
+  const cancelled = trip('annule', '2027-01-10', '2027-01-12', 'annule')
+  const archived = trip('archive', '2024-01-10', '2024-01-12', 'archive')
+  const all = [later, idea, cancelled, old, archived, soon]
+
+  it('refuse une saisie incomplète', () => {
+    expect(checkTripInput('  ', '', '')).toBe('Indique une destination')
+    expect(checkTripInput('Oslo', '2027-03-25', '')).toBe('Indique les deux dates')
+    expect(checkTripInput('Oslo', '', '2027-03-25')).toBe('Indique les deux dates')
+    expect(checkTripInput('Oslo', '2027-03-25', '2027-03-24')).toBe('Le retour est avant le départ')
+    expect(checkTripInput('Oslo', '', '')).toBeNull()
+    expect(checkTripInput('Oslo', '2027-03-25', '2027-03-25')).toBeNull()
+  })
+  it('classe les voyages', () => {
+    const g = groupTrips(all, today)
+    expect(g.upcoming.map((t) => t.id)).toEqual(['bientot', 'plustard'])
+    expect(g.ideas.map((t) => t.id)).toEqual(['idee'])
+    expect(g.past.map((t) => t.id)).toEqual(['ancien'])
+    expect(g.shelved.map((t) => t.id).sort()).toEqual(['annule', 'archive'])
+  })
+  it('écarte idées, annulés et archivés du compte à rebours et de la frise', () => {
+    const s = selectTrips(all, today)
+    expect(s.nextTrip?.id).toBe('bientot')
+    expect(s.lastTrip?.id).toBe('ancien')
+    expect(s.friseTrips.map((t) => t.id)).toEqual(['ancien'])
+    expect(s.sorted).toHaveLength(6)
+    expect(isPast(idea, today)).toBe(false)
+    expect(selectTrips([idea], today).nextTrip).toBeUndefined()
+  })
+  it('ne compte pas un pays inconnu dans les statistiques', () => {
+    const stats = tripStats([old], () => [])
+    expect(stats.countries).toEqual([])
+    expect(stats.continents).toBe(0)
   })
 })
