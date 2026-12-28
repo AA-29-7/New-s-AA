@@ -9,6 +9,7 @@ import {
   generatedExpenses,
   importResponse,
   matchesFilters,
+  onsiteTrip,
   itineraryOf,
   duplicatePrep,
   isPast,
@@ -276,5 +277,16 @@ describe('itinéraire d’un voyage', () => {
     expect(itineraryOf(trip, prep)).toEqual([{ day: 'Jour 2', text: 'Fjord' }])
     expect(itineraryOf({ ...trip, itinerary: ['Arrivée'] }, prep)).toEqual([{ day: 'Jour 1', text: 'Arrivée' }])
     expect(itineraryOf(trip, undefined)).toEqual([])
+  })
+})
+
+describe('voyage de « Sur place »', () => {
+  it('prend le prochain voyage que l’on peut gérer', () => {
+    const today = new Date(2026, 11, 28)
+    const hers = newTrip('solo', 'Solo', 'alex', '2027-01-05', '2027-01-08')
+    const ours = newTrip('nous', 'Nous', 'both', '2027-03-25', '2027-04-02')
+    expect(onsiteTrip([ours, hers], today, 'antoine')?.id).toBe('nous')
+    expect(onsiteTrip([ours, hers], today, 'alex')?.id).toBe('solo')
+    expect(onsiteTrip([newTrip('idee', 'Idée', 'both')], today, 'alex')).toBeUndefined()
   })
 })

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { longDate } from '../../../shared/lib/dates'
+import { usePerson } from '../../../shared/person'
 import { THEME_OPTIONS, useTheme } from '../../../shared/theme'
 import { ProgressBar, Sheet, Sticker, cx } from '../../../shared/ui'
 import { HOME_SECTIONS, OFFERS } from '../data/demo'
 import { balanceText, eur, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
 import { BASE, ScreenHead, usePrepareOffer } from '../parts/common'
 import { Gauge, OwnerTag, TripSticker, formatRange, shortMonth } from '../parts/bits'
-import { daysUntil, useCarnet } from '../store'
+import { tripDay, daysUntil, useCarnet } from '../store'
 import type { HomeSectionId } from '../types'
 
 /** Le chiffre défile de 0 à n au chargement (38 ms par pas). */
@@ -36,6 +37,7 @@ export function HomeScreen() {
   const [custom, setCustom] = useState(false)
 
   const next = carnet.nextTrip
+  const { me } = usePerson()
   const prep = next ? state.preps[next.id] : undefined
   const days = next ? Math.max(0, daysUntil(next)) : 0
   const count = useCountUp(days)
@@ -194,6 +196,12 @@ export function HomeScreen() {
           </button>
         }
       />
+
+      {next && (next.owner === 'both' || next.owner === me) && tripDay(next) && (
+        <Link to={`${BASE}/voyages/${next.id}/sur-place`} className="btn btn--primary btn--block">
+          📍 Sur place · {next.name}
+        </Link>
+      )}
 
       {next ? (
         <Link to={prepLink} className="card card--click hero">

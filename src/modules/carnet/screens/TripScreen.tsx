@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Chip, OwnerDots, Sticker, cssVars, cx, useIsDesktop, useOnline, useToast } from '../../../shared/ui'
 import { CATEGORIES } from '../data/demo'
-import { balance, balanceText, budgetBounds, budgetStatus, eur, isIdea, itineraryOf, totalOf, tripDays } from '../logic'
+import { balance, balanceText, budgetBounds, budgetStatus, eur, isIdea, isPast, itineraryOf, totalOf, tripDays } from '../logic'
 import { CatDot, Cover, Gauge, OwnerTag, formatRange, useConfetti } from '../parts/bits'
 import { BASE, Soon } from '../parts/common'
 import { ExpenseSheet } from '../parts/ExpenseSheet'
@@ -22,7 +22,6 @@ const SECTIONS: { id: Section; label: string }[] = [
 ]
 const BACK: Record<string, { label: string; to: string }> = {
   home: { label: 'Accueil', to: BASE },
-  onsite: { label: 'Sur place', to: `${BASE}/sur-place` },
   trips: { label: 'Nos voyages', to: `${BASE}/voyages` },
 }
 
@@ -56,7 +55,8 @@ export function TripScreen() {
   if (carnet.loading) return <TripSkeleton />
   if (!trip) return <Navigate to={`${BASE}/voyages`} replace />
 
-  const back = BACK[(location.state as { from?: string } | null)?.from ?? 'trips'] ?? BACK.trips
+  const from = (location.state as { from?: string } | null)?.from ?? 'trips'
+  const back = from === 'onsite' ? { label: 'Sur place', to: `${BASE}/voyages/${trip.id}/sur-place` } : (BACK[from] ?? BACK.trips)
   const expenses = carnet.expensesOf(trip)
   const total = totalOf(expenses)
   const { ideal, limit } = budgetBounds(trip)
@@ -101,6 +101,11 @@ export function TripScreen() {
         <button type="button" className="btn btn--primary btn--block" onClick={() => setGoing(true)}>
           On part !
         </button>
+      )}
+      {canEdit && !trip.state && !isIdea(trip) && !isPast(trip) && (
+        <Link to={`${BASE}/voyages/${trip.id}/sur-place`} className="btn btn--primary btn--block">
+          📍 Sur place
+        </Link>
       )}
       {trip.memory && (
         <div className="inset souvenir">

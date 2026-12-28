@@ -1,6 +1,6 @@
 import { daysBetween, parseIso } from '../../shared/lib/dates'
 import type { CatId, Expense, Offer, PrepTrip, Step, Trip } from './types'
-import type { Owner } from '../../shared/person'
+import type { Owner, Person } from '../../shared/person'
 
 /**
  * Règles métier du Carnet de voyage : fonctions pures, testées dans tests/unit.
@@ -334,4 +334,9 @@ export function itineraryOf(trip: Pick<Trip, 'itinerary'>, prep: PrepTrip | unde
   if (trip.itinerary.length) return trip.itinerary.map((text, i) => ({ day: `Jour ${i + 1}`, text }))
   const step = prep?.steps.find((s) => s.id === 'itin')
   return (step?.proposals[step.selected] ?? []).filter((l) => l.v).map((l) => ({ day: l.k, text: l.v }))
+}
+
+/** Voyage ouvert par « Sur place » : le prochain (ou en cours) que cette personne peut gérer. */
+export function onsiteTrip(trips: Trip[], today: Date, me: Person): Trip | undefined {
+  return groupTrips(trips, today).upcoming.find((t) => t.owner === 'both' || t.owner === me)
 }

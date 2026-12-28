@@ -202,3 +202,13 @@
   une personne à la fois) ; jeton `firebase login:ci` (déprécié).
 - Conséquences : une fusion dans `preprod` met à jour la préprod en ligne ; les
   règles Firestore sont déployées avec le site.
+
+## 2026-12-28 — Carnet : un vrai cycle de vie des voyages, sans démonstration
+- Décision : un voyage = un document `trips` et un document `tripPreps` de même identifiant,
+  créés ensemble. Sans dates c'est une idée ; `state` = `annule` / `archive` met de côté sans
+  supprimer. « Sur place » s'ouvre depuis le voyage : 4 onglets, sans bouton central.
+- Décision : le Carnet ne sème plus de données de démonstration. Les offres de Discover
+  restent des exemples, signalés comme tels, jusqu'au lot suivant.
+- Écarté : créer un voyage au nom de l'autre (les règles l'interdisent) : « Commun » ou « Perso ».
+- Conséquences : « Commun / Perso » ne change pas après la création (dupliquer). Un voyage
+  perso de l'autre ne se gère pas. Un déploiement sans configuration Firebase échoue.
