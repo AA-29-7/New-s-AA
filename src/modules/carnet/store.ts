@@ -188,13 +188,13 @@ function useCarnetData() {
       setStep: (prepId: string, stepId: Step['id'], fn: (st: Step) => Step) =>
         setPrep(prepId, (p) => ({ ...p, steps: p.steps.map((st) => (st.id === stepId ? fn(st) : st)) })),
       /** Un voyage et sa préparation portent le même identifiant. */
-      createTrip: (input: { name: string; owner: Owner; start?: string; end?: string }, prep?: PrepTrip): string => {
+      createTrip: (input: { name: string; owner: Owner; start?: string; end?: string; country?: string }, prep?: PrepTrip): string => {
         const id = prep?.id ?? newId('v')
-        const trip = newTrip(id, input.name, input.owner, input.start, input.end)
+        const trip = newTrip(id, input.name, input.owner, input.start, input.end, input.country)
         putTrip(trip, prep ?? blankPrep(id, trip.name))
         return id
       },
-      updateTrip: (id: string, patch: Partial<Pick<Trip, 'name' | 'start' | 'end'>> & { state?: Trip['state'] | null }) => {
+      updateTrip: (id: string, patch: Partial<Pick<Trip, 'name' | 'start' | 'end' | 'country' | 'continent'>> & { state?: Trip['state'] | null }) => {
         fire(tripsRepo.edit(id, patch as Partial<TripDoc>))
         if (patch.name && preps[id]) fire(prepsRepo.edit(id, { name: patch.name }))
       },

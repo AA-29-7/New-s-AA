@@ -134,6 +134,15 @@ export interface PrepTrip {
   pack: Record<Payer, PackItem[]>
   packParams: string[]
   activities: Activity[]
+  /** Pour que les propositions de Claude soient à votre goût. */
+  about?: About
+}
+
+export interface About {
+  reason: string
+  pace: string
+  tastes: string
+  avoid: string
 }
 
 export interface Offer {

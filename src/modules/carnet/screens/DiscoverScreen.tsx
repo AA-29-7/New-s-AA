@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Chip, Segment, Sheet, Sticker, cx, useToast } from '../../../shared/ui'
 import { FILTER_GROUPS, ORIGINS, SHORTCUTS, SHORTCUTS_VISIBLE } from '../data/demo'
@@ -43,6 +43,8 @@ export function DiscoverScreen() {
     setParams(id === 'all' ? {} : { raccourci: id }, { replace: true })
   }
   const [importing, setImporting] = useState(false)
+  const [origin, setOrigin] = useState(state.origin)
+  useEffect(() => setOrigin(state.origin), [state.origin])
   const pool = carnet.offers.filter((o) => !state.dismissed.includes(o.id))
     .filter((o) => (shortcut === 'all' ? true : shortcut === 'saved' ? state.saved.includes(o.id) : o.shortcuts.includes(shortcut)))
     .filter((o) => matchesFilters(o, state.filters))
@@ -89,11 +91,12 @@ export function DiscoverScreen() {
       <div className="fresh meta">
         <label className="fresh__origin">
           Départ :
-          <select value={state.origin} onChange={(e) => carnet.setPrefs({ origin: e.target.value })}>
+          <input className="field" list="origins" value={origin} onChange={(e) => setOrigin(e.target.value)} onBlur={() => carnet.setPrefs({ origin: origin.trim() || 'Paris' })} />
+          <datalist id="origins">
             {ORIGINS.map((o) => (
-              <option key={o}>{o}</option>
+              <option key={o} value={o} />
             ))}
-          </select>
+          </datalist>
         </label>
       </div>
 

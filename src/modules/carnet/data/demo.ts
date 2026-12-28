@@ -148,7 +148,7 @@ const ZERO_BUDGET: Record<CatId, number> = { transport: 0, logement: 0, resto: 0
 /** Les 9 étapes d'un nouveau voyage, vides. */
 export function blankSteps(): Step[] {
   const lines: Partial<Record<Step['id'], string[]>> = {
-    dest: ['Ville', 'Trajet', 'Météo', 'Pourquoi'],
+    dest: ['Ville', 'Trajet', 'Météo', 'Pourquoi', 'Infos pratiques'],
     dates: ['Aller', 'Retour', 'Durée', 'Congés posés'],
     vols: ['Aller', 'Retour', 'Bagages', 'Prix'],
     logement: ['Quartier', 'Logement', 'Prix', 'Note'],

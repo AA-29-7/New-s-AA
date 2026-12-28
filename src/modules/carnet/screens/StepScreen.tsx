@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { nameOf, usePerson } from '../../../shared/person'
 import { CheckCircle, Chip, DraftInput, DraftTextarea, ProgressBar, Segment, Sheet, Sticker, cssVars, cx, useToast } from '../../../shared/ui'
 import { ADJUSTMENTS, CATEGORIES, PACK_TEMPLATES } from '../data/demo'
-import { budgetTotal, canManage, claudePrompt, eur, importResponse, newLineLabel, regenerate, stepsDone } from '../logic'
+import { budgetTotal, canManage, claudePrompt, eur, importList, importResponse, newActivity, newLineLabel, regenerate, stepsDone } from '../logic'
 import { CatDot, Cover, useConfetti } from '../parts/bits'
 import { BASE, Soon } from '../parts/common'
 import { TripDates } from '../parts/TripDates'
@@ -105,7 +105,7 @@ export function StepScreen() {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(claudePrompt(prep, step, adjust))
+      await navigator.clipboard.writeText(claudePrompt(prep, step, adjust, { start: owned?.start ?? '', end: owned?.end ?? '', origin: carnet.state.origin }))
       setCopied(true)
     } catch {
       toast('Copie impossible sur cet appareil')
@@ -116,7 +116,11 @@ export function StepScreen() {
       toast('Colle d’abord la réponse')
       return
     }
-    setStep((s) => importResponse(s, pasted))
+    if (step.kind === 'pack') addTemplate('Claude', importList(pasted))
+    else if (step.kind === 'acts') {
+      const found = importList(pasted).map((row) => newActivity(row.split(':')[0].trim(), row.split(':').slice(1).join(':').trim()))
+      carnet.setPrep(prep.id, (p) => ({ ...p, activities: [...p.activities, ...found] }))
+    } else setStep((s) => importResponse(s, pasted))
     setImporting(false)
     setPasted('')
     setCopied(false)

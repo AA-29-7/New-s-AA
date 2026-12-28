@@ -1,5 +1,6 @@
 import { daysBetween, parseIso } from '../../shared/lib/dates'
-import type { CatId, Expense, Offer, PrepTrip, Step, Trip, StepId } from './types'
+import { CATEGORIES } from './data/demo'
+import type { CatId, Expense, Offer, PrepTrip, Step, Trip, StepId, Activity } from './types'
 import type { Owner, Person } from '../../shared/person'
 
 /**
@@ -129,6 +130,7 @@ export function regenerate(step: Step): Step {
  * l'ordre, les lignes restantes. Les lignes gardées ne changent pas.
  */
 export function importResponse(step: Step, text: string): Step {
+  if (step.kind === 'budget' && step.budget) return importBudget(step, text)
   const rows = text
     .split('\n')
     .map((r) => r.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim())
@@ -160,13 +162,32 @@ export function importResponse(step: Step, text: string): Step {
 }
 
 /** Demande à copier pour générer une étape avec Claude. */
-export function claudePrompt(prep: PrepTrip, step: Step, adjust: string): string {
+export function claudePrompt(prep: PrepTrip, step: Step, adjust: string, trip?: { start: string; end: string; origin: string }): string {
   const lines = step.proposals[step.selected] ?? []
   const kept = lines.filter((l) => l.locked && l.v).map((l) => `- ${l.k} : ${l.v}`)
-  const wanted = lines.filter((l) => !l.locked).map((l) => `- ${l.k} :`)
+  let wanted = lines.filter((l) => !l.locked).map((l) => `- ${l.k} :`)
+  if (step.kind === 'budget') wanted = CATEGORY_NAMES.map(([, name]) => `- ${name} :`)
+  // L'itinéraire couvre tout le séjour, même au-delà des lignes déjà créées.
+  if (step.id === 'itin' && trip?.start && trip.end) {
+    wanted = Array.from({ length: tripDays(trip) }, (_, i) => `Jour ${i + 1}`)
+      .filter((k) => !lines.some((l) => l.locked && l.k === k))
+      .map((k) => `- ${k} :`)
+  }
+  const about = prep.about
+  const tastes = about
+    ? [
+        about.reason && `Raison du voyage : ${about.reason}.`,
+        about.pace && `Rythme : ${about.pace}.`,
+        about.tastes && `Nous aimons : ${about.tastes}.`,
+        about.avoid && `À éviter : ${about.avoid}.`,
+      ].filter(Boolean).join('\n')
+    : ''
   return [
     `Nous préparons un voyage à deux : ${prep.name}.`,
     `Budget idéal ${eur(prep.ideal)}, limite ${eur(prep.limit)}.`,
+    trip?.origin ? `Départ de ${trip.origin}.` : '',
+    trip?.start ? `Dates : du ${trip.start} au ${trip.end}.` : '',
+    tastes,
     `Étape à préparer : ${step.title}.`,
     kept.length ? `À garder tel quel :\n${kept.join('\n')}` : '',
     adjust.trim() ? `Ajustement demandé : ${adjust.trim()}.` : '',
@@ -292,10 +313,10 @@ export function onsiteDocuments(prep: PrepTrip | undefined): { label: string; va
 /** Une idée : un voyage sans dates. */
 export const isIdea = (t: Pick<Trip, 'start'>) => !t.start
 
-export function newTrip(id: string, name: string, owner: Owner, start = '', end = ''): Trip {
+export function newTrip(id: string, name: string, owner: Owner, start = '', end = '', country = ''): Trip {
   return {
     id, name: name.trim(), owner, start, end,
-    country: '', continent: '', memory: '', emoji: '🧳', color: 'honey', rotate: 0,
+    country: country.trim(), continent: continentOf(country), memory: '', emoji: '🧳', color: 'honey', rotate: 0,
     total: 0, ideal: 1000, limit: 1400, photos: 0, pins: [], itinerary: [],
   }
 }
@@ -359,3 +380,41 @@ export const canManage = (t: Pick<Trip, 'owner'>, me: Person) => t.owner === 'bo
 
 /** Copie d'un voyage, sans dates, commun ou perso au choix. */
 export const copyTrip = (trip: Trip, id: string, owner: Owner): Trip => newTrip(id, `${trip.name} (copie)`, owner)
+
+/** Noms des catégories, pour parler à Claude et lire sa réponse. */
+export const CATEGORY_NAMES: [CatId, string][] = CATEGORIES.map((c) => [c.id, c.name])
+
+const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
+
+/** « Transport : environ 1 200 € » → budget de la catégorie. */
+function importBudget(step: Step, text: string): Step {
+  const budget = { ...step.budget! }
+  let found = false
+  for (const row of importList(text)) {
+    const m = /^([^:]+):\D*(\d[\d\s.]*)/.exec(row)
+    const cat = m && CATEGORY_NAMES.find(([, name]) => plain(name).startsWith(plain(m[1])))
+    if (m && cat) {
+      budget[cat[0]] = Number(m[2].replace(/[\s.]/g, ''))
+      found = true
+    }
+  }
+  return found ? { ...step, budget, status: step.status === 'ok' ? 'ok' : 'ia', filled: true } : step
+}
+
+/** Liste collée : une ligne par élément, sans puces ni numéros. */
+export const importList = (text: string) =>
+  text.split('\n').map((r) => r.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean)
+
+const CONTINENTS: Record<string, string[]> = {
+  Europe: ['france', 'italie', 'espagne', 'portugal', 'royaume-uni', 'angleterre', 'ecosse', 'irlande', 'belgique', 'pays-bas', 'allemagne', 'autriche', 'suisse', 'danemark', 'suede', 'norvege', 'finlande', 'islande', 'grece', 'croatie', 'slovenie', 'pologne', 'tchequie', 'hongrie', 'malte', 'chypre', 'roumanie', 'bulgarie', 'albanie', 'montenegro', 'estonie', 'lettonie', 'lituanie'],
+  Amérique: ['etats-unis', 'usa', 'canada', 'mexique', 'bresil', 'argentine', 'chili', 'perou', 'colombie', 'cuba', 'costa rica', 'guadeloupe', 'martinique'],
+  Asie: ['japon', 'chine', 'thailande', 'vietnam', 'indonesie', 'inde', 'coree du sud', 'jordanie', 'emirats arabes unis', 'turquie', 'cambodge', 'sri lanka', 'maldives'],
+  Afrique: ['maroc', 'tunisie', 'egypte', 'senegal', 'afrique du sud', 'kenya', 'tanzanie', 'cap-vert', 'maurice', 'reunion', 'madagascar'],
+  Océanie: ['australie', 'nouvelle-zelande', 'polynesie francaise'],
+}
+export const continentOf = (country: string) => Object.keys(CONTINENTS).find((c) => CONTINENTS[c].includes(plain(country))) ?? ''
+
+/** Activité ajoutée à la main ou importée : le reste se complète plus tard. */
+export const newActivity = (name: string, place = '', day = 0): Activity => ({
+  name, place, day, price: '', duration: '', rating: '', status: 0, color: 'mist',
+})

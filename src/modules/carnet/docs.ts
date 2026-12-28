@@ -20,6 +20,7 @@ export type PrepDoc = BaseDoc & {
   steps: Partial<Record<Step['id'], StepDoc>>
   pack: Record<Payer, PackItem[]>
   packParams: string[]
+  about?: PrepTrip['about']
   /** Une activité par clé (`a0`, `a1`…) pour que deux personnes qui en modifient deux ne s'écrasent pas. */
   activities: Record<string, Activity>
 }
@@ -46,6 +47,7 @@ export const toPrep = (d: WithId<PrepDoc>): PrepTrip => ({
   steps: STEP_ORDER.map((id) => d.steps?.[id]).filter((s): s is StepDoc => !!s).map(decodeStep),
   pack: d.pack ?? { alex: [], antoine: [], commun: [] },
   packParams: d.packParams ?? [],
+  ...(d.about ? { about: d.about } : {}),
   activities: Object.entries(d.activities ?? {})
     .sort(([a], [b]) => Number(a.slice(1)) - Number(b.slice(1)))
     .map(([, a]) => a),
@@ -62,6 +64,7 @@ export function prepPatch(before: PrepTrip, after: PrepTrip): DeepPartial<PrepDo
   for (const who of ['alex', 'antoine', 'commun'] as const) if (!same(before.pack[who], after.pack[who])) pack[who] = after.pack[who]
   if (Object.keys(pack).length) patch.pack = pack
   if (!same(before.packParams, after.packParams)) patch.packParams = after.packParams
+  if (!same(before.about, after.about)) patch.about = after.about
   const activities: Record<string, Activity> = {}
   after.activities.forEach((a, i) => {
     if (!same(before.activities[i], a)) activities[`a${i}`] = a
@@ -77,6 +80,7 @@ export function prepPatch(before: PrepTrip, after: PrepTrip): DeepPartial<PrepDo
 }
 
 export const prepDoc = (p: PrepTrip, at: number) => ({
+  ...(p.about ? { about: p.about } : {}),
   name: p.name,
   ideal: p.ideal,
   limit: p.limit,
