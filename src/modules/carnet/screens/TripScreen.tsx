@@ -94,11 +94,6 @@ export function TripScreen() {
         )}
       </div>
       <TripCover trip={trip} />
-      {canEdit && carnet.state.preps[trip.id] && !isPast(trip, new Date()) && (
-        <Link to={`${BASE}/preparer/${trip.id}`} className="link-btn">
-          Voir la préparation ›
-        </Link>
-      )}
       <header className="page__head stack stack--sm">
         <h1 className="chead__title">{trip.name}</h1>
         <p className="muted">
@@ -110,6 +105,11 @@ export function TripScreen() {
           <OwnerTag owner={trip.owner} />
         </div>
       </header>
+      {canEdit && carnet.state.preps[trip.id] && !isPast(trip, new Date()) && (
+        <Link to={`${BASE}/preparer/${trip.id}`} className="link-btn">
+          Voir la préparation ›
+        </Link>
+      )}
       {canEdit && isIdea(trip) && !trip.state && (
         <button type="button" className="btn btn--primary btn--block" onClick={() => setGoing(true)}>
           On part !

@@ -5,7 +5,7 @@ import { useToday } from '../../shared/lib/useToday'
 import { usePerson, type Owner } from '../../shared/person'
 import { blankPrep, DEFAULT_PREFS } from './data/demo'
 import type { ImportRow } from './importer'
-import { balance, copyTrip, daysUntil, duplicatePrep, generatedExpenses, newTrip, onsiteTrip, preparableIds, selectTrips } from './logic'
+import { balance, withDates, copyTrip, daysUntil, duplicatePrep, generatedExpenses, newTrip, onsiteTrip, preparableIds, selectTrips } from './logic'
 import {
   ownerUid,
   offerToDoc,
@@ -208,7 +208,8 @@ function useCarnetData() {
       createTrip: (input: { name: string; owner: Owner; start?: string; end?: string; country?: string }, prep?: PrepTrip): string => {
         const id = prep?.id ?? newId('v')
         const trip = newTrip(id, input.name, input.owner, input.start, input.end, input.country)
-        putTrip(trip, prep ?? blankPrep(id, trip.name))
+        const draft = prep ?? blankPrep(id, trip.name)
+        putTrip(trip, { ...draft, steps: draft.steps.map((st) => (st.id === 'dates' ? withDates(st, trip) : st)) })
         return id
       },
       updateTrip: (id: string, patch: Partial<Pick<Trip, 'name' | 'start' | 'end' | 'country' | 'continent' | 'cover' | 'drive'>> & { state?: Trip['state'] | null }) => {

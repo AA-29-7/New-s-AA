@@ -162,13 +162,12 @@ export function DiscoverScreen() {
                   <span className="meta">{o.per}</span>
                 </div>
               </div>
-              <p className="inset offer__why">
-                <strong>Pourquoi c'est intéressant :</strong> {o.why}
-              </p>
-              <p className="meta">
-                {o.trip} · {o.weather}
-                {o.reading ? ` · ${o.reading}` : ''}
-              </p>
+              {o.why && (
+                <p className="inset offer__why">
+                  <strong>Pourquoi c'est intéressant :</strong> {o.why}
+                </p>
+              )}
+              <p className="meta">{[o.trip, o.weather, o.reading].filter(Boolean).join(' · ')}</p>
               <SearchLinks destination={o.destination} origin={state.origin} />
               {o.link && (
                 <a className="link-btn" href={o.link} target="_blank" rel="noreferrer">
@@ -195,7 +194,7 @@ export function DiscoverScreen() {
                 <span className="row__body">
                   <span className="row__title ellipsis">{o.destination}</span>
                   <span className="meta ellipsis">
-                    {o.type} · {o.trip} · {o.weather}
+                    {[o.type, o.trip, o.weather].filter(Boolean).join(' · ')}
                   </span>
                 </span>
               </button>
@@ -235,7 +234,7 @@ export function DiscoverScreen() {
                 <Heart on={state.saved.includes(sel.id)} onToggle={() => save(sel)} />
               </div>
               <p className="meta">
-                {sel.trip} · {sel.weather}
+                {[sel.trip, sel.weather].filter(Boolean).join(' · ')}
               </p>
               <div className="spread">
                 <strong className="cbig">{price(sel)}</strong>
