@@ -1,7 +1,9 @@
 import { useRef, useState, type DragEvent, type ReactNode } from 'react'
-import { Sheet, Sticker, cssVars, cx, useToast } from '../../../shared/ui'
+import { DraftInput, Sheet, Sticker, cssVars, cx, useToast } from '../../../shared/ui'
+import { safeUrl } from '../offers'
 import { MAX_PHOTOS, useCarnet, useTripPhotos } from '../store'
 import type { Photo, Trip } from '../types'
+import { Cover } from './bits'
 
 /** Vignette : vraie photo, ou rayures pour une photo de démonstration. */
 export function PhotoTile({ photo, className, onClick, children }: { photo: Photo; className?: string; onClick?: () => void; children?: ReactNode }) {
@@ -36,15 +38,38 @@ export function useAddPhotos(trip: Trip) {
   }
 }
 
+/** En-tête d'un voyage : la photo de couverture choisie, sinon l'emoji. */
+export function TripCover({ trip }: { trip: Trip }) {
+  const cover = useTripPhotos(trip).photos.find((p) => p.id === trip.cover)
+  return cover?.data ? (
+    <PhotoTile photo={cover} className="tripcover tripcover--photo" />
+  ) : (
+    <Cover color={trip.color} emoji={trip.emoji} rotate={trip.rotate} sticker={64} className="tripcover" />
+  )
+}
+
 /** Galerie d'un voyage : compteur n / 20, glisser-déposer, photo en grand. */
 export function Photos({ trip }: { trip: Trip }) {
   const carnet = useCarnet()
   const gallery = useTripPhotos(trip)
   const add = useAddPhotos(trip)
   const input = useRef<HTMLInputElement>(null)
-  const [open, setOpen] = useState<Photo | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
   const [over, setOver] = useState(false)
   const photos = gallery.photos
+  const at = photos.findIndex((p) => p.id === openId)
+  const open = at >= 0 ? photos[at] : null
+  const toast = useToast()
+  const [drive, setDrive] = useState('')
+  const saveDrive = () => {
+    const url = safeUrl(drive)
+    if (!url) {
+      toast('Colle un lien https://…')
+      return
+    }
+    carnet.updateTrip(trip.id, { drive: url })
+    setDrive('')
+  }
 
   const onDrop = (e: DragEvent) => {
     e.preventDefault()
@@ -54,7 +79,8 @@ export function Photos({ trip }: { trip: Trip }) {
   const remove = (p: Photo) => {
     gallery.remove(p)
     carnet.removePhotoFromPages(trip.id, p.id)
-    setOpen(null)
+    if (trip.cover === p.id) carnet.updateTrip(trip.id, { cover: null })
+    setOpenId(null)
   }
 
   return (
@@ -95,7 +121,7 @@ export function Photos({ trip }: { trip: Trip }) {
       ) : (
         <div className="photos__grid">
           {photos.map((p) => (
-            <PhotoTile key={p.id} photo={p} onClick={() => setOpen(p)} />
+            <PhotoTile key={p.id} photo={p} onClick={() => setOpenId(p.id)} />
           ))}
           {photos.length < MAX_PHOTOS ? (
             <button type="button" className="phototile phototile--add" onClick={() => input.current?.click()} aria-label="Ajouter des photos">
@@ -106,11 +132,58 @@ export function Photos({ trip }: { trip: Trip }) {
           )}
         </div>
       )}
-      <Sheet open={!!open} onClose={() => setOpen(null)} title="Photo">
-        {open && <PhotoTile photo={open} className="phototile--large" />}
-        <button type="button" className="btn btn--danger btn--block" onClick={() => open && remove(open)}>
-          Supprimer la photo
-        </button>
+      {trip.drive ? (
+        <div className="spread">
+          <a className="link-btn" href={trip.drive} target="_blank" rel="noreferrer">
+            Toutes les photos sur Drive ↗
+          </a>
+          <button type="button" className="btn btn--text" onClick={() => carnet.updateTrip(trip.id, { drive: null })}>
+            Retirer le lien
+          </button>
+        </div>
+      ) : (
+        <details>
+          <summary className="meta">Plus de 20 photos ? Ajoute un dossier Drive</summary>
+          <div className="stack stack--sm">
+            <a className="link-btn" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noreferrer">
+              Ouvrir Drive pour créer le dossier ↗
+            </a>
+            <input className="field" type="url" placeholder="Lien du dossier" value={drive} onChange={(e) => setDrive(e.target.value)} />
+            <button type="button" className="btn btn--secondary" onClick={saveDrive}>
+              Enregistrer le lien
+            </button>
+          </div>
+        </details>
+      )}
+      <Sheet open={!!open} onClose={() => setOpenId(null)} title="Photo">
+        {open && (
+          <>
+            {open.data ? <img className="photos__full" src={open.data} alt={open.caption ?? ''} /> : <PhotoTile photo={open} className="phototile--large" />}
+            <div className="spread">
+              <button type="button" className="btn btn--secondary" disabled={at === 0} onClick={() => setOpenId(photos[at - 1].id)}>
+                ‹
+              </button>
+              <span className="meta">
+                {at + 1} / {photos.length}
+              </span>
+              <button type="button" className="btn btn--secondary" disabled={at >= photos.length - 1} onClick={() => setOpenId(photos[at + 1].id)}>
+                ›
+              </button>
+            </div>
+            <DraftInput key={open.id} className="field" placeholder="Légende" value={open.caption ?? ''} onCommit={(v) => gallery.setCaption(open.id, v)} />
+            <button type="button" className="btn btn--outline btn--block" onClick={() => carnet.updateTrip(trip.id, { cover: trip.cover === open.id ? null : open.id })}>
+              {trip.cover === open.id ? 'Retirer de la couverture' : 'Mettre en couverture'}
+            </button>
+            {open.data && (
+              <a className="btn btn--outline btn--block" href={open.data} download={`${trip.name}-${at + 1}.jpg`}>
+                Télécharger
+              </a>
+            )}
+            <button type="button" className="btn btn--danger btn--block" onClick={() => remove(open)}>
+              Supprimer la photo
+            </button>
+          </>
+        )}
       </Sheet>
     </div>
   )

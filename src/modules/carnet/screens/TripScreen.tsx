@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-r
 import { Chip, OwnerDots, Sticker, cssVars, cx, useIsDesktop, useOnline, useToast } from '../../../shared/ui'
 import { CATEGORIES } from '../data/demo'
 import { balance, balanceText, budgetBounds, budgetStatus, eur, isIdea, isPast, itineraryOf, totalOf, tripDays } from '../logic'
-import { CatDot, Cover, Gauge, OwnerTag, formatRange, useConfetti } from '../parts/bits'
+import { CatDot, Gauge, OwnerTag, formatRange, useConfetti } from '../parts/bits'
 import { BASE, Soon } from '../parts/common'
 import { CurrencyCard } from '../parts/CurrencyCard'
 import { ExpenseRow } from '../parts/ExpenseRow'
@@ -13,6 +13,7 @@ import { Places } from '../parts/Places'
 import { Notebook } from '../parts/Notebook'
 import { Photos } from '../parts/Photos'
 import { TripActions } from '../parts/TripActions'
+import { TripCover } from '../parts/Photos'
 import { TripMap } from '../parts/TripMap'
 import { TripSheet } from '../parts/TripSheet'
 import { outstanding, overrun } from '../money'
@@ -92,9 +93,7 @@ export function TripScreen() {
           </span>
         )}
       </div>
-      <Cover color={trip.color} emoji={trip.emoji} rotate={trip.rotate} sticker={64} className="tripcover">
-        <span className="tripcover__label">photo de couverture</span>
-      </Cover>
+      <TripCover trip={trip} />
       <header className="page__head stack stack--sm">
         <h1 className="chead__title">{trip.name}</h1>
         <p className="muted">

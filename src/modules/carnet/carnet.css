@@ -1218,3 +1218,39 @@
   height: 170px;
   border-radius: var(--radius-lg);
 }
+
+/* Couverture, photo en grand, impression du carnet */
+.tripcover--photo {
+  display: block;
+  width: 100%;
+  background-size: cover;
+  background-position: center;
+}
+.photos__full {
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: var(--radius-field);
+}
+.printbook {
+  display: none;
+}
+@media print {
+  body:has(.printbook) > :not(.printbook) {
+    display: none !important;
+  }
+  .printbook {
+    display: block;
+    padding: var(--space-4);
+    white-space: pre-wrap;
+  }
+  .printbook__page {
+    break-inside: avoid;
+    margin-bottom: var(--space-4);
+  }
+  .printbook img {
+    max-width: 48%;
+    margin: var(--space-2) var(--space-2) 0 0;
+    border-radius: var(--radius-field);
+  }
+}

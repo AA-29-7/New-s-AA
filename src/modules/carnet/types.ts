@@ -57,6 +57,10 @@ export interface Trip {
   settledDiff?: number
   /** Devise sur place et taux (unités pour 1 €). */
   currency?: string | null
+  /** Photo de couverture choisie. */
+  cover?: string | null
+  /** Dossier Drive pour les photos en plus des 20. */
+  drive?: string | null
   rate?: number | null
   /** Coordonnées des repères : [libellé, longitude, latitude]. */
   pins: [string, number, number][]
@@ -69,6 +73,7 @@ export interface Photo {
   color?: StickerColor
   /** Photo redimensionnée (data URL JPEG, < 1 Mo) stockée dans le document. */
   data?: string
+  caption?: string
 }
 
 export interface NotebookPage {

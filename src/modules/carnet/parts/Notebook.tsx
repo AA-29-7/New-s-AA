@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { nameOf } from '../../../shared/person'
 import { Chip, DraftInput, DraftTextarea, Segment, Sheet, Sticker, cx } from '../../../shared/ui'
 import { tripDays } from '../logic'
@@ -147,6 +148,23 @@ export function Notebook({ trip }: { trip: Trip }) {
               </div>
             </article>
           </div>
+          <button type="button" className="btn btn--outline btn--block" onClick={() => window.print()}>
+            Imprimer ou enregistrer en PDF
+          </button>
+          {/* Toutes les pages, visibles à l'impression seulement. */}
+          {createPortal(
+            <div className="printbook">
+              <h1>{trip.name}</h1>
+              {pages.map((p, i) => (
+                <article key={i} className="printbook__page">
+                  <h2>{p.title || (daily ? `Jour ${i + 1}` : `Page ${i + 1}`)}</h2>
+                  <p>{p.text}</p>
+                  {p.photos.map((id) => photos.find((x) => x.id === id)).map((x) => x?.data && <img key={x.id} src={x.data} alt={x.caption ?? ''} />)}
+                </article>
+              ))}
+            </div>,
+            document.body,
+          )}
           <div className="spread">
             <button type="button" className="btn btn--secondary" disabled={index === 0} onClick={() => go(index - 1)}>
               ‹ Précédente

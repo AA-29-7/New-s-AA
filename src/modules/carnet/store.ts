@@ -211,7 +211,7 @@ function useCarnetData() {
         putTrip(trip, prep ?? blankPrep(id, trip.name))
         return id
       },
-      updateTrip: (id: string, patch: Partial<Pick<Trip, 'name' | 'start' | 'end' | 'country' | 'continent'>> & { state?: Trip['state'] | null }) => {
+      updateTrip: (id: string, patch: Partial<Pick<Trip, 'name' | 'start' | 'end' | 'country' | 'continent' | 'cover' | 'drive'>> & { state?: Trip['state'] | null }) => {
         fire(tripsRepo.edit(id, patch as Partial<TripDoc>))
         if (patch.name && preps[id]) fire(prepsRepo.edit(id, { name: patch.name }))
       },
@@ -270,7 +270,7 @@ export function useTripPhotos(trip: Trip) {
   const { docs, loading } = useCollection<PhotoDoc>('tripPhotos', { eq: { tripId: trip.id } })
   const photosRepo = useRepo<PhotoDoc>('tripPhotos')
   const photos = useMemo<Photo[]>(
-    () => [...docs].sort((a, b) => (a.at ?? 0) - (b.at ?? 0)).map((d) => ({ id: d.id, color: d.color, data: d.data })),
+    () => [...docs].sort((a, b) => (a.at ?? 0) - (b.at ?? 0)).map((d) => ({ id: d.id, color: d.color, data: d.data, caption: d.caption })),
     [docs],
   )
   return {
@@ -296,6 +296,7 @@ export function useTripPhotos(trip: Trip) {
       return { ids, skipped: Math.max(0, images.length - room), failed }
     },
     remove: (photo: Photo) => fire(photosRepo.remove(photo.id)),
+    setCaption: (id: string, caption: string) => fire(photosRepo.edit(id, { caption })),
   }
 }
 

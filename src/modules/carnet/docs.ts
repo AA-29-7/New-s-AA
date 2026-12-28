@@ -9,7 +9,7 @@ export type PinDoc = { label: string; lon: number; lat: number }
 export type StepDoc = Omit<Step, 'proposals'> & { proposals: { lines: StepLine[] }[] }
 export type TripDoc = Omit<Trip, 'id' | 'pins'> & BaseDoc & { pins: PinDoc[] }
 export type ExpenseDoc = Omit<Expense, 'id' | 'pending'> & BaseDoc & { tripId: string }
-export type PhotoDoc = BaseDoc & { tripId: string; at: number; data?: string; color?: Photo['color'] }
+export type PhotoDoc = BaseDoc & { tripId: string; at: number; data?: string; color?: Photo['color']; caption?: string }
 /** `tripNotes` : `<tripId>_mode` (format du carnet) et `<tripId>_<NNN>` (une page). */
 export type NoteDoc = BaseDoc & { tripId: string; mode?: 'free' | 'daily'; index?: number; title?: string; text?: string; author?: Person; photos?: string[] }
 export type PrepDoc = BaseDoc & {
