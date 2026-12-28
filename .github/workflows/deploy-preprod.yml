@@ -37,6 +37,15 @@ jobs:
       - name: Tests unitaires
         run: npm run test:unit
 
+      - name: Vérifier la configuration Firebase
+        run: node scripts/check-env.mjs
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+
       - name: Construire le site (préprod, avec les données de démonstration)
         run: npm run build
         env:
