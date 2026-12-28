@@ -9,7 +9,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       // Polices locales incluses dans le cache hors ligne.
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'] },
+      // `/__/` est servi par Firebase Hosting (retour de la connexion Google) : le service
+      // worker ne doit pas y répondre par l'application.
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'], navigateFallbackDenylist: [/^\/__\//] },
       manifest: {
         name: 'Le QG',
         short_name: 'Le QG',
