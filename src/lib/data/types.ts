@@ -14,8 +14,14 @@ export const COLLECTIONS = [
   'tripExpenses',
   'tripNotes',
   'tripPreps',
+  'tripOffers',
   'films',
   'filmRatings',
+  'menuRecipes',
+  'menuMeals',
+  'menuShopping',
+  'menuIdeas',
+  'menuSettings',
   'userPrefs',
 ] as const
 

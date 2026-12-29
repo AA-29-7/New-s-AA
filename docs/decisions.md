@@ -202,3 +202,84 @@
   une personne à la fois) ; jeton `firebase login:ci` (déprécié).
 - Conséquences : une fusion dans `preprod` met à jour la préprod en ligne ; les
   règles Firestore sont déployées avec le site.
+
+## 2026-12-28 — Carnet : un vrai cycle de vie des voyages, sans démonstration
+- Décision : un voyage = un document `trips` et un document `tripPreps` de même identifiant,
+  créés ensemble. Sans dates c'est une idée ; `state` = `annule` / `archive` met de côté sans
+  supprimer. « Sur place » s'ouvre depuis le voyage : 4 onglets, sans bouton central.
+- Décision : le Carnet ne sème plus de données de démonstration. Les offres de Discover
+  restent des exemples, signalés comme tels, jusqu'au lot suivant.
+- Écarté : créer un voyage au nom de l'autre (les règles l'interdisent) : « Commun » ou « Perso ».
+- Conséquences : « Commun / Perso » ne change pas après la création (dupliquer). Un voyage
+  perso de l'autre ne se gère pas. Un déploiement sans configuration Firebase échoue.
+- Décision : la préprod porte les vraies données, `VITE_SEED_DEMO` passe à `false`
+  (aucun module n'y sème de démonstration, Habitudes compris). Remplace la démo
+  prévue le 2026-11-13.
+
+## 2026-12-28 — Carnet, lots 2 à 4
+
+- **Discover** : plus d'offres fictives. Les offres viennent d'une réponse de Claude collée (collection commune
+  `tripOffers`), avec des liens de recherche pré-remplis. Aucun service payant.
+- **Dépenses** : `amount` reste en euros ; `share` = part d'Alex (0,5 si absente) ; `orig` garde le montant en
+  devise. Un taux par voyage. `settledDiff` = ce qui a déjà été remboursé, seul l'écart reste dû.
+- **Services externes appelés depuis l'appli** : frankfurter.app (taux du jour, sur demande) et Nominatim
+  d'OpenStreetMap (nom d'un lieu saisi). Seuls le code de la devise ou le nom du lieu sont envoyés.
+- **Alerte de budget** : seulement après un budget choisi.
+- **Non fait** : partage en lecture avec la famille (accès public aux données), notifications (voir `notifications.md`).
+
+## 2026-12-28 — Discover alimenté par une tâche planifiée
+
+- Une tâche Claude cherche des offres tous les 3 jours et pousse `offres.json` sur `claude/offres` ; une action
+  GitHub les importe dans la préprod, sans validation humaine. Consigne : `discover-auto-consigne.md`.
+- Offre automatique retirée après 9 jours, sauf si enregistrée ♥ ; si écartée, masquée pour les deux et la destination
+  ne revient pas. Prix sans lien : retiré. 10 ajouts au plus par passe.
+- La copie du workflow sur `claude/offres` ne suit pas les corrections faites sur `preprod` : la réaligner.
+- **Reporté à plus tard** : protéger la clé (environnement GitHub, règle sur `preprod`, import parti de `preprod`).
+  Choix : ne pas déplacer la clé et ne pas exiger d'approbation sur `preprod`.
+- « Nouvelle recherche » ouvre la page des tâches planifiées. Écarté : déclenchement depuis l'appli (clé exposée
+  ou serveur payant), écriture directe dans Firestore par la tâche (clé donnant accès à tout, Journal compris).
+- Le dépôt est public : les offres déposées sont visibles.
+- **Risque accepté** : la tâche lit des pages web et peut écrire dans le dépôt ; détournée, elle pourrait modifier un
+  workflow et atteindre la clé. La consigne le limite, sans barrière technique.
+
+## 2026-12-29 — Carnet : « Importer mon Excel »
+
+- Le classeur « Récap des budgets des voyages » (.xlsx, ou son PDF) se lit sur le téléphone, depuis « Nos voyages ».
+  Écarté : ranger les données dans le dépôt (public) ou les pousser par une action GitHub.
+- Une dépense par ligne du classeur (identifiant fixe) : réimporter met à jour sans doublon. Les dépenses saisies
+  dans l'appli restent ; « payé par » et la répartition corrigés à la main sont conservés.
+- L'année n'est pas dans le classeur : déduite de l'ordre des voyages (du plus ancien au plus récent), modifiable.
+- Payé par : compte commun, sauf les lignes « … a avancé », laissées à rembourser.
+- Quand le total écrit dans une feuille diffère de la somme des lignes, les lignes font foi et l’écart est affiché.
+- Les voyages de démonstration restés en base s'effacent depuis le même écran. Plus de ventilation inventée d'après
+  un total, ni de jauge sans budget choisi.
+- Nouvelle dépendance : `pdfjs-dist` (chargée seulement pour lire un PDF).
+
+## 2026-12-29 — Carnet : préparer dans le voyage
+
+- Décision : la préparation est une section de la fiche voyage (Préparation · Dépenses · Itinéraire · Souvenirs),
+  ouverte par défaut avant le départ. Créer un voyage ouvre sa fiche. L'onglet « Préparer » disparaît (remplace la
+  maquette) ; les anciennes adresses redirigent.
+- Pas de section « Préparation » pour un voyage terminé, archivé, annulé ou perso de l'autre.
+- Écarté : garder l'onglet en plus (deux chemins pour la même chose).
+
+## 2026-12-29 — Carnet : étapes et photos par lieu
+- Décision : un repère de la carte devient une étape (date, note, photos). Le détail est un 4e élément
+  facultatif de `trip.pins` ; la photo porte `place`. Pas de nouvelle collection ni de règle.
+- Écarté : suivi GPS (impossible en arrière-plan dans une appli web), placement automatique des photos,
+  carte Google (compte de facturation requis).
+- Décision : aucune liste ne défile à l'horizontale (frise et puces passent à la ligne).
+- Limite : comme les repères avant, les étapes sont un tableau du voyage ; deux modifications faites en
+  même temps hors connexion gardent la dernière envoyée.
+
+## 2026-12-29 — Menu : recettes, semaine, courses, idées
+- Idées par une tâche planifiée Claude ; profil de goûts et fichiers de recettes dans un dossier Drive, partagé
+  avec le compte de service déjà utilisé. Dans le dépôt : un signal daté sur `claude/recettes`, rien de personnel.
+- Écarté : sans idées (rien de neuf), IA dans l'appli (serveur et clé payante), dépôt privé à part (deux
+  réglages de plus).
+- Instagram : raccourci iPhone ou partage Android qui ouvre l'ajout ; pas d'accès aux enregistrements.
+- **Risques acceptés** : la tâche a accès à tout le Drive de son propriétaire et peut écrire dans le dépôt.
+
+## 2026-12-29 — Carnet : émoji de la frise selon la destination
+- Décision : dans la frise, l'émoji est déduit à l'affichage (symbole de la ville, sinon drapeau du pays,
+  sinon l'émoji du voyage). Rien n'est réécrit en base ; les autres écrans sont inchangés.

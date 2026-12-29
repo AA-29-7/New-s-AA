@@ -3,13 +3,18 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { nameOf, usePerson } from '../../../shared/person'
 import { CheckCircle, Chip, DraftInput, DraftTextarea, ProgressBar, Segment, Sheet, Sticker, cssVars, cx, useToast } from '../../../shared/ui'
 import { ADJUSTMENTS, CATEGORIES, PACK_TEMPLATES } from '../data/demo'
-import { budgetTotal, claudePrompt, eur, importResponse, regenerate, stepsDone } from '../logic'
+import { budgetTotal, canManage, claudePrompt, eur, importList, importResponse, newActivity, newLineLabel, regenerate, stepsDone, tripDays } from '../logic'
+import { DocumentAdd, QuickAdd } from '../parts/AddForms'
+import { docLink } from '../places'
+import { orderedPins } from '../steps'
 import { CatDot, Cover, useConfetti } from '../parts/bits'
 import { BASE, Soon } from '../parts/common'
+import { STATUS_LABEL } from '../parts/Preparation'
+import { tripPath } from '../paths'
+import { TripDates } from '../parts/TripDates'
 import { TripMap } from '../parts/TripMap'
 import { useCarnet } from '../store'
 import type { ActivityStatus, Payer, Step, StepId } from '../types'
-import { STATUS_LABEL } from './PrepScreen'
 
 const ACTIVITY_STATUS = ['Envie', 'Réservé', 'Fait ✓']
 const search = (q: string) => `https://duckduckgo.com/?q=${encodeURIComponent(`${q} site officiel`)}`
@@ -34,14 +39,16 @@ export function StepScreen() {
   const prep = carnet.state.preps[tripId]
   const step = prep?.steps.find((s) => s.id === stepId)
   if (carnet.loading) return <div className="page carnet" aria-busy="true"><div className="skeleton skeleton--row" /><div className="skeleton skeleton--row" /></div>
-  if (!prep || !step) return <Navigate to={`${BASE}/preparer`} replace />
+  if (!prep || !step) return <Navigate to={tripPath(tripId)} replace />
+  const owned = carnet.tripById(prep.id)
+  if (owned && !canManage(owned, me)) return <Navigate to={`${BASE}/voyages/${owned.id}`} replace />
 
   const setStep = (fn: (s: Step) => Step) => carnet.setStep(prep.id, step.id as StepId, fn)
   const auto = step.mode === 'auto'
   const lines = step.proposals[step.selected] ?? []
   const hasAlts = lines.some((l) => !l.locked && l.alts.length > 0)
   const done = stepsDone(prep.steps)
-  const pins = (carnet.tripById(prep.id) ?? carnet.nextTrip)?.pins ?? []
+  const pins = carnet.tripById(prep.id)?.pins ?? []
 
   const flash = () => {
     setShimmer((n) => n + 1)
@@ -68,7 +75,7 @@ export function StepScreen() {
   const addLine = () =>
     setStep((s) => ({
       ...s,
-      proposals: s.proposals.map((p, k) => (k === s.selected ? [...p, { k: `Ligne ${p.length + 1}`, v: '', alts: [], locked: false }] : p)),
+      proposals: s.proposals.map((p, k) => (k === s.selected ? [...p, { k: newLineLabel(stepId as StepId, p.length), v: '', alts: [], locked: false }] : p)),
     }))
 
   const validate = () => {
@@ -90,6 +97,17 @@ export function StepScreen() {
       toast(packWho === 'commun' ? 'Sac commun bouclé !' : `Valise de ${nameOf(packWho)} bouclée !`)
     }
   }
+  const removePack = (i: number) => carnet.setPrep(prep.id, (p) => ({ ...p, pack: { ...p.pack, [packWho]: p.pack[packWho].filter((_, j) => j !== i) } }))
+  const addItem = (label: string) =>
+    carnet.setPrep(prep.id, (p) => ({ ...p, pack: { ...p.pack, [packWho]: [...p.pack[packWho], { label, done: false, tag: '' }] } }))
+  const addDocument = (k: string, v: string) =>
+    setStep((s) => ({
+      ...s,
+      filled: true,
+      status: s.status === 'todo' ? 'wip' : s.status,
+      proposals: s.proposals.map((p, i) => (i === s.selected ? [...p, { k, v, alts: [], locked: false }] : p)),
+    }))
+  const maxDay = owned?.start && owned.end ? tripDays(owned) : 5
   const addTemplate = (label: string, items: string[]) => {
     carnet.setPrep(prep.id, (p) => ({
       ...p,
@@ -102,7 +120,7 @@ export function StepScreen() {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(claudePrompt(prep, step, adjust))
+      await navigator.clipboard.writeText(claudePrompt(prep, step, adjust, { start: owned?.start ?? '', end: owned?.end ?? '', origin: carnet.state.origin }))
       setCopied(true)
     } catch {
       toast('Copie impossible sur cet appareil')
@@ -113,7 +131,17 @@ export function StepScreen() {
       toast('Colle d’abord la réponse')
       return
     }
-    setStep((s) => importResponse(s, pasted))
+    // Rien de reconnu : on garde le texte collé pour le corriger.
+    const unread = step.kind === 'pack' || step.kind === 'acts' ? importList(pasted).length === 0 : JSON.stringify(importResponse(step, pasted).proposals) === JSON.stringify(step.proposals) && JSON.stringify(importResponse(step, pasted).budget) === JSON.stringify(step.budget)
+    if (unread) {
+      toast('Rien de reconnu dans cette réponse')
+      return
+    }
+    if (step.kind === 'pack') addTemplate('Claude', importList(pasted))
+    else if (step.kind === 'acts') {
+      const found = importList(pasted).map((row) => newActivity(row.split(':')[0].trim(), row.split(':').slice(1).join(':').trim()))
+      carnet.setPrep(prep.id, (p) => ({ ...p, activities: [...p.activities, ...found] }))
+    } else setStep((s) => importResponse(s, pasted))
     setImporting(false)
     setPasted('')
     setCopied(false)
@@ -123,8 +151,8 @@ export function StepScreen() {
 
   return (
     <div className="page carnet step">
-      <Link to={`${BASE}/preparer/${prep.id}`} className="link-btn link-btn--soft">
-        ‹ Préparer · {prep.name}
+      <Link to={tripPath(prep.id, 'prep')} className="link-btn link-btn--soft">
+        ‹ {prep.name}
       </Link>
       <header className="page__head step__head">
         <Sticker emoji={step.emoji} color={step.color} size={56} rotate={step.rotate} />
@@ -196,6 +224,8 @@ export function StepScreen() {
         </section>
       )}
 
+      {step.id === 'dates' && carnet.tripById(prep.id) && <TripDates trip={carnet.tripById(prep.id)!} />}
+
       {step.kind === 'lines' && auto && step.proposals.length > 1 && step.count > 1 && (
         <div className="chips noscroll">
           {step.proposals.slice(0, step.count).map((_, i) => (
@@ -224,7 +254,17 @@ export function StepScreen() {
               </div>
             ))}
           </div>
-          {!auto && (
+          {step.id === 'docs' && (
+            <>
+              {lines.map((l) => ({ l, url: docLink(l.v) })).filter((x) => x.url).map(({ l, url }) => (
+                <a key={l.k} className="link-btn" href={url} target="_blank" rel="noreferrer">
+                  Ouvrir : {l.k} ↗
+                </a>
+              ))}
+              <DocumentAdd onAdd={addDocument} />
+            </>
+          )}
+          {!auto && step.id !== 'docs' && (
             <button type="button" className="btn btn--dashed btn--block" onClick={addLine}>
               + Ajouter une ligne
             </button>
@@ -265,9 +305,21 @@ export function StepScreen() {
             <strong>Total commun</strong>
             <strong className="cbig">{eur(budgetTotal(step))}</strong>
           </div>
-          <p className="meta">
-            Devise sur place : euro. Pas de conversion pour ce voyage. <Soon>Convertisseur</Soon>
-          </p>
+          {(['ideal', 'limit'] as const).map((k) => (
+            <label key={k} className="spread">
+              <span className="meta">{k === 'ideal' ? 'Budget idéal (€)' : 'Limite à ne pas dépasser (€)'}</span>
+              <DraftInput
+                className="field"
+                inputMode="numeric"
+                value={String(prep[k])}
+                sanitize={(raw) => raw.replace(/\D/g, '')}
+                onCommit={(raw) => {
+                  const v = parseInt(raw, 10) || 0
+                  if (v > 0) carnet.setBudget(prep.id, k === 'ideal' ? v : prep.ideal, k === 'limit' ? v : prep.limit)
+                }}
+              />
+            </label>
+          ))}
         </section>
       )}
 
@@ -310,6 +362,9 @@ export function StepScreen() {
                   <CheckCircle checked={it.done} size={28} label={it.label} onToggle={() => togglePack(i)} />
                   <span className={cx('row__body row__title', it.done && 'row__title--done')}>{it.label}</span>
                   {it.tag && <span className="meta">{it.tag}</span>}
+                  <button type="button" className="arrow" aria-label={`Retirer ${it.label}`} onClick={() => removePack(i)}>
+                    ✕
+                  </button>
                 </div>
               ))}
             </div>
@@ -319,33 +374,53 @@ export function StepScreen() {
                   + {t.label}
                 </Chip>
               ))}
-              <Chip className="chip--dashed" onClick={() => toast(`Liste de ${packWho === 'commun' ? 'sac commun' : nameOf(packWho)} gardée comme modèle sur cet appareil`)}>
-                Enregistrer comme modèle
-              </Chip>
+              {carnet.state.packTemplates.map((t) => (
+                <Chip key={t.label} className="chip--sunken" onClick={() => addTemplate(t.label, t.items)}>
+                  + {t.label}
+                </Chip>
+              ))}
             </div>
+            <QuickAdd first="Ajouter un objet" button="+ Objet" onAdd={addItem} />
+            {pack.length > 0 && (
+              <QuickAdd
+                first="Nom du modèle"
+                button="Enregistrer cette liste comme modèle"
+                onAdd={(label) => {
+                  const others = carnet.state.packTemplates.filter((t) => t.label !== label)
+                  carnet.setPrefs({ packTemplates: [...others, { label, items: pack.map((i) => i.label) }] })
+                  toast(`Modèle « ${label} » enregistré`)
+                }}
+              />
+            )}
           </section>
         </>
       )}
 
       {step.kind === 'acts' && (
         <>
-          {pins.length > 0 && <TripMap pins={pins.map(([label, lon, lat], i) => ({ label, lon, lat, n: i + 1 }))} height={220} />}
+          {pins.length > 0 && <TripMap pins={orderedPins(pins).map(([label, lon, lat], i) => ({ label, lon, lat, n: i + 1 }))} height={220} />}
           {prep.activities.length === 0 && <p className="muted">Aucune activité pour l'instant.</p>}
+          <QuickAdd
+            first="Activité"
+            second="Lieu (facultatif)"
+            button="+ Activité"
+            onAdd={(name, place) => carnet.setPrep(prep.id, (p) => ({ ...p, activities: [...p.activities, newActivity(name, place)] }))}
+          />
           <div className="grid-auto carnet__grid">
             {prep.activities.map((a, i) => (
               <article key={`${shimmer}-${a.name}`} className={cx('card csection act', shimmer > 0 && 'is-shimmer')}>
                 <Cover color={a.color} className="act__cover">
-                  <span className="act__rating">★ {a.rating}</span>
+                  {a.rating && <span className="act__rating">★ {a.rating}</span>}
                 </Cover>
                 <div className="ctitle">{a.name}</div>
                 <div className="meta">
-                  {a.price} · {a.duration} · {a.place}
+                  {[a.price, a.duration, a.place].filter(Boolean).join(' · ')}
                 </div>
                 <div className="chips chips--wrap">
                   <button type="button" className="tag actstatus" data-status={a.status} onClick={() => setActivity(i, { status: ((a.status + 1) % 3) as ActivityStatus })}>
                     {ACTIVITY_STATUS[a.status]}
                   </button>
-                  <button type="button" className="tag" onClick={() => setActivity(i, { day: (a.day + 1) % 6 })}>
+                  <button type="button" className="tag" onClick={() => setActivity(i, { day: (a.day + 1) % (maxDay + 1) })}>
                     📅 {a.day ? `Jour ${a.day}` : 'Pas placé'}
                   </button>
                 </div>

@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
-import { CARNET_NAV, CarnetModule, carnetSeeder, useCarnetSummary } from '../modules/carnet'
+import { CARNET_NAV, CarnetModule, useCarnetSummary } from '../modules/carnet'
 import { HabitsModule, HabitsTodayCard, habitsSeeder, useHabitsSummary } from '../modules/habitudes'
+import { MENU_NAV, MenuModule, useMenuSummary } from '../modules/menu'
 import type { DemoSeeder } from '../shared/seed/DemoSeed'
 import { ComingSoon, type StickerColor } from '../shared/ui'
 
@@ -78,7 +79,6 @@ export const modules: AppModule[] = [
     summary: { title: 'Carnet de voyage' },
     useSummary: useCarnetSummary,
     subnav: [...CARNET_NAV],
-    seeder: carnetSeeder,
   },
   {
     id: 'journal',
@@ -89,6 +89,17 @@ export const modules: AppModule[] = [
     private: true,
     component: soon('🌙', 'lavender', 'Journal'),
     summary: { title: 'Pas encore écrit' },
+  },
+  {
+    id: 'menu',
+    label: 'Menu',
+    emoji: '🍽️',
+    color: 'mint',
+    rotate: -4,
+    component: MenuModule,
+    summary: { title: 'Au menu' },
+    useSummary: useMenuSummary,
+    subnav: [...MENU_NAV],
   },
   {
     id: 'bobine',

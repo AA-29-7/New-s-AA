@@ -234,19 +234,24 @@
 
 /* ---------- Frise ---------- */
 .frise {
-  position: relative;
   display: flex;
-  gap: var(--space-2);
-  overflow-x: auto;
+  /* À la ligne, jamais de défilement : rien n'est coupé au bord. */
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-2);
+  overflow-x: clip;
   padding: var(--space-1) var(--space-1) var(--space-2);
 }
-.frise::before {
+/* Le trait est porté par chaque élément, vers le précédent : il suit les retours à la ligne. */
+.frise__item:not(:first-child)::before {
   content: '';
   position: absolute;
-  left: var(--space-6);
-  right: var(--space-6);
-  top: 26px;
+  right: 50%;
+  width: calc(100% + var(--space-2));
+  top: 21px;
   border-top: 2px dashed var(--color-border-strong);
+}
+.frise__item > * {
+  position: relative;
 }
 .frise__item {
   position: relative;
@@ -258,6 +263,12 @@
   gap: var(--space-1);
   color: var(--color-ink);
   text-align: center;
+  /* « Le suivant » est un bouton : même allure que les liens voisins. */
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
 }
 .frise__item:hover {
   color: var(--color-ink);
@@ -548,6 +559,36 @@
   pointer-events: none;
   font-family: var(--font-sans);
 }
+.mapline {
+  stroke: var(--user-base);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 6;
+}
+.mappin--photo u {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  border: 2px solid var(--color-on-accent);
+  box-shadow: var(--shadow-sticker);
+}
+.mappin--photo {
+  transform: translate(-18px, -50%);
+}
+/* Le repère d'une étape se touche, malgré le texte qui ne capte pas le pointeur. */
+.leaflet-interactive .mappin {
+  pointer-events: auto;
+}
+.step {
+  width: 100%;
+  border-inline: 0;
+  border-bottom: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
 .mappin b {
   width: 16px;
   height: 16px;
@@ -570,6 +611,9 @@
   padding: var(--space-0) var(--space-1h);
   border-radius: var(--radius-pill);
   white-space: nowrap;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .mappin--price {
   height: 30px;
@@ -1217,4 +1261,68 @@
 .tripskeleton {
   height: 170px;
   border-radius: var(--radius-lg);
+}
+
+/* Couverture, photo en grand, impression du carnet */
+.tripcover--photo {
+  display: block;
+  width: 100%;
+  background-size: cover;
+  background-position: center;
+}
+.photos__full {
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: var(--radius-field);
+}
+.printbook {
+  display: none;
+}
+@media print {
+  body:has(.printbook) > :not(.printbook) {
+    display: none !important;
+  }
+  .printbook {
+    display: block;
+    padding: var(--space-4);
+    white-space: pre-wrap;
+  }
+  .printbook__page {
+    break-inside: avoid;
+    margin-bottom: var(--space-4);
+  }
+  .printbook img {
+    max-width: 48%;
+    margin: var(--space-2) var(--space-2) 0 0;
+    border-radius: var(--radius-field);
+  }
+}
+
+.fresh__origin {
+  white-space: nowrap;
+}
+
+/* ---------- Champ de date en français ---------- */
+.datefield {
+  position: relative;
+  display: block;
+}
+.datefield .datefield__text {
+  display: flex;
+  align-items: center;
+}
+.datefield__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  /* Sous 16 px, l'iPhone zoome quand on touche le champ. */
+  font-size: 16px;
+}
+.datefield:focus-within .datefield__text {
+  outline: 2px solid var(--user-base);
+  outline-offset: 2px;
 }

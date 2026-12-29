@@ -15,6 +15,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
   type DocumentData,
   type Firestore,
@@ -38,6 +39,18 @@ export interface Scope {
  * par deux requêtes (documents 'household' + documents dont on est propriétaire),
  * dont les contraintes prouvent aux règles que rien d'interdit n'est demandé.
  */
+/** `{ a: { b: 1 } }` → `{ 'a.b': 1 }` : Firestore fusionne alors au lieu de remplacer `a`. */
+function fieldPaths(data: object, prefix = ''): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(data)) {
+    const path = `${prefix}${key}`
+    const nested = value && Object.getPrototypeOf(value) === Object.prototype && Object.keys(value).length
+    if (nested) Object.assign(out, fieldPaths(value as object, `${path}.`))
+    else out[path] = value
+  }
+  return out
+}
+
 export function makeRepo(db: Firestore) {
   return function repo<T extends BaseDoc>(name: CollectionName, scope: Scope) {
     const col = collection(db, name)
@@ -61,6 +74,17 @@ export function makeRepo(db: Firestore) {
       async list(...extra: QueryConstraint[]): Promise<WithId<T>[]> {
         const [s, m] = await Promise.all([getDocs(shared(extra)), getDocs(mine(extra))])
         return merge(s.docs.map(toDoc), m.docs.map(toDoc))
+      },
+
+      /** Documents dont les champs valent `eq` (lecture unique ; cache seul hors connexion). */
+      /** Comme `list`, mais échoue plutôt que de répondre depuis le cache. */
+      async listFromServer(): Promise<WithId<T>[]> {
+        const [s, m] = await Promise.all([getDocsFromServer(shared([])), getDocsFromServer(mine([]))])
+        return merge(s.docs.map(toDoc), m.docs.map(toDoc))
+      },
+
+      async listEq(eq: Record<string, string | number | boolean>): Promise<WithId<T>[]> {
+        return this.list(...Object.entries(eq).map(([field, value]) => where(field, '==', value)))
       },
 
       /**
@@ -112,6 +136,15 @@ export function makeRepo(db: Firestore) {
           updatedAt: serverTimestamp(),
         })
         return ref.id
+      },
+
+      /**
+       * Modifie un document existant ; échoue s'il a disparu (jamais recréé, contrairement à
+       * `upsert`). Les objets imbriqués sont fusionnés champ par champ.
+       */
+      async edit(id: string, patch: DeepPartial<NewDoc<T>>) {
+        const { ownerId: _o, visibility: _v, ...rest } = patch as Record<string, unknown>
+        await updateDoc(doc(col, id), { ...fieldPaths(rest), updatedAt: serverTimestamp() })
       },
 
       /** Met à jour des champs ; hid/ownerId/visibility ne sont pas modifiables ici. */

@@ -15,8 +15,9 @@ service cloud.firestore {
       return col in [
         'habits', 'habitLogs', 'habitCategories', 'habitGoals', 'quests',
         'journalEntries',
-        'trips', 'tripPhotos', 'tripExpenses', 'tripNotes', 'tripPreps',
+        'trips', 'tripPhotos', 'tripExpenses', 'tripNotes', 'tripPreps', 'tripOffers',
         'films', 'filmRatings',
+        'menuRecipes', 'menuMeals', 'menuShopping', 'menuIdeas', 'menuSettings',
         'userPrefs'
       ];
     }

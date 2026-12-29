@@ -20,25 +20,44 @@ export interface Expense {
   amount: number
   who: Payer
   day: string
+  /** Part d'Alex dans la dépense, de 0 à 1 (0,5 si absente). */
+  share?: number
+  /** Saisie dans la devise du voyage ; `amount` reste en euros. */
+  orig?: { amount: number; currency: string } | null
+  /** Détail de la ligne, repris du classeur. */
+  note?: string
+  /** Payeur d'après le classeur au dernier import : distingue son changement d'une correction faite ici. */
+  fileWho?: Payer
   /** Ordre de saisie (millisecondes) ; les plus récentes sont en bas. */
   at: number
   /** Saisie hors connexion, pas encore envoyée (posé à la lecture). */
   pending?: boolean
 }
 
+export interface PlaceExtra {
+  id?: string
+  date?: string
+  note?: string
+}
+export type Pin = [label: string, lon: number, lat: number, extra?: PlaceExtra]
+
 export interface Trip {
   id: string
   name: string
   country: string
   continent: string
-  /** Dates ISO (AAAA-MM-JJ). */
+  /** Dates ISO (AAAA-MM-JJ) ; vides pour une idée. */
   start: string
   end: string
   owner: Owner
+  /** Voyage mis de côté sans être supprimé. */
+  state?: 'annule' | 'archive'
   emoji: string
   color: StickerColor
   rotate: number
   memory: string
+  /** Commentaire repris du classeur. */
+  comment?: string
   /** Total des dépenses de démonstration quand le détail n'est pas saisi. */
   total: number
   ideal?: number
@@ -47,8 +66,19 @@ export interface Trip {
   photos: number
   /** Comptes réglés (« Marquer comme réglé »). */
   settled?: boolean
-  /** Coordonnées des repères : [libellé, longitude, latitude]. */
-  pins: [string, number, number][]
+  /** Écart déjà remboursé : seul le nouveau solde reste dû. */
+  settledDiff?: number
+  /** Devise sur place et taux (unités pour 1 €). */
+  currency?: string | null
+  /** Vrai dès qu'un budget a été choisi (sinon, pas d'alerte). */
+  budgetSet?: boolean
+  /** Photo de couverture choisie. */
+  cover?: string | null
+  /** Dossier Drive pour les photos en plus des 20. */
+  drive?: string | null
+  rate?: number | null
+  /** Repères de la carte, une étape chacun : [libellé, longitude, latitude, détail facultatif]. */
+  pins: Pin[]
   itinerary: string[]
 }
 
@@ -58,9 +88,14 @@ export interface Photo {
   color?: StickerColor
   /** Photo redimensionnée (data URL JPEG, < 1 Mo) stockée dans le document. */
   data?: string
+  caption?: string
+  /** Étape à laquelle la photo est rattachée (facultatif). */
+  place?: string | null
 }
 
 export interface NotebookPage {
+  /** Numéro de la page (le jour, moins un, dans un carnet par jour). Les pages non écrites laissent des trous. */
+  index?: number
   title: string
   text: string
   author?: Person
@@ -132,6 +167,15 @@ export interface PrepTrip {
   pack: Record<Payer, PackItem[]>
   packParams: string[]
   activities: Activity[]
+  /** Pour que les propositions de Claude soient à votre goût. */
+  about?: About
+}
+
+export interface About {
+  reason: string
+  pace: string
+  tastes: string
+  avoid: string
 }
 
 export interface Offer {
@@ -148,6 +192,8 @@ export interface Offer {
   trip: string
   weather: string
   why: string
+  /** Page où l'offre a été lue. */
+  link?: string
   shortcuts: string[]
   /** Champs structurés pour les filtres. */
   zones: string[]
@@ -173,6 +219,10 @@ export interface Prefs {
   homeOrder: HomeSectionId[]
   homeOn: Partial<Record<HomeSectionId, boolean>>
   origin: string
+  /** Dernier téléchargement des données, 0 = jamais. */
+  exportedAt: number
+  /** Listes de valise gardées pour les prochains voyages. */
+  packTemplates: { label: string; items: string[] }[]
   lastCat: CatId
   filters: Record<string, string[]>
 }
