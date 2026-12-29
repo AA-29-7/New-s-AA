@@ -234,19 +234,24 @@
 
 /* ---------- Frise ---------- */
 .frise {
-  position: relative;
   display: flex;
-  gap: var(--space-2);
-  overflow-x: auto;
+  /* À la ligne, jamais de défilement : rien n'est coupé au bord. */
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-2);
+  overflow-x: clip;
   padding: var(--space-1) var(--space-1) var(--space-2);
 }
-.frise::before {
+/* Le trait est porté par chaque élément, vers le précédent : il suit les retours à la ligne. */
+.frise__item:not(:first-child)::before {
   content: '';
   position: absolute;
-  left: var(--space-6);
-  right: var(--space-6);
-  top: 26px;
+  right: 50%;
+  width: calc(100% + var(--space-2));
+  top: 21px;
   border-top: 2px dashed var(--color-border-strong);
+}
+.frise__item > * {
+  position: relative;
 }
 .frise__item {
   position: relative;
@@ -554,6 +559,36 @@
   pointer-events: none;
   font-family: var(--font-sans);
 }
+.mapline {
+  stroke: var(--user-base);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 6;
+}
+.mappin--photo u {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  border: 2px solid var(--color-on-accent);
+  box-shadow: var(--shadow-sticker);
+}
+.mappin--photo {
+  transform: translate(-18px, -50%);
+}
+/* Le repère d'une étape se touche, malgré le texte qui ne capte pas le pointeur. */
+.leaflet-interactive .mappin {
+  pointer-events: auto;
+}
+.step {
+  width: 100%;
+  border-inline: 0;
+  border-bottom: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
 .mappin b {
   width: 16px;
   height: 16px;
@@ -576,6 +611,9 @@
   padding: var(--space-0) var(--space-1h);
   border-radius: var(--radius-pill);
   white-space: nowrap;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .mappin--price {
   height: 30px;

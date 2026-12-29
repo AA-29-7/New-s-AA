@@ -1,15 +1,16 @@
+import { pinsFromDocs, pinToDoc } from './steps'
 import type { BaseDoc, DeepPartial, WithId } from '../../lib/data'
 import type { Owner, Person } from '../../shared/person'
 import { STEP_ORDER } from './data/demo'
-import type { Activity, Expense, Offer, PackItem, Payer, Photo, Prefs, PrepTrip, Step, StepLine, Trip } from './types'
+import type { Activity, Expense, Offer, PackItem, Payer, Photo, PlaceExtra, Prefs, PrepTrip, Step, StepLine, Trip } from './types'
 
 /** Documents Firestore du Carnet et conversions pures (testées dans tests/unit/carnet.test.ts). */
 /** Firestore refuse les tableaux de tableaux : repères et propositions sont stockés comme objets. */
-export type PinDoc = { label: string; lon: number; lat: number }
+export type PinDoc = { label: string; lon: number; lat: number } & PlaceExtra
 export type StepDoc = Omit<Step, 'proposals'> & { proposals: { lines: StepLine[] }[] }
 export type TripDoc = Omit<Trip, 'id' | 'pins'> & BaseDoc & { pins: PinDoc[] }
 export type ExpenseDoc = Omit<Expense, 'id' | 'pending'> & BaseDoc & { tripId: string }
-export type PhotoDoc = BaseDoc & { tripId: string; at: number; data?: string; color?: Photo['color']; caption?: string }
+export type PhotoDoc = BaseDoc & { tripId: string; at: number; data?: string; color?: Photo['color']; caption?: string; place?: string | null }
 /** `tripNotes` : `<tripId>_mode` (format du carnet) et `<tripId>_<NNN>` (une page). */
 export type NoteDoc = BaseDoc & { tripId: string; mode?: 'free' | 'daily'; index?: number; title?: string; text?: string; author?: Person; photos?: string[] }
 export type PrepDoc = BaseDoc & {
@@ -33,8 +34,8 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 export const encodeStep = (st: Step): StepDoc => ({ ...st, proposals: st.proposals.map((lines) => ({ lines })) })
 export const decodeStep = (d: StepDoc): Step => ({ ...d, proposals: (d.proposals ?? []).map((p) => p.lines ?? []) })
-export const toTrip = (d: WithId<TripDoc>): Trip => ({ name: '', start: '', end: '', memory: '', itinerary: [], ...(d as object), pins: (d.pins ?? []).map((p): [string, number, number] => [p.label, p.lon, p.lat]) }) as unknown as Trip
-export const tripToDoc = ({ id: _id, pins, ...t }: Trip, ownerId: string | null) => ({ ...t, pins: pins.map(([label, lon, lat]) => ({ label, lon, lat })), ownerId })
+export const toTrip = (d: WithId<TripDoc>): Trip => ({ name: '', start: '', end: '', memory: '', itinerary: [], ...(d as object), pins: pinsFromDocs(d.pins ?? []) }) as unknown as Trip
+export const tripToDoc = ({ id: _id, pins, ...t }: Trip, ownerId: string | null) => ({ ...t, pins: pins.map(pinToDoc), ownerId })
 
 /** `ownerId` Firestore d'un voyage et de sa préparation : null = commun. */
 export const ownerUid = (owner: Owner, uidOf: (p: Person) => string | null): string | null => (owner === 'both' ? null : uidOf(owner))

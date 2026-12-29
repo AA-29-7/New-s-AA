@@ -262,3 +262,12 @@
   maquette) ; les anciennes adresses redirigent.
 - Pas de section « Préparation » pour un voyage terminé, archivé, annulé ou perso de l'autre.
 - Écarté : garder l'onglet en plus (deux chemins pour la même chose).
+
+## 2026-12-29 — Carnet : étapes et photos par lieu
+- Décision : un repère de la carte devient une étape (date, note, photos). Le détail est un 4e élément
+  facultatif de `trip.pins` ; la photo porte `place`. Pas de nouvelle collection ni de règle.
+- Écarté : suivi GPS (impossible en arrière-plan dans une appli web), placement automatique des photos,
+  carte Google (compte de facturation requis).
+- Décision : aucune liste ne défile à l'horizontale (frise et puces passent à la ligne).
+- Limite : comme les repères avant, les étapes sont un tableau du voyage ; deux modifications faites en
+  même temps hors connexion gardent la dernière envoyée.
