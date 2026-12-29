@@ -353,13 +353,18 @@ export function onsiteTrip(trips: Trip[], today: Date, me: Person): Trip | undef
 /** Libellé d'une ligne ajoutée à la main : un jour de plus dans l'itinéraire. */
 export const newLineLabel = (step: StepId, count: number) => `${step === 'itin' ? 'Jour' : 'Ligne'} ${count + 1}`
 
-/** Préparations proposées par « Préparer » : voyage existant, à venir ou idée, que l'on peut gérer. */
-export function preparableIds(ids: string[], trips: Trip[], today: Date, me: Person): string[] {
-  return ids.filter((id) => {
-    const t = trips.find((x) => x.id === id)
-    return !!t && !t.state && !isPast(t, today) && canManage(t, me)
-  })
-}
+/** Les voyages enregistrés, plus ceux créés ici que la base n'a pas encore renvoyés. */
+export const withPending = (saved: Trip[], pending: Record<string, Trip>) => [
+  ...saved,
+  ...Object.values(pending).filter((p) => !saved.some((t) => t.id === p.id)),
+]
+
+/** Préparation avec laquelle créer le voyage d'une offre ; null s'il existe déjà.
+ *  Une préparation d'avant le 2026-12-28 peut être restée sans voyage : on la garde. */
+export const offerDraft = (existing: Trip | undefined, stored: PrepTrip | undefined, fresh: PrepTrip) => (existing ? null : (stored ?? fresh))
+
+/** Un voyage se prépare tant qu'il n'est ni mis de côté ni terminé, par qui peut le gérer. */
+export const canPrepare = (t: Trip, today: Date, me: Person) => !t.state && !isPast(t, today) && canManage(t, me)
 
 export const canManage = (t: Pick<Trip, 'owner'>, me: Person) => t.owner === 'both' || t.owner === me
 

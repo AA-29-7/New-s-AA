@@ -12,7 +12,6 @@ import {
   matchesFilters,
   copyTrip,
   newLineLabel,
-  preparableIds,
   onsiteTrip,
   itineraryOf,
   duplicatePrep,
@@ -311,11 +310,6 @@ describe('corrections de la relecture finale', () => {
   it('nomme une ligne ajoutée à l’itinéraire « Jour n »', () => {
     expect(newLineLabel('itin', 3)).toBe('Jour 4')
     expect(newLineLabel('dest', 4)).toBe('Ligne 5')
-  })
-  it('ne propose à préparer que les voyages gérables et existants', () => {
-    const trips = [newTrip('nous', 'Nous', 'both'), newTrip('solo', 'Solo', 'alex'), newTrip('vieux', 'Vieux', 'both', '2025-01-01', '2025-01-02')]
-    expect(preparableIds(['nous', 'solo', 'vieux', 'supprime'], trips, today, 'antoine')).toEqual(['nous'])
-    expect(preparableIds(['nous', 'solo'], trips, today, 'alex')).toEqual(['nous', 'solo'])
   })
   it('copie un voyage en commun ou en perso au choix', () => {
     const copy = copyTrip(newTrip('a', 'Oslo', 'alex', '2027-01-01', '2027-01-03'), 'b', 'both')

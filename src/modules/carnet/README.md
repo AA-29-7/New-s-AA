@@ -5,7 +5,8 @@ Préparer, vivre et garder en mémoire les voyages. Spécification :
 `docs/design/prototypes/Carnet de voyage.dc.html`.
 
 - `index.tsx` : routes du module (`/carnet/*`), résumé pour l'accueil, navigation.
-- `screens/` : Accueil, Nos voyages, Fiche voyage, Préparer, Étape, Discover, Sur place.
+- `screens/` : Accueil, Nos voyages, Fiche voyage, Étape, Discover, Sur place. La préparation est une section de la
+  fiche (`parts/Preparation.tsx`) ; `sections.ts` choisit la section, `paths.ts` les adresses.
 - `parts/` : feuille « Nouvelle dépense », photos, carnet, carte (Leaflet + OpenStreetMap).
 - `autoOffers.ts` : règles de l'import automatique des offres (pures, `tests/unit/autoOffers.test.ts`),
   utilisées par `scripts/import-offers.mjs` ; consigne de la tâche : `docs/discover-auto-consigne.md`.
