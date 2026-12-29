@@ -203,8 +203,9 @@ describe('payeur à la mise à jour', () => {
   it('suit le classeur quand il change, garde sinon la correction faite dans l’appli', () => {
     expect(payerUpdate({ id: 'v1-xl-train', fileWho: 'commun' }, { who: 'commun' })).toEqual({ fileWho: 'commun' })
     expect(payerUpdate({ id: 'v1-xl-train', fileWho: 'commun' }, { who: 'antoine' })).toEqual({ who: 'antoine', fileWho: 'antoine' })
-    expect(payerUpdate({ id: 'v1-xl-resto-antoine' }, { who: 'antoine' })).toEqual({ fileWho: 'antoine' })
-    expect(payerUpdate({ id: 'v1-xl-resto-antoine' }, { who: 'commun' })).toEqual({ who: 'commun', fileWho: 'commun' })
+    expect(payerUpdate({ id: 'v1-xl-resto-antoine', note: 'Avancé : resto' }, { who: 'antoine' })).toEqual({ fileWho: 'antoine' })
+    expect(payerUpdate({ id: 'v1-xl-resto-antoine', note: 'Avancé : resto' }, { who: 'commun' })).toEqual({ who: 'commun', fileWho: 'commun' })
     expect(payerUpdate({ id: 'v1-xl-train' }, { who: 'commun' })).toEqual({ fileWho: 'commun' })
+    expect(payerUpdate({ id: 'v1-xl-cadeau-antoine' }, { who: 'commun' })).toEqual({ fileWho: 'commun' })
   })
 })

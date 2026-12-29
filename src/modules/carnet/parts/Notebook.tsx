@@ -25,7 +25,8 @@ export function Notebook({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
   // Une idée, sans dates, n'a pas de jours.
   const days = trip.start ? tripDays(trip) : 0
 
-  if (!nb.mode) {
+  // Sans format choisi, la lecture seule feuillette quand même les pages écrites.
+  if (!nb.mode && (canEdit || nb.pages.length === 0)) {
     if (!canEdit) {
       return (
         <div className="stack stack--sm">
@@ -44,7 +45,7 @@ export function Notebook({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
             className="inset nbchoice__item pressable"
             onClick={() => {
               carnet.setNotebookMode(trip.id, 'free')
-              if (nb.pages.length === 0) carnet.savePage(trip.id, 0, blankPage())
+              if (nb.pages.length === 0) carnet.savePage(trip.id, 0, {})
               setCurrent(0)
             }}
           >
@@ -74,7 +75,11 @@ export function Notebook({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
   // Un carnet par jour dont le voyage a perdu ses dates se feuillette comme un carnet libre.
   const daily = nb.mode === 'daily' && days > 0
   // Un carnet par jour : une page par jour du voyage, créée à la première écriture.
-  const pages: NotebookPage[] = daily ? Array.from({ length: days }, (_, i) => pageAt(nb.pages, i) ?? { ...blankPage(), index: i }) : nb.pages
+  // Les pages au-delà du dernier jour (voyage raccourci) restent à la suite.
+  const pages: NotebookPage[] = daily
+    ? [...Array.from({ length: days }, (_, i) => pageAt(nb.pages, i) ?? { ...blankPage(), index: i }), ...nb.pages.filter((p) => (p.index ?? 0) >= days)]
+    : nb.pages
+  const dayName = (p: NotebookPage, i: number) => `Jour ${(p.index ?? i) + 1}`
   const index = Math.min(current, Math.max(pages.length - 1, 0))
   const page = pages[index] ?? blankPage()
   /** N'écrit que le champ modifié : une modification de l'autre sur un autre champ ne s'écrase pas. */
@@ -84,7 +89,7 @@ export function Notebook({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
     setCurrent(i)
   }
   const pagePhotos = page.photos.map((id) => photos.find((p) => p.id === id)).filter((p) => !!p)
-  const meta = `${daily ? `Jour ${index + 1}` : `Page ${index + 1}`} · ${trip.name}${page.author ? ` · écrit par ${nameOf(page.author)}` : ''}`
+  const meta = `${daily ? dayName(page, index) : `Page ${index + 1}`} · ${trip.name}${page.author ? ` · écrit par ${nameOf(page.author)}` : ''}`
 
   return (
     <div className="stack stack--sm">
@@ -110,14 +115,14 @@ export function Notebook({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
       <div className="chips chips--inner noscroll">
         {pages.map((p, i) => (
           <Chip key={i} active={i === index} onClick={() => go(i)}>
-            {daily ? `Jour ${i + 1}` : p.title || `Page ${i + 1}`}
+            {daily ? dayName(p, i) : p.title || `Page ${i + 1}`}
           </Chip>
         ))}
         {!daily && canEdit && (
           <Chip
             className="chip--dashed"
             onClick={() => {
-              carnet.savePage(trip.id, nextPageIndex(nb.pages), blankPage())
+              carnet.savePage(trip.id, nextPageIndex(nb.pages), {})
               setCurrent(pages.length)
             }}
           >
@@ -151,7 +156,7 @@ export function Notebook({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
           <div className="book">
             <article key={flip.n} className={cx('book__page', `book__page--${flip.dir}`)}>
               <div className="eyebrow">{meta}</div>
-              <h3 className="book__title">{page.title || (daily ? `Jour ${index + 1}` : 'Sans titre')}</h3>
+              <h3 className="book__title">{page.title || (daily ? dayName(page, index) : 'Sans titre')}</h3>
               <p className="book__text">{page.text || 'Cette page est encore blanche.'}</p>
               {pagePhotos.length > 0 && (
                 <div className="book__photos">
@@ -174,7 +179,7 @@ export function Notebook({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
               <h1>{trip.name}</h1>
               {pages.map((p, i) => (
                 <article key={i} className="printbook__page">
-                  <h2>{p.title || (daily ? `Jour ${i + 1}` : `Page ${i + 1}`)}</h2>
+                  <h2>{p.title || (daily ? dayName(p, i) : `Page ${i + 1}`)}</h2>
                   <p>{p.text}</p>
                   {p.photos.map((id) => photos.find((x) => x.id === id)).map((x) => x?.data && <img key={x.id} src={x.data} alt={x.caption ?? ''} />)}
                 </article>
