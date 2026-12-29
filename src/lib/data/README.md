@@ -9,7 +9,7 @@ Couche d'accès Firebase/Firestore (branche "data-layer").
 - `hooks.ts` : `useCollection<T>(name, { eq })` (temps réel + `loading`) et `useRepo<T>(name)` pour les écritures. Un document en attente d'envoi porte `pending: true`.
 - `session.tsx` : `usePeople()` → personne connectée (`alex` | `antoine`) d'après `households/<id>.people`, à saisir à la main dans la console.
   Les lectures filtrent toujours par `hid` + (`visibility == 'household'` ou `ownerId == uid`).
-- `export.ts` : `exportAll`, `downloadJson` (export JSON, photos incluses).
+- `export.ts` : `exportAll`, `downloadJson` (export JSON, photos incluses, Journal exclu).
 - `admin.mjs` : accès serveur (clé de service) pour `scripts/import-offers.mjs` ; jamais importé par l’app.
 - `types.ts` : `BaseDoc` (hid, ownerId, visibility) et noms de collections.
 

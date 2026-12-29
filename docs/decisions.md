@@ -293,3 +293,5 @@
 - Les textes s'ouvrent à l'écriture une fois la page confirmée par le serveur (hors connexion : tout de suite).
   Limite acceptée : le même champ modifié sur deux appareils dont un hors connexion garde le dernier envoi.
 - À minuit, la page ne change pas tant qu'un champ a le curseur.
+- Le Journal est retiré de la sauvegarde « Télécharger mes données » : ce fichier peut être transmis. Il n'a donc
+  pas encore de copie à part.

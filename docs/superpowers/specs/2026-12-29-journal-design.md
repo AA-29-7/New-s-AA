@@ -36,7 +36,7 @@ La carte Journal affiche la question du jour et le cadenas, jamais le contenu ni
 ## Confidentialité
 - `journalEntries`, `ownerId` = auteur, `visibility: 'private'` (déjà imposé par `firestore.rules`).
 - Pas de chiffrement (choix du 2026-12-29) : la personne qui gère la base peut techniquement lire.
-- Aucun texte du Journal hors du Journal : ni accueil, ni quête, ni récap. L'export ne contient que ses propres pages.
+- Aucun texte du Journal hors du Journal : ni accueil, ni quête, ni récap. La sauvegarde de l'appli ne contient pas le Journal (décidé après relecture).
 
 ## Construction
 - Tout dans `src/modules/journal/` ; seul branchement extérieur : l'entrée Journal de `src/app/modules.tsx`.
