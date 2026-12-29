@@ -267,8 +267,9 @@
 
 .chips {
   display: flex;
+  /* À la ligne, jamais de défilement : rien n'est coupé au bord. */
+  flex-wrap: wrap;
   gap: var(--space-2);
-  overflow-x: auto;
   margin: 0 calc(var(--page-pad) * -1);
   padding: var(--space-0) var(--page-pad);
 }
