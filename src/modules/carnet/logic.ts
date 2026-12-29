@@ -277,7 +277,7 @@ export function selectTrips(trips: Trip[], today: Date) {
     sorted,
     nextTrip: upcoming[0] as Trip | undefined,
     lastTrip: finished[0] as Trip | undefined,
-    friseTrips: finished.filter((t) => t.owner === 'both').slice(0, 5).reverse(),
+    friseTrips: finished.filter((t) => t.owner === 'both').slice(0, 5),
   }
 }
 

@@ -184,7 +184,7 @@ describe('revue : écritures granulaires et voyages', () => {
     const s = selectTrips(TRIPS, today)
     expect(s.nextTrip?.id).toBe('lisbonne')
     expect(s.lastTrip?.id).toBe('rome')
-    expect(s.friseTrips.map((t) => t.id)).toEqual(['crozon', 'mrk', 'cph', 'seville', 'rome'])
+    expect(s.friseTrips.map((t) => t.id)).toEqual(['rome', 'seville', 'cph', 'mrk', 'crozon'])
     // En plein voyage, il reste « prochain » ; une fois terminé, il passe dans l'historique.
     expect(selectTrips(TRIPS, new Date(2026, 10, 28)).nextTrip?.id).toBe('lisbonne')
     expect(selectTrips(TRIPS, new Date(2026, 11, 2)).nextTrip).toBeUndefined()

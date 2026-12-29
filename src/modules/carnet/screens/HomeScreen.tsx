@@ -103,13 +103,12 @@ export function HomeScreen() {
           <span className="meta">Voyages communs</span>
         </div>
         <div className="frise noscroll">
-          {carnet.friseTrips.map((t) => (
-            <Link key={t.id} to={`${BASE}/voyages/${t.id}`} state={{ from: 'home' }} className="frise__item">
-              <TripSticker trip={t} />
-              <span className="frise__name">{t.name}</span>
-              <span className="frise__date">{shortMonth(t.start)}</span>
-            </Link>
-          ))}
+          {/* Du plus récent au plus ancien, de gauche à droite. */}
+          <button type="button" className="frise__item frise__item--unknown" onClick={() => setFollowing('choose')}>
+            <span className="frise__q">?</span>
+            <span className="frise__name">Le suivant</span>
+            <span className="frise__date">À choisir</span>
+          </button>
           {next && (
             <Link to={tripPath(next.id)} state={{ from: 'home' }} className="frise__item frise__item--next">
               <Sticker emoji={next.emoji} color={next.color} size={44} />
@@ -117,11 +116,13 @@ export function HomeScreen() {
               <span className="frise__date">J-{days}</span>
             </Link>
           )}
-          <button type="button" className="frise__item frise__item--unknown" onClick={() => setFollowing('choose')}>
-            <span className="frise__q">?</span>
-            <span className="frise__name">Le suivant</span>
-            <span className="frise__date">À choisir</span>
-          </button>
+          {carnet.friseTrips.map((t) => (
+            <Link key={t.id} to={`${BASE}/voyages/${t.id}`} state={{ from: 'home' }} className="frise__item">
+              <TripSticker trip={t} />
+              <span className="frise__name">{t.name}</span>
+              <span className="frise__date">{shortMonth(t.start)}</span>
+            </Link>
+          ))}
         </div>
       </section>
     ),
