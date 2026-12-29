@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useToast } from '../../../shared/ui'
 import { checkTripInput, withDates } from '../logic'
 import { useCarnet } from '../store'
+import { DateField } from './DateField'
 import type { Trip } from '../types'
 
 /** Dates du voyage, saisies depuis l'étape « Dates ». */
@@ -32,11 +33,11 @@ export function TripDates({ trip }: { trip: Trip }) {
       <div className="eyebrow">Dates du voyage</div>
       <label className="stack stack--sm">
         <span className="meta">Aller</span>
-        <input className="field" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
+        <DateField value={start} onChange={setStart} />
       </label>
       <label className="stack stack--sm">
         <span className="meta">Retour</span>
-        <input className="field" type="date" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} />
+        <DateField value={end} min={start || undefined} onChange={setEnd} />
       </label>
       <button type="button" className="btn btn--secondary btn--block" onClick={save}>
         Enregistrer les dates
