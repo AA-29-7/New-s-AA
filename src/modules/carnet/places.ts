@@ -30,7 +30,8 @@ export function parsePlace(input: string): Place | null {
   const lon = Number(found[2])
   if (!valid(lat, lon)) return null
   const name = /\/maps\/place\/([^/@]+)/.exec(text)?.[1]
-  return { label: name ? name.replace(/\+/g, ' ') : 'Lieu', lat, lon }
+  const shared = url ? text.slice(0, text.indexOf(url)).replace(/\s+/g, ' ').trim() : ''
+  return { label: name ? name.replace(/\+/g, ' ') : shared || 'Lieu', lat, lon }
 }
 
 /**
@@ -54,12 +55,17 @@ export function placeQuery(input: string): string | null {
 
 /** Recherche d'un lieu par son nom dans OpenStreetMap (gratuit, sans clé). */
 export async function findPlace(name: string): Promise<Place | null> {
+  // Pas `AbortSignal.timeout` : absent avant iOS 16.
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(), 10_000)
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(name)}`, { signal: AbortSignal.timeout(10_000) })
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(name)}`, { signal: abort.signal })
     const [hit] = (await res.json()) as { lat: string; lon: string }[]
     return hit ? { label: name.trim(), lat: Number(hit.lat), lon: Number(hit.lon) } : null
   } catch {
     return null
+  } finally {
+    clearTimeout(timer)
   }
 }
 

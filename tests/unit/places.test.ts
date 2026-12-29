@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { docLink, docValue, parsePlace, toKml } from '../../src/modules/carnet/places'
+import { describe, expect, it, afterEach, vi } from 'vitest'
+import { docLink, docValue, parsePlace, toKml, findPlace } from '../../src/modules/carnet/places'
 
 describe('lieux', () => {
   it('lit un lien Google Maps complet', () => {
@@ -26,5 +26,14 @@ describe('documents', () => {
     expect(docValue('', '')).toBe('')
     expect(docLink('AB12 · https://a.fr/x')).toBe('https://a.fr/x')
     expect(docLink('javascript:alert(1)')).toBeUndefined()
+  })
+})
+
+describe('recherche d’un lieu', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  it('fonctionne sans AbortSignal.timeout (iPhone avant iOS 16)', async () => {
+    vi.stubGlobal('AbortSignal', class {})
+    vi.stubGlobal('fetch', async () => ({ json: async () => [{ lat: '48.86', lon: '2.33' }] }))
+    expect(await findPlace('Louvre')).toEqual({ label: 'Louvre', lat: 48.86, lon: 2.33 })
   })
 })

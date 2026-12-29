@@ -344,3 +344,9 @@ describe('lien Maps partagé avec un texte', () => {
     expect(parsePlace('Repère placé https://maps.google.com/?q=48.8584,2.2945')).toMatchObject({ lat: 48.8584, lon: 2.2945 })
   })
 })
+describe('nom d’un lieu partagé avec ses coordonnées', () => {
+  it('garde le texte partagé plutôt que « Lieu »', () => {
+    expect(parsePlace('Musée d’Orsay https://maps.google.com/?q=48.86,2.3266')?.label).toBe('Musée d’Orsay')
+    expect(parsePlace('https://maps.google.com/?q=48.86,2.3266')?.label).toBe('Lieu')
+  })
+})
