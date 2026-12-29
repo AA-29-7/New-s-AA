@@ -301,3 +301,15 @@ récompenses, univers (carte, animal, village).
   (documents conservés, `habitLogs` et `habitGoals` toujours exportés). La limite
   « veille » est appliquée par l'application, pas par les règles (coches hors
   connexion envoyées tard). Les règles interdisent de supprimer une habitude.
+
+## 2026-12-29 — Journal, lot 1
+- Décision : page du jour (humeurs, fierté, journée, question), calendrier et série avec un joker par semaine.
+- Pas de chiffrement : la personne qui gère la base peut techniquement lire. Écarté : phrase secrète
+  (un oubli ferait tout perdre).
+- Humeurs ajoutées rangées dans `journalEntries` : privées sans nouvelle collection ni règle.
+- Plus tard : vide ton sac, gratitudes, code, rappel, statistiques détaillées, photos, recherche, export en livre.
+- Les textes s'ouvrent à l'écriture une fois la page confirmée par le serveur (hors connexion : tout de suite).
+  Limite acceptée : le même champ modifié sur deux appareils dont un hors connexion garde le dernier envoi.
+- À minuit, la page ne change pas tant qu'un champ a le curseur.
+- Le Journal est retiré de la sauvegarde « Télécharger mes données » : ce fichier peut être transmis. Il n'a donc
+  pas encore de copie à part.

@@ -3,11 +3,13 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import {
-  addDoc, collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getDocs,
+  addDoc, collection, connectFirestoreEmulator, deleteDoc, disableNetwork, doc, enableNetwork, getDoc, getDocs,
   getFirestore, query, setDoc, where, type Firestore,
 } from 'firebase/firestore'
 import { makeRepo } from '../src/lib/data/repo-core'
 import type { BaseDoc } from '../src/lib/data/types'
+import type { JournalDoc } from '../src/modules/journal/types'
+import { journalWrites } from '../src/modules/journal/writes'
 
 const [HOST, PORT] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':')
 const PROJECT = 'demo-test'
@@ -322,4 +324,50 @@ describe('menu', () => {
       expect(await of(ALICE).list()).toEqual([])
     },
   )
+})
+
+describe('journal', () => {
+  const journalOf = (uid: string) => makeRepo(clientAs(uid))<JournalDoc>('journalEntries', { hid: HID, uid })
+
+  it('humeur et texte écrits séparément sont gardés tous les deux, en privé', async () => {
+    const w = journalWrites(journalOf(ALICE), ALICE)
+    await w.toggleMood('2026-12-29', 'serein', true)
+    await w.setText('2026-12-29', 'proud', 'osé dire non')
+    await w.toggleMood('2026-12-29', 'fier', true)
+    expect(await journalOf(ALICE).get(`${ALICE}_2026-12-29`)).toMatchObject({
+      date: '2026-12-29', moods: ['serein', 'fier'], proud: 'osé dire non', visibility: 'private', ownerId: ALICE,
+    })
+  })
+  it('l’autre ne voit ni la page ni les humeurs', async () => {
+    const w = journalWrites(journalOf(ALICE), ALICE)
+    await w.setText('2026-12-29', 'story', 'secret')
+    await w.saveMood('m1', { emoji: '🌿', label: 'zen', color: 'sage' })
+    expect(await journalOf(BOB).list()).toEqual([])
+    await expect(journalOf(BOB).get(`${ALICE}_2026-12-29`)).rejects.toMatchObject({ code: 'permission-denied' })
+    await expect(journalOf(BOB).get(`${ALICE}_humeurs`)).rejects.toMatchObject({ code: 'permission-denied' })
+  })
+  it('retirer une humeur la masque sans toucher aux autres', async () => {
+    const w = journalWrites(journalOf(ALICE), ALICE)
+    await w.saveMood('m1', { emoji: '🌿', label: 'zen', color: 'sage' })
+    await w.saveMood('m2', { emoji: '🔥', label: 'à fond', color: 'coral' })
+    await w.hideMood('m1')
+    expect((await journalOf(ALICE).get(`${ALICE}_humeurs`))?.custom).toMatchObject({
+      m1: { label: 'zen', hidden: true }, m2: { label: 'à fond' },
+    })
+  })
+})
+
+describe('réponse du cache ou du serveur', () => {
+  it('subscribe le dit quand on le demande', async () => {
+    const db = clientAs(ALICE)
+    const seen: (boolean | undefined)[] = []
+    const stop = makeRepo(db)<JournalDoc>('journalEntries', { hid: HID, uid: ALICE })
+      .subscribe((_docs, fromCache) => seen.push(fromCache), [], undefined, true)
+    await expect.poll(() => seen.at(-1)).toBe(false)
+    await disableNetwork(db)
+    await expect.poll(() => seen.at(-1)).toBe(true)
+    await enableNetwork(db)
+    await expect.poll(() => seen.at(-1)).toBe(false)
+    stop()
+  })
 })

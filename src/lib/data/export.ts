@@ -6,16 +6,17 @@ export interface ExportFile {
   exportedAt: string
   hid: string
   uid: string
-  collections: Record<CollectionName, unknown[]>
+  collections: Partial<Record<CollectionName, unknown[]>>
 }
 
 /**
- * Export JSON de tout ce que l'utilisateur peut lire (documents communs + les siens),
+ * Export JSON de ce que l'utilisateur peut lire (documents communs + les siens),
  * photos des voyages incluses (stockées dans la collection tripPhotos).
+ * Sans le Journal : ce fichier est fait pour pouvoir être transmis.
  */
 export async function exportAll(scope: Scope): Promise<ExportFile> {
   const entries = await Promise.all(
-    COLLECTIONS.map(async (name) => [name, await repo(name, scope).listFromServer()] as const),
+    COLLECTIONS.filter((name) => name !== 'journalEntries').map(async (name) => [name, await repo(name, scope).listFromServer()] as const),
   )
   return {
     version: 1,
