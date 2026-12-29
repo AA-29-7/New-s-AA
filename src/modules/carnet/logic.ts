@@ -431,3 +431,8 @@ export function withDates(step: Step, trip: Trip): Step {
     proposals: step.proposals.map((p) => p.map((l) => (values[l.k] ? { ...l, v: values[l.k] } : l))),
   }
 }
+
+/* ---------- Pages du carnet ---------- */
+export const pageAt = <T extends { index?: number }>(pages: T[], index: number): T | undefined => pages.find((p) => p.index === index)
+/** Numéro libre après la dernière page écrite : n'écrase jamais une page. */
+export const nextPageIndex = (pages: { index?: number }[]) => pages.reduce((next, p) => Math.max(next, (p.index ?? -1) + 1), 0)

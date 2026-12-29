@@ -1,6 +1,6 @@
 import { deflateRawSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { expenseDocId, matchTrips, guessYears, parseWorkbook, planExpenses, type Cell, type SheetTrip } from '../../src/modules/carnet/sheet'
+import { expenseDocId, matchTrips, payerUpdate, guessYears, parseWorkbook, planExpenses, type Cell, type SheetTrip } from '../../src/modules/carnet/sheet'
 import { readXlsx } from '../../src/modules/carnet/sheetFile'
 import { ROME_EXPENSES, TRIPS, lisbonPrep } from '../../src/modules/carnet/data/demo'
 import { demoTrips, hasOwnContent } from '../../src/modules/carnet/demoCleanup'
@@ -196,5 +196,16 @@ describe('cas trouvés à la relecture', () => {
     expect(plan.update.map((u) => [u.id, u.line.note])).toEqual([[stored.id, 'Pizza']])
     expect(plan.create.map((x) => x.id)).toEqual([expenseDocId('v1', 'resto') + '-2'])
     expect(plan.remove).toEqual([])
+  })
+})
+
+describe('payeur à la mise à jour', () => {
+  it('suit le classeur quand il change, garde sinon la correction faite dans l’appli', () => {
+    expect(payerUpdate({ id: 'v1-xl-train', fileWho: 'commun' }, { who: 'commun' })).toEqual({ fileWho: 'commun' })
+    expect(payerUpdate({ id: 'v1-xl-train', fileWho: 'commun' }, { who: 'antoine' })).toEqual({ who: 'antoine', fileWho: 'antoine' })
+    expect(payerUpdate({ id: 'v1-xl-resto-antoine', note: 'Avancé : resto' }, { who: 'antoine' })).toEqual({ fileWho: 'antoine' })
+    expect(payerUpdate({ id: 'v1-xl-resto-antoine', note: 'Avancé : resto' }, { who: 'commun' })).toEqual({ who: 'commun', fileWho: 'commun' })
+    expect(payerUpdate({ id: 'v1-xl-train' }, { who: 'commun' })).toEqual({ fileWho: 'commun' })
+    expect(payerUpdate({ id: 'v1-xl-cadeau-antoine' }, { who: 'commun' })).toEqual({ fileWho: 'commun' })
   })
 })

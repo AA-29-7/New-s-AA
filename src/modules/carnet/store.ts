@@ -25,7 +25,7 @@ import {
   type TripDoc,
 } from './docs'
 import { resizeImage } from './imageResize'
-import { datesOf, planExpenses, tripDocId, type SheetTrip } from './sheet'
+import { datesOf, payerUpdate, planExpenses, tripDocId, type SheetTrip } from './sheet'
 import type { CatId, Expense, Notebook, NotebookPage, Offer, Photo, Prefs, PrepTrip, Step, Trip } from './types'
 
 const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -72,7 +72,7 @@ function useCarnetData() {
     const expensesByTrip = new Map<string, Expense[]>()
     for (const d of expenseDocs.docs) {
       const list = expensesByTrip.get(d.tripId) ?? []
-      list.push({ id: d.id, cat: d.cat, label: d.label, amount: d.amount, who: d.who, day: d.day, share: d.share, orig: d.orig, note: d.note, at: d.at ?? 0, pending: d.pending })
+      list.push({ id: d.id, cat: d.cat, label: d.label, amount: d.amount, who: d.who, day: d.day, share: d.share, orig: d.orig, note: d.note, fileWho: d.fileWho, at: d.at ?? 0, pending: d.pending })
       expensesByTrip.set(d.tripId, list)
     }
     for (const list of expensesByTrip.values()) list.sort((a, b) => a.at - b.at)
@@ -114,8 +114,16 @@ function useCarnetData() {
         .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
       return {
         mode,
-        pages: pages.map((d): NotebookPage => ({ title: d.title ?? '', text: d.text ?? '', author: d.author, photos: d.photos ?? [] })),
+        pages: pages.map((d): NotebookPage => ({ index: d.index, title: d.title ?? '', text: d.text ?? '', author: d.author, photos: d.photos ?? [] })),
       }
+    }
+
+    /** `ownerId` d'un document du carnet : celui qu'il a déjà (les règles l'imposent), sinon celui du voyage. */
+    const noteOwner = (tripId: string, docId: string): string | null => {
+      const existing = noteDocs.docs.find((d) => d.id === docId)
+      if (existing) return existing.ownerId
+      const trip = tripById(tripId)
+      return trip ? ownerUid(trip.owner, uidOf) : null
     }
 
     const freezeSettlement = (trip: Trip) => {
@@ -163,7 +171,7 @@ function useCarnetData() {
       /** Ajoute une dépense. */
       addExpense: (trip: Trip, e: Omit<Expense, 'id' | 'at' | 'pending'>) => {
         const base = Date.now()
-        fire(expensesRepo.upsert(newId('e'), { ...e, tripId: trip.id, at: base, ownerId: null }))
+        fire(expensesRepo.upsert(newId('e'), { ...e, tripId: trip.id, at: base, ownerId: ownerUid(trip.owner, uidOf) }))
         freezeSettlement(trip)
         setPrefs({ lastCat: e.cat as CatId })
       },
@@ -212,10 +220,13 @@ function useCarnetData() {
           const day = dates.start ? shortMonth(dates.start) : ''
           const fields = ({ name, cat, amount, note, orig }: SheetTrip['lines'][number]) => ({ label: name, cat, amount, note, day, orig: orig ?? null })
           plan.create.forEach(({ id: expenseId, line }, i) =>
-            fire(expensesRepo.upsert(expenseId, { ...fields(line), who: line.who, tripId: id, at: now + i, ownerId: null })),
+            fire(expensesRepo.upsert(expenseId, { ...fields(line), who: line.who, fileWho: line.who, tripId: id, at: now + i, ownerId: null })),
           )
-          // Qui a payé et la répartition, corrigés dans l'appli, sont conservés.
-          for (const { id: expenseId, line } of plan.update) fire(expensesRepo.edit(expenseId, fields(line)))
+          // Qui a payé et la répartition, corrigés dans l'appli, sont conservés tant que le classeur ne change pas.
+          for (const { id: expenseId, line } of plan.update) {
+            const stored = expensesByTrip.get(id)!.find((e) => e.id === expenseId)!
+            fire(expensesRepo.edit(expenseId, { ...fields(line), ...payerUpdate(stored, line) }))
+          }
           if (removeStale) for (const expenseId of plan.remove) fire(expensesRepo.remove(expenseId))
         }
       },
@@ -229,17 +240,17 @@ function useCarnetData() {
       setCurrency: (tripId: string, currency: string | null, rate: number | null) => fire(tripsRepo.edit(tripId, { currency, rate })),
 
       setNotebookMode: (tripId: string, mode: 'free' | 'daily' | null) => {
-        if (mode) fire(notesRepo.upsert(`${tripId}_mode`, { tripId, mode, ownerId: null }))
+        if (mode) fire(notesRepo.upsert(`${tripId}_mode`, { tripId, mode, ownerId: noteOwner(tripId, `${tripId}_mode`) }))
         else fire(notesRepo.remove(`${tripId}_mode`))
       },
       /** Écrit (ou crée) une page du carnet ; l'auteur est la personne qui écrit la première. */
       savePage: (tripId: string, index: number, patch: Partial<NotebookPage>, current?: NotebookPage) =>
-        fire(notesRepo.upsert(pageId(tripId, index), { tripId, index, ...patch, author: current?.author ?? me, ownerId: null })),
+        fire(notesRepo.upsert(pageId(tripId, index), { tripId, index, ...patch, author: current?.author ?? me, ownerId: noteOwner(tripId, pageId(tripId, index)) })),
       /** Retire une photo de toutes les pages qui l'utilisent. */
       removePhotoFromPages: (tripId: string, photoId: string) => {
         for (const d of noteDocs.docs) {
           if (d.tripId === tripId && d.photos?.includes(photoId)) {
-            fire(notesRepo.upsert(d.id, { photos: d.photos.filter((x) => x !== photoId), ownerId: null }))
+            fire(notesRepo.upsert(d.id, { photos: d.photos.filter((x) => x !== photoId), ownerId: d.ownerId }))
           }
         }
       },
@@ -314,6 +325,7 @@ export const MAX_PHOTOS = 20
 export function useTripPhotos(trip: Trip) {
   const { docs, loading } = useCollection<PhotoDoc>('tripPhotos', { eq: { tripId: trip.id } })
   const photosRepo = useRepo<PhotoDoc>('tripPhotos')
+  const { uidOf } = usePeople()
   const photos = useMemo<Photo[]>(
     () => [...docs].sort((a, b) => (a.at ?? 0) - (b.at ?? 0)).map((d) => ({ id: d.id, color: d.color, data: d.data, caption: d.caption })),
     [docs],
@@ -332,7 +344,7 @@ export function useTripPhotos(trip: Trip) {
         try {
           const data = await resizeImage(f)
           const id = newId('p')
-          fire(photosRepo.upsert(id, { tripId: trip.id, data, at: Date.now() + ids.length, ownerId: null }))
+          fire(photosRepo.upsert(id, { tripId: trip.id, data, at: Date.now() + ids.length, ownerId: ownerUid(trip.owner, uidOf) }))
           ids.push(id)
         } catch {
           failed++

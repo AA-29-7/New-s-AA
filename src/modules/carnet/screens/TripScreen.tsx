@@ -243,9 +243,9 @@ export function TripScreen() {
         {show('souv') && (
           <section className="card csection">
             <div className="eyebrow">Souvenirs</div>
-            <Photos trip={trip} />
+            <Photos trip={trip} canEdit={canEdit} />
             <hr className="sep" />
-            <Notebook trip={trip} />
+            <Notebook trip={trip} canEdit={canEdit} />
           </section>
         )}
       </div>
