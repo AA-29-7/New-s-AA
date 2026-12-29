@@ -26,6 +26,8 @@ export interface Expense {
   orig?: { amount: number; currency: string } | null
   /** Détail de la ligne, repris du classeur. */
   note?: string
+  /** Payeur d'après le classeur au dernier import : distingue son changement d'une correction faite ici. */
+  fileWho?: Payer
   /** Ordre de saisie (millisecondes) ; les plus récentes sont en bas. */
   at: number
   /** Saisie hors connexion, pas encore envoyée (posé à la lecture). */
@@ -83,6 +85,8 @@ export interface Photo {
 }
 
 export interface NotebookPage {
+  /** Numéro de la page (le jour, moins un, dans un carnet par jour). Les pages non écrites laissent des trous. */
+  index?: number
   title: string
   text: string
   author?: Person

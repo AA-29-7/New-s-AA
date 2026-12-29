@@ -27,6 +27,8 @@ import {
   totalOf,
   tripDays,
   tripStats,
+  nextPageIndex,
+  pageAt,
 } from '../../src/modules/carnet/logic'
 import { ownerUid, toTrip } from '../../src/modules/carnet/docs'
 import type { Expense } from '../../src/modules/carnet/types'
@@ -317,5 +319,15 @@ describe('corrections de la relecture finale', () => {
   it('copie un voyage en commun ou en perso au choix', () => {
     const copy = copyTrip(newTrip('a', 'Oslo', 'alex', '2027-01-01', '2027-01-03'), 'b', 'both')
     expect([copy.id, copy.name, copy.owner, copy.start]).toEqual(['b', 'Oslo (copie)', 'both', ''])
+  })
+})
+
+describe('pages du carnet', () => {
+  it('lit une page par son numéro, même quand des jours sont vides', () => {
+    const pages = [{ index: 2, text: 'jour 3' }]
+    expect(pageAt(pages, 0)).toBeUndefined()
+    expect(pageAt(pages, 2)?.text).toBe('jour 3')
+    expect(nextPageIndex(pages)).toBe(3)
+    expect(nextPageIndex([])).toBe(0)
   })
 })

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { usePerson } from '../../../shared/person'
 import { Sheet, Sticker, cx, useOnline, useToast } from '../../../shared/ui'
-import { balanceText, eur, onsiteDocuments, onsiteProgram, onsiteTrip, totalOf } from '../logic'
+import { balanceText, eur, onsiteDocuments, onsiteProgram, onsiteTrip, pageAt, totalOf } from '../logic'
 import { BASE, ScreenHead } from '../parts/common'
 import { ExpenseRow } from '../parts/ExpenseRow'
 import { ExpenseSheet } from '../parts/ExpenseSheet'
@@ -52,12 +52,12 @@ function Onsite({ trip }: { trip: Trip }) {
   const [note, setNote] = useState('')
 
   const openSouv = () => {
-    setNote(nb.pages[pageIndex]?.text ?? '')
+    setNote(pageAt(nb.pages, pageIndex)?.text ?? '')
     setSouv(true)
   }
   const saveNote = () => {
     if (!nb.mode) carnet.setNotebookMode(trip.id, 'daily')
-    carnet.savePage(trip.id, pageIndex, { text: note }, nb.pages[pageIndex])
+    carnet.savePage(trip.id, pageIndex, { text: note }, pageAt(nb.pages, pageIndex))
     toast(online ? 'Note du jour enregistrée' : 'Note gardée · en attente d’envoi')
     setSouv(false)
   }

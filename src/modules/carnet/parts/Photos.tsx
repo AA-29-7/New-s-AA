@@ -49,7 +49,7 @@ export function TripCover({ trip }: { trip: Trip }) {
 }
 
 /** Galerie d'un voyage : compteur n / 20, glisser-déposer, photo en grand. */
-export function Photos({ trip }: { trip: Trip }) {
+export function Photos({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
   const carnet = useCarnet()
   const gallery = useTripPhotos(trip)
   const add = useAddPhotos(trip)
@@ -74,7 +74,7 @@ export function Photos({ trip }: { trip: Trip }) {
   const onDrop = (e: DragEvent) => {
     e.preventDefault()
     setOver(false)
-    void add(e.dataTransfer.files)
+    if (canEdit) void add(e.dataTransfer.files)
   }
   const remove = (p: Photo) => {
     gallery.remove(p)
@@ -88,7 +88,7 @@ export function Photos({ trip }: { trip: Trip }) {
       className={cx('photos', over && 'is-over')}
       onDragOver={(e) => {
         e.preventDefault()
-        setOver(true)
+        if (canEdit) setOver(true)
       }}
       onDragLeave={() => setOver(false)}
       onDrop={onDrop}
@@ -109,6 +109,8 @@ export function Photos({ trip }: { trip: Trip }) {
             <span key={i} className="phototile skeleton" />
           ))}
         </div>
+      ) : photos.length === 0 && !canEdit ? (
+        <p className="meta">Pas encore de photo.</p>
       ) : photos.length === 0 ? (
         <div className="photos__empty">
           <Sticker emoji="📷" color="mist" size={56} rotate={-4} />
@@ -123,7 +125,7 @@ export function Photos({ trip }: { trip: Trip }) {
           {photos.map((p) => (
             <PhotoTile key={p.id} photo={p} onClick={() => setOpenId(p.id)} />
           ))}
-          {photos.length < MAX_PHOTOS ? (
+          {!canEdit ? null : photos.length < MAX_PHOTOS ? (
             <button type="button" className="phototile phototile--add" onClick={() => input.current?.click()} aria-label="Ajouter des photos">
               +
             </button>
@@ -137,11 +139,13 @@ export function Photos({ trip }: { trip: Trip }) {
           <a className="link-btn" href={trip.drive} target="_blank" rel="noreferrer">
             Toutes les photos sur Drive ↗
           </a>
-          <button type="button" className="btn btn--text" onClick={() => carnet.updateTrip(trip.id, { drive: null })}>
-            Retirer le lien
-          </button>
+          {canEdit && (
+            <button type="button" className="btn btn--text" onClick={() => carnet.updateTrip(trip.id, { drive: null })}>
+              Retirer le lien
+            </button>
+          )}
         </div>
-      ) : (
+      ) : canEdit && (
         <details>
           <summary className="meta">Plus de 20 photos ? Ajoute un dossier Drive</summary>
           <div className="stack stack--sm">
@@ -170,18 +174,26 @@ export function Photos({ trip }: { trip: Trip }) {
                 ›
               </button>
             </div>
-            <DraftInput key={open.id} className="field" placeholder="Légende" value={open.caption ?? ''} onCommit={(v) => gallery.setCaption(open.id, v)} />
-            <button type="button" className="btn btn--outline btn--block" onClick={() => carnet.updateTrip(trip.id, { cover: trip.cover === open.id ? null : open.id })}>
-              {trip.cover === open.id ? 'Retirer de la couverture' : 'Mettre en couverture'}
-            </button>
+            {canEdit ? (
+              <>
+                <DraftInput key={open.id} className="field" placeholder="Légende" value={open.caption ?? ''} onCommit={(v) => gallery.setCaption(open.id, v)} />
+                <button type="button" className="btn btn--outline btn--block" onClick={() => carnet.updateTrip(trip.id, { cover: trip.cover === open.id ? null : open.id })}>
+                  {trip.cover === open.id ? 'Retirer de la couverture' : 'Mettre en couverture'}
+                </button>
+              </>
+            ) : (
+              open.caption && <p className="meta">{open.caption}</p>
+            )}
             {open.data && (
               <a className="btn btn--outline btn--block" href={open.data} download={`${trip.name}-${at + 1}.jpg`}>
                 Télécharger
               </a>
             )}
-            <button type="button" className="btn btn--danger btn--block" onClick={() => remove(open)}>
-              Supprimer la photo
-            </button>
+            {canEdit && (
+              <button type="button" className="btn btn--danger btn--block" onClick={() => remove(open)}>
+                Supprimer la photo
+              </button>
+            )}
           </>
         )}
       </Sheet>
