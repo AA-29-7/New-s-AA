@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { CARNET_NAV, CarnetModule, useCarnetSummary } from '../modules/carnet'
 import { HabitsModule, HabitsTodayCard, habitsSeeder, useHabitsSummary } from '../modules/habitudes'
+import { MENU_NAV, MenuModule, useMenuSummary } from '../modules/menu'
 import type { DemoSeeder } from '../shared/seed/DemoSeed'
 import { ComingSoon, type StickerColor } from '../shared/ui'
 
@@ -95,8 +96,10 @@ export const modules: AppModule[] = [
     emoji: '🍽️',
     color: 'mint',
     rotate: -4,
-    component: soon('🍽️', 'mint', 'Menu'),
-    summary: { title: 'Au menu', note: 'Bientôt' },
+    component: MenuModule,
+    summary: { title: 'Au menu' },
+    useSummary: useMenuSummary,
+    subnav: [...MENU_NAV],
   },
   {
     id: 'bobine',

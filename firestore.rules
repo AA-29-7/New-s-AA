@@ -17,6 +17,7 @@ service cloud.firestore {
         'journalEntries',
         'trips', 'tripPhotos', 'tripExpenses', 'tripNotes', 'tripPreps', 'tripOffers',
         'films', 'filmRatings',
+        'menuRecipes', 'menuMeals', 'menuShopping', 'menuIdeas', 'menuSettings',
         'userPrefs'
       ];
     }

@@ -1,0 +1,49 @@
+# Importe les idées de recettes (Drive → préprod) quand la tâche planifiée pousse un signal sur `claude/recettes`.
+# Les scripts viennent de `preprod` ; rien de la branche poussée n'est lu. Mais ce fichier-ci est celui de la
+# branche poussée : qui peut écrire sur `claude/recettes` peut le modifier, et atteindre la clé.
+name: Importer les recettes
+
+on:
+  push:
+    branches: [claude/recettes]
+    paths: [signal.txt]
+  workflow_dispatch:
+
+concurrency:
+  group: import-recettes
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: preprod
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Identifiants Firebase
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-key.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-key.json" >> "$GITHUB_ENV"
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Importer les recettes et mettre à jour le profil
+        run: node scripts/menu-sync.mjs
+        env:
+          MENU_DRIVE_FOLDER_ID: ${{ secrets.MENU_DRIVE_FOLDER_ID }}
+
+      - name: Supprimer la clé
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-key.json"

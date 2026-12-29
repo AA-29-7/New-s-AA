@@ -22,6 +22,8 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
+        // Android : « Partager » vers le QG ouvre l'ajout d'une recette (iOS : voir docs/menu-instagram.md).
+        share_target: { action: '/menu/ajouter', method: 'GET', params: { title: 'titre', text: 'texte', url: 'lien' } },
         icons: [
           { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },

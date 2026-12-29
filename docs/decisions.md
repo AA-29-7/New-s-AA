@@ -272,6 +272,14 @@
 - Limite : comme les repères avant, les étapes sont un tableau du voyage ; deux modifications faites en
   même temps hors connexion gardent la dernière envoyée.
 
+## 2026-12-29 — Menu : recettes, semaine, courses, idées
+- Idées par une tâche planifiée Claude ; profil de goûts et fichiers de recettes dans un dossier Drive, partagé
+  avec le compte de service déjà utilisé. Dans le dépôt : un signal daté sur `claude/recettes`, rien de personnel.
+- Écarté : sans idées (rien de neuf), IA dans l'appli (serveur et clé payante), dépôt privé à part (deux
+  réglages de plus).
+- Instagram : raccourci iPhone ou partage Android qui ouvre l'ajout ; pas d'accès aux enregistrements.
+- **Risques acceptés** : la tâche a accès à tout le Drive de son propriétaire et peut écrire dans le dépôt.
+
 ## 2026-12-29 — Carnet : émoji de la frise selon la destination
 - Décision : dans la frise, l'émoji est déduit à l'affichage (symbole de la ville, sinon drapeau du pays,
   sinon l'émoji du voyage). Rien n'est réécrit en base ; les autres écrans sont inchangés.
