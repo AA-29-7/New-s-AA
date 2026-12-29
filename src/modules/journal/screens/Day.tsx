@@ -4,6 +4,7 @@ import { DraftTextarea } from '../../../shared/ui'
 import { questionFor } from '../logic'
 import { MoodPicker } from '../parts/MoodPicker'
 import { Shell } from '../parts/Shell'
+import { Streak } from '../parts/Streak'
 import { useJournal } from '../store'
 
 export function DayScreen({ date, back = { to: '/', label: 'Le QG' } }: { date: string; back?: { to: string; label: string } }) {
@@ -12,7 +13,7 @@ export function DayScreen({ date, back = { to: '/', label: 'Le QG' } }: { date: 
   const page = journal.page(date)
 
   return (
-    <Shell back={back} title={longDate(parseIso(date))}>
+    <Shell back={back} title={longDate(parseIso(date))} aside={<Streak pages={journal.pages} />}>
       {journal.error ? (
         <p className="card" role="alert">
           Ton Journal ne se charge pas. Réessaie.
