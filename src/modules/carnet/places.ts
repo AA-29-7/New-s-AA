@@ -1,5 +1,6 @@
 /** Lieux (lien Google Maps, export KML) et documents (numéro + lien). Pur, sauf la recherche par nom. */
 import { safeUrl } from './offers'
+import type { Pin } from './types'
 
 export interface Place {
   label: string
@@ -63,7 +64,7 @@ export async function findPlace(name: string): Promise<Place | null> {
 
 const xml = (s: string) => s.replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]!)
 
-export function toKml(name: string, pins: [string, number, number][]): string {
+export function toKml(name: string, pins: Pin[]): string {
   const marks = pins.map(([label, lon, lat]) => `<Placemark><name>${xml(label)}</name><Point><coordinates>${lon},${lat}</coordinates></Point></Placemark>`).join('')
   return `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xml(name)}</name>${marks}</Document></kml>`
 }

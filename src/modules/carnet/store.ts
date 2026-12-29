@@ -25,6 +25,7 @@ import {
   type TripDoc,
 } from './docs'
 import { resizeImage } from './imageResize'
+import { pinToDoc } from './steps'
 import { datesOf, payerUpdate, planExpenses, tripDocId, type SheetTrip } from './sheet'
 import type { CatId, Expense, Notebook, NotebookPage, Offer, Photo, Prefs, PrepTrip, Step, Trip } from './types'
 
@@ -239,7 +240,7 @@ function useCarnetData() {
         if (trips.some((t) => t.id === tripId)) fire(tripsRepo.edit(tripId, { ideal, limit, budgetSet: true }))
         setPrep(tripId, (p) => ({ ...p, ideal, limit }))
       },
-      setPins: (tripId: string, pins: Trip['pins']) => fire(tripsRepo.edit(tripId, { pins: pins.map(([label, lon, lat]) => ({ label, lon, lat })) })),
+      setPins: (tripId: string, pins: Trip['pins']) => fire(tripsRepo.edit(tripId, { pins: pins.map(pinToDoc) })),
       setCurrency: (tripId: string, currency: string | null, rate: number | null) => fire(tripsRepo.edit(tripId, { currency, rate })),
 
       setNotebookMode: (tripId: string, mode: 'free' | 'daily' | null) => {

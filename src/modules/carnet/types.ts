@@ -34,6 +34,13 @@ export interface Expense {
   pending?: boolean
 }
 
+export interface PlaceExtra {
+  id?: string
+  date?: string
+  note?: string
+}
+export type Pin = [label: string, lon: number, lat: number, extra?: PlaceExtra]
+
 export interface Trip {
   id: string
   name: string
@@ -70,8 +77,8 @@ export interface Trip {
   /** Dossier Drive pour les photos en plus des 20. */
   drive?: string | null
   rate?: number | null
-  /** Coordonnées des repères : [libellé, longitude, latitude]. */
-  pins: [string, number, number][]
+  /** Repères de la carte, une étape chacun : [libellé, longitude, latitude, détail facultatif]. */
+  pins: Pin[]
   itinerary: string[]
 }
 
@@ -82,6 +89,8 @@ export interface Photo {
   /** Photo redimensionnée (data URL JPEG, < 1 Mo) stockée dans le document. */
   data?: string
   caption?: string
+  /** Étape à laquelle la photo est rattachée (facultatif). */
+  place?: string | null
 }
 
 export interface NotebookPage {
