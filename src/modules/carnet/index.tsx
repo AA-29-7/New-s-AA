@@ -4,7 +4,7 @@ import { ConfettiProvider } from './parts/bits'
 import { DiscoverScreen } from './screens/DiscoverScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { OnsiteRedirect, OnsiteScreen } from './screens/OnsiteScreen'
-import { PrepScreen } from './screens/PrepScreen'
+import { PrepRedirect } from './screens/PrepRedirect'
 import { StepScreen } from './screens/StepScreen'
 import { TripScreen } from './screens/TripScreen'
 import { TripsScreen } from './screens/TripsScreen'
@@ -22,9 +22,10 @@ export function CarnetModule() {
         <Route path="voyages" element={<TripsScreen />} />
         <Route path="voyages/:id" element={<TripScreen />} />
         <Route path="voyages/:id/sur-place" element={<OnsiteScreen />} />
-        <Route path="preparer" element={<PrepScreen />} />
-        <Route path="preparer/:tripId" element={<PrepScreen />} />
-        <Route path="preparer/:tripId/:stepId" element={<StepScreen />} />
+        <Route path="voyages/:tripId/preparer/:stepId" element={<StepScreen />} />
+        <Route path="preparer" element={<PrepRedirect />} />
+        <Route path="preparer/:tripId" element={<PrepRedirect />} />
+        <Route path="preparer/:tripId/:stepId" element={<PrepRedirect />} />
         <Route path="discover" element={<DiscoverScreen />} />
         <Route path="sur-place" element={<OnsiteRedirect />} />
         <Route path="*" element={<Navigate to="/carnet" replace />} />

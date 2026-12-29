@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { canPrepare, newTrip } from '../../src/modules/carnet/logic'
 import { stepPath, tripPath } from '../../src/modules/carnet/paths'
-import { pickSection, tripSections } from '../../src/modules/carnet/sections'
+import { legacyPrepPath, pickSection, tripSections } from '../../src/modules/carnet/sections'
 
 const today = new Date(2026, 11, 29)
 const futur = newTrip('a', 'Oslo', 'both', '2027-03-25', '2027-04-02')
@@ -36,5 +36,23 @@ describe('préparer depuis la fiche voyage', () => {
   it('puces', () => {
     expect(tripSections(true).map((s) => s.label)).toEqual(['Préparation', 'Dépenses', 'Itinéraire', 'Souvenirs'])
     expect(tripSections(false).map((s) => s.id)).toEqual(['dep', 'itin', 'souv'])
+  })
+})
+
+describe('anciennes adresses de « Préparer »', () => {
+  const trips = [passe, jourJ, futur, idee]
+  const preps = { a: true, b: true, c: true, d: true }
+  const to = (tripId?: string, stepId?: string, next = futur.id, has: Record<string, unknown> = preps) =>
+    legacyPrepPath({ tripId, stepId, nextId: next, trips, preps: has, today, me: 'alex' })
+
+  it('gardent le voyage et l’étape demandés', () => {
+    expect(to('a', 'vols')).toBe('/carnet/voyages/a/preparer/vols')
+    expect(to('supprime')).toBe('/carnet/voyages/supprime?section=prep')
+  })
+  it('sans voyage : le prochain, sinon le premier à préparer, sinon la liste', () => {
+    expect(to()).toBe('/carnet/voyages/a?section=prep')
+    expect(to(undefined, undefined, 'd')).toBe('/carnet/voyages/b?section=prep')
+    expect(to(undefined, undefined, 'a', { c: true })).toBe('/carnet/voyages/c?section=prep')
+    expect(to(undefined, undefined, 'a', {})).toBe('/carnet/voyages')
   })
 })
