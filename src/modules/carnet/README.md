@@ -22,3 +22,7 @@ Préparer, vivre et garder en mémoire les voyages. Spécification :
 
 À faire : génération IA dans l'app,
 partage en lecture, convertisseur.
+
+## Étapes
+
+Chaque lieu de la carte est une étape (`steps.ts`) : date, note et photos facultatives.

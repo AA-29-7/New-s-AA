@@ -2,6 +2,7 @@ import { useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { DraftInput, Sheet, Sticker, cssVars, cx, useToast } from '../../../shared/ui'
 import { safeUrl } from '../offers'
 import { MAX_PHOTOS, useCarnet, usePhotoData, useTripPhotos } from '../store'
+import { orderedPins, pinId } from '../steps'
 import type { Photo, Trip } from '../types'
 import { Cover } from './bits'
 
@@ -25,12 +26,12 @@ export function PhotoTile({ photo, className, onClick, children }: { photo: Phot
 export function useAddPhotos(trip: Trip) {
   const gallery = useTripPhotos(trip)
   const toast = useToast()
-  return async (files: FileList | File[] | null): Promise<string[]> => {
+  return async (files: FileList | File[] | null, place?: string): Promise<string[]> => {
     if (gallery.photos.length >= MAX_PHOTOS && (files?.length ?? 0) > 0) {
       toast('20 photos max par voyage')
       return []
     }
-    const { ids, skipped, failed, loading } = await gallery.add(files)
+    const { ids, skipped, failed, loading } = await gallery.add(files, place)
     if (loading) toast('Les photos se chargent, réessaie dans un instant')
     else if (skipped > 0) toast('20 photos max par voyage')
     else if (failed > 0) toast('Une image n’a pas pu être lue')
@@ -177,6 +178,23 @@ export function Photos({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
             {canEdit ? (
               <>
                 <DraftInput key={open.id} className="field" placeholder="Légende" value={open.caption ?? ''} onCommit={(v) => gallery.setCaption(open.id, v)} />
+                {trip.pins.length > 0 && (
+                  <label className="stack stack--sm">
+                    <span className="meta">Lieu (facultatif)</span>
+                    <select
+                      className="field"
+                      value={trip.pins.some((p) => pinId(p) === open.place) ? open.place! : ''}
+                      onChange={(e) => gallery.setPlace(open.id, e.target.value || null)}
+                    >
+                      <option value="">Aucun</option>
+                      {orderedPins(trip.pins).map((p) => (
+                        <option key={pinId(p)} value={pinId(p)}>
+                          {p[0]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <button type="button" className="btn btn--outline btn--block" onClick={() => carnet.updateTrip(trip.id, { cover: trip.cover === open.id ? null : open.id })}>
                   {trip.cover === open.id ? 'Retirer de la couverture' : 'Mettre en couverture'}
                 </button>

@@ -6,6 +6,7 @@ import { ADJUSTMENTS, CATEGORIES, PACK_TEMPLATES } from '../data/demo'
 import { budgetTotal, canManage, claudePrompt, eur, importList, importResponse, newActivity, newLineLabel, regenerate, stepsDone, tripDays } from '../logic'
 import { DocumentAdd, QuickAdd } from '../parts/AddForms'
 import { docLink } from '../places'
+import { orderedPins } from '../steps'
 import { CatDot, Cover, useConfetti } from '../parts/bits'
 import { BASE, Soon } from '../parts/common'
 import { STATUS_LABEL } from '../parts/Preparation'
@@ -397,7 +398,7 @@ export function StepScreen() {
 
       {step.kind === 'acts' && (
         <>
-          {pins.length > 0 && <TripMap pins={pins.map(([label, lon, lat], i) => ({ label, lon, lat, n: i + 1 }))} height={220} />}
+          {pins.length > 0 && <TripMap pins={orderedPins(pins).map(([label, lon, lat], i) => ({ label, lon, lat, n: i + 1 }))} height={220} />}
           {prep.activities.length === 0 && <p className="muted">Aucune activité pour l'instant.</p>}
           <QuickAdd
             first="Activité"

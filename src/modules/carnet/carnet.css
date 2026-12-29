@@ -559,6 +559,36 @@
   pointer-events: none;
   font-family: var(--font-sans);
 }
+.mapline {
+  stroke: var(--user-base);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 6;
+}
+.mappin--photo u {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  border: 2px solid var(--color-on-accent);
+  box-shadow: var(--shadow-sticker);
+}
+.mappin--photo {
+  transform: translate(-18px, -50%);
+}
+/* Le repère d'une étape se touche, malgré le texte qui ne capte pas le pointeur. */
+.leaflet-interactive .mappin {
+  pointer-events: auto;
+}
+.step {
+  width: 100%;
+  border-inline: 0;
+  border-bottom: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
 .mappin b {
   width: 16px;
   height: 16px;

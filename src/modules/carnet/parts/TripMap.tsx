@@ -8,6 +8,8 @@ export interface MapPin {
   label: string
   /** Numéro affiché dans le rond (repères d'itinéraire). */
   n?: number
+  /** Vignette de la première photo de l'étape (image embarquée, voir `markerImage`). */
+  image?: string
   active?: boolean
   onPick?: () => void
 }
@@ -18,13 +20,13 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
  * Carte OpenStreetMap (Leaflet, chargé à la demande). Les repères sont
  * dessinés en HTML avec les classes du module : la carte s'ajuste à eux.
  */
-export function TripMap({ pins, variant = 'pins', height = 240 }: { pins: MapPin[]; variant?: 'pins' | 'prices'; height?: number }) {
+export function TripMap({ pins, variant = 'pins', height = 240, line = false }: { pins: MapPin[]; variant?: 'pins' | 'prices'; height?: number; line?: boolean }) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<LeafletMap | null>(null)
   const fitted = useRef('')
   const latest = useRef(pins)
   latest.current = pins
-  const signature = pins.map((p) => `${p.lon},${p.lat},${p.label},${p.active ? 1 : 0}`).join('|')
+  const signature = pins.map((p) => `${p.lon},${p.lat},${p.label},${p.active ? 1 : 0},${p.image?.length ?? 0}`).join('|')
   const extent = pins.map((p) => `${p.lon},${p.lat}`).join('|')
 
   useEffect(() => {
@@ -41,13 +43,20 @@ export function TripMap({ pins, variant = 'pins', height = 240 }: { pins: MapPin
       }
       const m = map.current
       m.eachLayer((layer) => {
-        if (layer instanceof L.Marker) m.removeLayer(layer)
+        if (layer instanceof L.Marker || layer instanceof L.Polyline) m.removeLayer(layer)
       })
+      // Sans repère, la carte montre l'Europe plutôt que rien.
+      if (latest.current.length === 0) m.setView([48, 8], 4)
+      if (line && latest.current.length > 1) {
+        L.polyline(latest.current.map((p): [number, number] => [p.lat, p.lon]), { className: 'mapline', interactive: false }).addTo(m)
+      }
       latest.current.forEach((p, i) => {
         const html =
           variant === 'prices'
             ? `<span class="mappin mappin--price${p.active ? ' is-active' : ''}">${esc(p.label)}</span>`
-            : `<span class="mappin"><b>${p.n ?? i + 1}</b><i>${esc(p.label)}</i></span>`
+            : p.image
+              ? `<span class="mappin mappin--photo"><u style="background-image:url(${p.image})"></u><b>${p.n ?? i + 1}</b><i>${esc(p.label)}</i></span>`
+              : `<span class="mappin"><b>${p.n ?? i + 1}</b><i>${esc(p.label)}</i></span>`
         const marker = L.marker([p.lat, p.lon], {
           icon: L.divIcon({ html, className: 'mappin-host', iconSize: [0, 0] }),
           zIndexOffset: p.active ? 1000 : 0,
@@ -65,7 +74,7 @@ export function TripMap({ pins, variant = 'pins', height = 240 }: { pins: MapPin
     return () => {
       cancelled = true
     }
-  }, [signature, extent, variant])
+  }, [signature, extent, variant, line])
 
   useEffect(
     () => () => {

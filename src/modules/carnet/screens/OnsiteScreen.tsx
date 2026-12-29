@@ -8,6 +8,7 @@ import { BASE, ScreenHead } from '../parts/common'
 import { ExpenseRow } from '../parts/ExpenseRow'
 import { ExpenseSheet } from '../parts/ExpenseSheet'
 import { PhotoTile, useAddPhotos } from '../parts/Photos'
+import { orderedPins } from '../steps'
 import { TripMap } from '../parts/TripMap'
 import { tripDay, useCarnet, useTripPhotos } from '../store'
 import type { Expense, Trip } from '../types'
@@ -97,7 +98,7 @@ function Onsite({ trip }: { trip: Trip }) {
         {trip.pins.length > 0 && (
           <section className="card csection">
             <div className="eyebrow">Carte du voyage</div>
-            <TripMap pins={trip.pins.map(([label, lon, lat], i) => ({ label, lon, lat, n: i + 1 }))} height={220} />
+            <TripMap pins={orderedPins(trip.pins).map(([label, lon, lat], i) => ({ label, lon, lat, n: i + 1 }))} height={220} />
           </section>
         )}
         <section className="card csection">

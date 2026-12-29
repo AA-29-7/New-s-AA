@@ -29,7 +29,7 @@ import { pinToDoc } from './steps'
 import { datesOf, payerUpdate, planExpenses, tripDocId, type SheetTrip } from './sheet'
 import type { CatId, Expense, Notebook, NotebookPage, Offer, Photo, Prefs, PrepTrip, Step, Trip } from './types'
 
-const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+export const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 /** Écritures lancées sans attendre : hors connexion, la promesse ne se résout qu'au retour du réseau. */
 const fire = (p: Promise<unknown>) => void p.catch((e) => console.error('Écriture refusée', e))
 const pageId = (tripId: string, index: number) => `${tripId}_${String(index).padStart(3, '0')}`
@@ -332,14 +332,14 @@ export function useTripPhotos(trip: Trip) {
   const photosRepo = useRepo<PhotoDoc>('tripPhotos')
   const { uidOf } = usePeople()
   const photos = useMemo<Photo[]>(
-    () => [...docs].sort((a, b) => (a.at ?? 0) - (b.at ?? 0)).map((d) => ({ id: d.id, color: d.color, data: d.data, caption: d.caption })),
+    () => [...docs].sort((a, b) => (a.at ?? 0) - (b.at ?? 0)).map((d) => ({ id: d.id, color: d.color, data: d.data, caption: d.caption, place: d.place })),
     [docs],
   )
   return {
     photos,
     loading,
     /** Ajoute des images (redimensionnées) dans la limite de 20 ; renvoie les identifiants créés et le nombre refusé. */
-    add: async (files: FileList | File[] | null): Promise<{ ids: string[]; skipped: number; failed: number; loading?: boolean }> => {
+    add: async (files: FileList | File[] | null, place?: string): Promise<{ ids: string[]; skipped: number; failed: number; loading?: boolean }> => {
       if (loading) return { ids: [], skipped: 0, failed: 0, loading: true }
       const images = Array.from(files ?? []).filter((f) => f.type.startsWith('image/'))
       const room = Math.max(0, MAX_PHOTOS - photos.length)
@@ -349,7 +349,7 @@ export function useTripPhotos(trip: Trip) {
         try {
           const data = await resizeImage(f)
           const id = newId('p')
-          fire(photosRepo.upsert(id, { tripId: trip.id, data, at: Date.now() + ids.length, ownerId: ownerUid(trip.owner, uidOf) }))
+          fire(photosRepo.upsert(id, { tripId: trip.id, data, at: Date.now() + ids.length, ...(place ? { place } : {}), ownerId: ownerUid(trip.owner, uidOf) }))
           ids.push(id)
         } catch {
           failed++
@@ -358,6 +358,8 @@ export function useTripPhotos(trip: Trip) {
       return { ids, skipped: Math.max(0, images.length - room), failed }
     },
     remove: (photo: Photo) => fire(photosRepo.remove(photo.id)),
+    /** Rattache la photo à une étape, ou l'en détache (null). */
+    setPlace: (id: string, place: string | null) => fire(photosRepo.edit(id, { place })),
     setCaption: (id: string, caption: string) => fire(photosRepo.edit(id, { caption })),
   }
 }

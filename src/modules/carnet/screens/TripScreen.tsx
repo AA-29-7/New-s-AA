@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { TripItinerary } from '../parts/TripItinerary'
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Chip, OwnerDots, Sticker, cssVars, cx, useIsDesktop, useOnline, useToast } from '../../../shared/ui'
 import { CATEGORIES } from '../data/demo'
@@ -9,13 +10,11 @@ import { CurrencyCard } from '../parts/CurrencyCard'
 import { ExpenseRow } from '../parts/ExpenseRow'
 import { ExpenseSheet } from '../parts/ExpenseSheet'
 import { ImportSheet } from '../parts/ImportSheet'
-import { Places } from '../parts/Places'
 import { Preparation } from '../parts/Preparation'
 import { Notebook } from '../parts/Notebook'
 import { Photos } from '../parts/Photos'
 import { TripActions } from '../parts/TripActions'
 import { TripCover } from '../parts/Photos'
-import { TripMap } from '../parts/TripMap'
 import { TripSheet } from '../parts/TripSheet'
 import { outstanding, overrun } from '../money'
 import { pickSection, tripSections, type Section } from '../sections'
@@ -232,8 +231,7 @@ export function TripScreen() {
                 </div>
               ))}
             </div>
-            {trip.pins.length > 0 && <TripMap pins={trip.pins.map(([label, lon, lat], i) => ({ label, lon, lat, n: i + 1 }))} />}
-            <Places trip={trip} canEdit={canEdit} />
+            <TripItinerary key={trip.id} trip={trip} canEdit={canEdit} />
           </section>
         )}
 
