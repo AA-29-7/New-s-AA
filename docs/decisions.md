@@ -271,3 +271,7 @@
 - Décision : aucune liste ne défile à l'horizontale (frise et puces passent à la ligne).
 - Limite : comme les repères avant, les étapes sont un tableau du voyage ; deux modifications faites en
   même temps hors connexion gardent la dernière envoyée.
+
+## 2026-12-29 — Carnet : émoji de la frise selon la destination
+- Décision : dans la frise, l'émoji est déduit à l'affichage (symbole de la ville, sinon drapeau du pays,
+  sinon l'émoji du voyage). Rien n'est réécrit en base ; les autres écrans sont inchangés.
