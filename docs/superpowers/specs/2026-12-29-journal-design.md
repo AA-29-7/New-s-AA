@@ -11,6 +11,8 @@ Deux onglets sous la puce « 🔒 Privé · toi seul » : **Aujourd'hui** et **C
 ### Aujourd'hui
 1. **Comment tu te sens ?** en premier : serein, content, fier, fatigué, stressé, triste, en colère, bof
    (émoji + mot). Un toucher choisit ; on peut en garder plusieurs.
+   **« + » ajoute une humeur à soi** : un émoji, un mot, une couleur parmi les gommettes. Elle reste dans sa
+   liste, visible de soi seul. On peut la retirer de la liste ; les jours passés la gardent.
 2. **Ta fierté du jour** : une ou deux lignes.
 3. **Ta journée** : texte libre (la dictée du clavier du téléphone fonctionne).
 4. **Question du jour** sous « Ta journée », la même toute la journée, avec « Une autre question ».
@@ -39,7 +41,8 @@ La carte Journal affiche la question du jour et le cadenas, jamais le contenu ni
 ## Construction
 - Tout dans `src/modules/journal/` ; seul branchement extérieur : l'entrée Journal de `src/app/modules.tsx`.
 - Un document par personne et par jour, identifiant `<uid>_<AAAA-MM-JJ>`, champs `date`, `moods[]`,
-  `proud`, `story`. Accès par `src/lib/data/`. Hors connexion : le cache existant.
+  `proud`, `story`. Les humeurs ajoutées sont dans un document `<uid>_humeurs` de la même collection, donc
+  privées elles aussi. Accès par `src/lib/data/`. Hors connexion : le cache existant.
 - Charte : tokens `--journal-*`, gommettes, ton calme. Une couleur n'est jamais le seul signe.
 - Calculs (série, calendrier, question du jour) en fonctions pures, testées dans `tests/unit`.
 
