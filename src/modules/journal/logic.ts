@@ -123,3 +123,17 @@ export function dayFromParam(param: string | undefined, todayIso: string): strin
   if (!param || !/^\d{4}-\d{2}-\d{2}$/.test(param)) return null
   return isoDate(parseIso(param)) === param && param <= todayIso ? param : null
 }
+
+/**
+ * Un texte s'enregistre en entier : tant que le serveur n'a pas confirmé la page, on ne l'ouvre pas à
+ * l'écriture, sinon un cache en retard effacerait ce qui a été écrit sur un autre appareil.
+ * Hors connexion, on écrit quand même.
+ */
+export function textsLocked(confirmed: boolean, online: boolean): boolean {
+  return online && !confirmed
+}
+
+/** Jour affiché : à minuit, on ne change pas de page sous les doigts de la personne qui écrit. */
+export function shownDate(shown: string, today: string, writing: boolean): string {
+  return writing ? shown : today
+}

@@ -290,3 +290,6 @@
   (un oubli ferait tout perdre).
 - Humeurs ajoutées rangées dans `journalEntries` : privées sans nouvelle collection ni règle.
 - Plus tard : vide ton sac, gratitudes, code, rappel, statistiques détaillées, photos, recherche, export en livre.
+- Les textes s'ouvrent à l'écriture une fois la page confirmée par le serveur (hors connexion : tout de suite).
+  Limite acceptée : le même champ modifié sur deux appareils dont un hors connexion garde le dernier envoi.
+- À minuit, la page ne change pas tant qu'un champ a le curseur.

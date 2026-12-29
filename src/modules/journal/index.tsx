@@ -1,16 +1,31 @@
+import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { isoDate } from '../../shared/lib/dates'
 import { useToday } from '../../shared/lib/useToday'
-import { dayFromParam } from './logic'
+import { dayFromParam, shownDate } from './logic'
 import { CalendarScreen } from './screens/Calendar'
 import { DayScreen } from './screens/Day'
 import './journal.css'
 
 export { useJournalSummary } from './store'
 
-/** La clé par date remonte la page à minuit : le texte en attente part sur le jour où il a été tapé. */
+const writing = () => document.activeElement instanceof HTMLTextAreaElement
+
+/**
+ * La clé par date remonte la page au changement de jour : le texte en attente part sur le jour où il a
+ * été tapé. Tant qu'un champ a le curseur, on reste sur ce jour.
+ */
 function Today() {
-  const date = isoDate(useToday())
+  const today = isoDate(useToday())
+  const [date, setDate] = useState(today)
+  useEffect(() => {
+    const move = () => setDate((d) => shownDate(d, today, writing()))
+    // Après la perte du curseur, le temps qu'il arrive éventuellement dans l'autre champ.
+    const later = () => window.setTimeout(move, 0)
+    move()
+    document.addEventListener('focusout', later)
+    return () => document.removeEventListener('focusout', later)
+  }, [today])
   return <DayScreen key={date} date={date} />
 }
 

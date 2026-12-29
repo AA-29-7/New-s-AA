@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BASE_MOODS, QUESTIONS, allMoods, dayFromParam, isWritten, monthGrid, newMood, pagesByDate, questionFor, streak } from '../../src/modules/journal/logic'
+import { BASE_MOODS, QUESTIONS, allMoods, dayFromParam, isWritten, monthGrid, newMood, pagesByDate, questionFor, shownDate, streak, textsLocked } from '../../src/modules/journal/logic'
 
 const doc = (id: string, extra = {}) => ({ id, hid: 'foyer', ownerId: 'u', visibility: 'private' as const, ...extra })
 
@@ -53,4 +53,17 @@ describe('calendrier et question', () => {
   it.each(['2026-12-30', '2026-02-30', 'abc', undefined])('adresse refusée : %s', (p) =>
     expect(dayFromParam(p, '2026-12-29')).toBeNull())
   it('jour passé accepté', () => expect(dayFromParam('2026-12-01', '2026-12-29')).toBe('2026-12-01'))
+})
+
+describe('ne rien écraser', () => {
+  it('textes en lecture seule tant que le serveur n’a pas confirmé, si le réseau est là', () => {
+    expect(textsLocked(false, true)).toBe(true)
+    expect(textsLocked(true, true)).toBe(false)
+  })
+  it('hors connexion, on peut écrire', () => expect(textsLocked(false, false)).toBe(false))
+})
+
+describe('minuit', () => {
+  it('garde le jour affiché pendant qu’on écrit', () => expect(shownDate('2026-12-29', '2026-12-30', true)).toBe('2026-12-29'))
+  it('passe au nouveau jour ensuite', () => expect(shownDate('2026-12-29', '2026-12-30', false)).toBe('2026-12-30'))
 })

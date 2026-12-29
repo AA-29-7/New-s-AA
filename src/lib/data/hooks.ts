@@ -18,24 +18,25 @@ export function useRepo<T extends BaseDoc>(name: CollectionName) {
  * de chargement. `eq` filtre par égalité de champs (ex. `{ tripId: 'rome' }`).
  * Fonctionne hors connexion grâce au cache persistant.
  */
-export function useCollection<T extends BaseDoc>(name: CollectionName, opts: { eq?: Eq } = {}) {
+export function useCollection<T extends BaseDoc>(name: CollectionName, opts: { eq?: Eq; metadata?: boolean } = {}) {
   const scope = useScope()
   const eqKey = JSON.stringify(opts.eq ?? {})
-  const [state, setState] = useState<{ key: string; docs: WithId<T>[]; error?: Error }>({ key: '', docs: [] })
+  const [state, setState] = useState<{ key: string; docs: WithId<T>[]; fromCache?: boolean; error?: Error }>({ key: '', docs: [] })
   const key = `${name}|${scope.hid}|${scope.uid}|${eqKey}`
 
   useEffect(() => {
     const eq = JSON.parse(eqKey) as Eq
     const constraints = Object.entries(eq).map(([field, value]) => where(field, '==', value))
     return repo<T>(name, scope).subscribe(
-      (docs) => setState({ key, docs }),
+      (docs, fromCache) => setState({ key, docs, fromCache }),
       constraints,
       (error) => {
         reportDataError(name, error)
         setState({ key, docs: [], error })
       },
+      opts.metadata,
     )
   }, [key])
 
-  return { docs: state.docs, loading: state.key !== key, error: state.error }
+  return { docs: state.docs, loading: state.key !== key, fromCache: state.fromCache ?? true, error: state.error }
 }

@@ -1,9 +1,10 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useCollection, useRepo, useScope } from '../../lib/data'
 import { isoDate } from '../../shared/lib/dates'
 import { useToday } from '../../shared/lib/useToday'
+import { useOnline } from '../../shared/ui'
 import type { StickerColor } from '../../shared/ui/basics'
-import { allMoods, newMood, pagesByDate, questionFor } from './logic'
+import { allMoods, newMood, pagesByDate, questionFor, textsLocked } from './logic'
 import type { DayPage, JournalDoc } from './types'
 import { journalWrites } from './writes'
 
@@ -12,7 +13,11 @@ const fire = (p: Promise<unknown>) => void p.catch((e) => console.error('Écritu
 
 export function useJournal() {
   const { uid } = useScope()
-  const docs = useCollection<JournalDoc>('journalEntries')
+  const docs = useCollection<JournalDoc>('journalEntries', { metadata: true })
+  // Une fois la page confirmée par le serveur, une coupure ne la referme pas en pleine frappe.
+  const confirmed = useRef(false)
+  if (!docs.loading && !docs.fromCache) confirmed.current = true
+  const locked = textsLocked(confirmed.current, useOnline())
   const repo = useRepo<JournalDoc>('journalEntries')
 
   return useMemo(() => {
@@ -22,6 +27,7 @@ export function useJournal() {
     return {
       loading: docs.loading,
       error: docs.error,
+      locked,
       pages,
       moods,
       page: (date: string): DayPage => pages[date] ?? { date, moods: [], proud: '', story: '' },
@@ -41,7 +47,7 @@ export function useJournal() {
         fire(writes.hideMood(id))
       },
     }
-  }, [uid, repo, docs.docs, docs.loading, docs.error])
+  }, [uid, repo, docs.docs, docs.loading, docs.error, locked])
 }
 
 /** Carte de l'accueil : la question du jour seulement, aucune page n'est lue. */

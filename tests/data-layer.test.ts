@@ -3,7 +3,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import {
-  addDoc, collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getDocs,
+  addDoc, collection, connectFirestoreEmulator, deleteDoc, disableNetwork, doc, enableNetwork, getDoc, getDocs,
   getFirestore, query, setDoc, where, type Firestore,
 } from 'firebase/firestore'
 import { makeRepo } from '../src/lib/data/repo-core'
@@ -352,5 +352,20 @@ describe('journal', () => {
     expect((await journalOf(ALICE).get(`${ALICE}_humeurs`))?.custom).toMatchObject({
       m1: { label: 'zen', hidden: true }, m2: { label: 'à fond' },
     })
+  })
+})
+
+describe('réponse du cache ou du serveur', () => {
+  it('subscribe le dit quand on le demande', async () => {
+    const db = clientAs(ALICE)
+    const seen: (boolean | undefined)[] = []
+    const stop = makeRepo(db)<JournalDoc>('journalEntries', { hid: HID, uid: ALICE })
+      .subscribe((_docs, fromCache) => seen.push(fromCache), [], undefined, true)
+    await expect.poll(() => seen.at(-1)).toBe(false)
+    await disableNetwork(db)
+    await expect.poll(() => seen.at(-1)).toBe(true)
+    await enableNetwork(db)
+    await expect.poll(() => seen.at(-1)).toBe(false)
+    stop()
   })
 })

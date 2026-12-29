@@ -30,14 +30,19 @@ export function DayScreen({ date, back = { to: '/', label: 'Le QG' } }: { date: 
             onAdd={journal.addMood}
             onHide={journal.hideMood}
           />
+          {journal.locked && (
+            <p className="meta" role="status">
+              Vérification de ta page… les textes s’ouvrent dans un instant.
+            </p>
+          )}
           <label className="card journal__section">
             <span className="journal__label">Ta fierté du jour</span>
-            <DraftTextarea className="field" rows={2} value={page.proud} onCommit={(v) => journal.setText(date, 'proud', v)} />
+            <DraftTextarea className="field" readOnly={journal.locked} rows={2} value={page.proud} onCommit={(v) => journal.setText(date, 'proud', v)} />
           </label>
           <div className="card journal__section">
             <label className="journal__section">
               <span className="journal__label">Ta journée</span>
-              <DraftTextarea className="field" rows={6} value={page.story} onCommit={(v) => journal.setText(date, 'story', v)} />
+              <DraftTextarea className="field" readOnly={journal.locked} rows={6} value={page.story} onCommit={(v) => journal.setText(date, 'story', v)} />
             </label>
             <p>
               <span aria-hidden="true">💡 </span>
