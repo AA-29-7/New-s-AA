@@ -90,6 +90,15 @@ export const modules: AppModule[] = [
     summary: { title: 'Pas encore écrit' },
   },
   {
+    id: 'menu',
+    label: 'Menu',
+    emoji: '🍽️',
+    color: 'mint',
+    rotate: -4,
+    component: soon('🍽️', 'mint', 'Menu'),
+    summary: { title: 'Au menu', note: 'Bientôt' },
+  },
+  {
     id: 'bobine',
     label: 'Bobine',
     emoji: '🎬',
