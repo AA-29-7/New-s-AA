@@ -258,6 +258,12 @@
   gap: var(--space-1);
   color: var(--color-ink);
   text-align: center;
+  /* « Le suivant » est un bouton : même allure que les liens voisins. */
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
 }
 .frise__item:hover {
   color: var(--color-ink);
@@ -1257,4 +1263,28 @@
 
 .fresh__origin {
   white-space: nowrap;
+}
+
+/* ---------- Champ de date en français ---------- */
+.datefield {
+  position: relative;
+  display: block;
+}
+.datefield .datefield__text {
+  display: flex;
+  align-items: center;
+}
+.datefield__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  /* Sous 16 px, l'iPhone zoome quand on touche le champ. */
+  font-size: 16px;
+}
+.datefield:focus-within .datefield__text {
+  outline: 2px solid var(--user-base);
+  outline-offset: 2px;
 }

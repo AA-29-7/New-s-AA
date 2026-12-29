@@ -3,6 +3,7 @@ import { usePerson } from '../../../shared/person'
 import { Segment, Sheet, useToast } from '../../../shared/ui'
 import { checkTripInput, continentOf, newTrip, withDates } from '../logic'
 import { useCarnet } from '../store'
+import { DateField } from './DateField'
 import type { Trip } from '../types'
 
 /** Feuille de voyage : création sans `trip`, modification avec. `needDates` = « On part ! ». */
@@ -75,11 +76,11 @@ export function TripSheet({
       )}
       <label className="stack stack--sm">
         <span className="eyebrow">Aller</span>
-        <input className="field" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
+        <DateField value={start} onChange={setStart} />
       </label>
       <label className="stack stack--sm">
         <span className="eyebrow">Retour</span>
-        <input className="field" type="date" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} />
+        <DateField value={end} min={start || undefined} onChange={setEnd} />
       </label>
       {!needDates && <p className="meta">Sans dates, le voyage reste une idée.</p>}
       <button type="button" className="btn btn--primary btn--block" onClick={save}>
