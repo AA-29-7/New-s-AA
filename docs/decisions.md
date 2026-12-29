@@ -314,7 +314,7 @@ récompenses, univers (carte, animal, village).
 - Le Journal est retiré de la sauvegarde « Télécharger mes données » : ce fichier peut être transmis. Il n'a donc
   pas encore de copie à part.
 
-## 2026-12-30 — Quête du QG : carte masquée après le 7
+## 2026-12-29 — Quête du QG : carte masquée après le 7
 - Décision : sans défi lancé (ou refusé), la carte disparaît après le 7 du mois, sur l’accueil et dans
   Habitudes, et revient le 1er du mois suivant. Un défi accepté ou en attente de réponse reste affiché.
 - Écarté : garder l’invitation tout le mois.
