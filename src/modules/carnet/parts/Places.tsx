@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useToast } from '../../../shared/ui'
-import { findPlace, parsePlace, toKml } from '../places'
+import { findPlace, parsePlace, placeQuery, toKml } from '../places'
 import { useCarnet } from '../store'
 import type { Trip } from '../types'
 
@@ -13,8 +13,14 @@ export function Places({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
 
   const add = async () => {
     if (!text.trim()) return
+    const direct = parsePlace(text)
+    const query = direct ? null : placeQuery(text)
+    if (!direct && !query) {
+      toast('Ce lien ne dit pas où est le lieu : tape son nom avec la ville')
+      return
+    }
     setBusy(true)
-    const place = parsePlace(text) ?? (/^https?:/i.test(text.trim()) ? null : await findPlace(text))
+    const place = direct ?? (await findPlace(query!))
     setBusy(false)
     if (!place) {
       toast('Lieu introuvable : essaie son nom complet avec la ville')

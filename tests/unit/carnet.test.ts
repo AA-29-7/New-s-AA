@@ -1,3 +1,4 @@
+import { placeQuery } from '../../src/modules/carnet/places'
 import { describe, expect, it } from 'vitest'
 import { OFFERS } from './offers.fixture'
 import { ROME_EXPENSES, TRIPS, blankPrep, blankSteps, lisbonPrep } from '../../src/modules/carnet/data/demo'
@@ -329,5 +330,16 @@ describe('pages du carnet', () => {
     expect(pageAt(pages, 2)?.text).toBe('jour 3')
     expect(nextPageIndex(pages)).toBe(3)
     expect(nextPageIndex([])).toBe(0)
+  })
+})
+
+describe('nom à chercher depuis un lien Maps', () => {
+  it('prend le texte partagé avec le lien, ou le nom inscrit dans le lien', () => {
+    expect(placeQuery('Tour Eiffel https://maps.app.goo.gl/abc')).toBe('Tour Eiffel')
+    expect(placeQuery('Tour Eiffelhttps://maps.app.goo.gl/abc')).toBe('Tour Eiffel')
+    expect(placeQuery('https://www.google.com/maps/search/Caf%C3%A9+de+Flore')).toBe('Café de Flore')
+    expect(placeQuery('https://maps.google.com/?q=Duomo+di+Milano&ftid=1')).toBe('Duomo di Milano')
+    expect(placeQuery('https://maps.app.goo.gl/abc')).toBeNull()
+    expect(placeQuery('Louvre, Paris')).toBe('Louvre, Paris')
   })
 })

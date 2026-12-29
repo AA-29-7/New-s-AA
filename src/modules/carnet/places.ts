@@ -31,6 +31,25 @@ export function parsePlace(input: string): Place | null {
   return { label: name ? name.replace(/\+/g, ' ') : 'Lieu', lat, lon }
 }
 
+/**
+ * Nom à chercher quand la saisie ne porte pas de coordonnées : le texte collé avec un lien (partage depuis
+ * le téléphone), ou le nom inscrit dans un lien complet. Null pour un lien court seul, qui ne dit rien du lieu.
+ */
+export function placeQuery(input: string): string | null {
+  const url = /https?:\/\/\S+/i.exec(input)?.[0]
+  if (!url) return input.trim() || null
+  const around = input.replace(/https?:\/\/\S+/gi, ' ').replace(/\s+/g, ' ').trim()
+  if (around) return around
+  const inLink = /\/maps\/(?:place|search)\/([^/@?]+)/.exec(url)?.[1] ?? /[?&](?:q|query)=([^&#]+)/.exec(url)?.[1]
+  if (!inLink) return null
+  const name = inLink.replace(/\+/g, ' ')
+  try {
+    return decodeURIComponent(name).trim() || null
+  } catch {
+    return name.trim() || null
+  }
+}
+
 /** Recherche d'un lieu par son nom dans OpenStreetMap (gratuit, sans clé). */
 export async function findPlace(name: string): Promise<Place | null> {
   try {
