@@ -353,13 +353,11 @@ export function onsiteTrip(trips: Trip[], today: Date, me: Person): Trip | undef
 /** Libellé d'une ligne ajoutée à la main : un jour de plus dans l'itinéraire. */
 export const newLineLabel = (step: StepId, count: number) => `${step === 'itin' ? 'Jour' : 'Ligne'} ${count + 1}`
 
-/** Préparations proposées par « Préparer » : voyage existant, à venir ou idée, que l'on peut gérer. */
-export function preparableIds(ids: string[], trips: Trip[], today: Date, me: Person): string[] {
-  return ids.filter((id) => {
-    const t = trips.find((x) => x.id === id)
-    return !!t && canPrepare(t, today, me)
-  })
-}
+/** Les voyages enregistrés, plus ceux créés ici que la base n'a pas encore renvoyés. */
+export const withPending = (saved: Trip[], pending: Record<string, Trip>) => [
+  ...saved,
+  ...Object.values(pending).filter((p) => !saved.some((t) => t.id === p.id)),
+]
 
 /** Un voyage se prépare tant qu'il n'est ni mis de côté ni terminé, par qui peut le gérer. */
 export const canPrepare = (t: Trip, today: Date, me: Person) => !t.state && !isPast(t, today) && canManage(t, me)

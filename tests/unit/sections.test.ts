@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canPrepare, newTrip } from '../../src/modules/carnet/logic'
+import { canPrepare, newTrip, withPending } from '../../src/modules/carnet/logic'
 import { stepPath, tripPath } from '../../src/modules/carnet/paths'
 import { legacyPrepPath, pickSection, tripSections } from '../../src/modules/carnet/sections'
 
@@ -54,5 +54,13 @@ describe('anciennes adresses de « Préparer »', () => {
     expect(to(undefined, undefined, 'd')).toBe('/carnet/voyages/b?section=prep')
     expect(to(undefined, undefined, 'a', { c: true })).toBe('/carnet/voyages/c?section=prep')
     expect(to(undefined, undefined, 'a', {})).toBe('/carnet/voyages')
+  })
+})
+
+describe('voyage tout juste créé', () => {
+  it('est visible avant d’arriver dans la base, sans doublon ensuite', () => {
+    expect(withPending([futur], { c: idee }).map((t) => t.id)).toEqual(['a', 'c'])
+    const enregistre = { ...idee, name: 'Japon 2028' }
+    expect(withPending([futur, enregistre], { c: idee })).toEqual([futur, enregistre])
   })
 })

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../../../shared/ui'
 import { blankPrep } from '../data/demo'
-import { BASE } from '../paths'
+import { BASE, tripPath } from '../paths'
 import { useCarnet } from '../store'
 import type { Offer, PrepTrip } from '../types'
 
@@ -50,7 +50,7 @@ function prepFromOffer(o: Offer): PrepTrip {
   return prep
 }
 
-/** « Préparer ce voyage » : crée un brouillon pré-rempli et ouvre Préparer. */
+/** « Préparer ce voyage » : crée un brouillon pré-rempli et ouvre sa préparation. */
 export function usePrepareOffer() {
   const carnet = useCarnet()
   const navigate = useNavigate()
@@ -68,6 +68,6 @@ export function usePrepareOffer() {
       carnet.createTrip({ name, owner: 'both' }, prepFromOffer(o))
       toast(`« ${name} » pré-rempli : destination, dates, budget`)
     }
-    navigate(`${BASE}/preparer/${id}`)
+    navigate(tripPath(id, 'prep'))
   }
 }

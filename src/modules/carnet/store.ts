@@ -6,7 +6,7 @@ import { usePerson, type Owner } from '../../shared/person'
 import { blankPrep, DEFAULT_PREFS } from './data/demo'
 import type { ImportRow } from './importer'
 import { frozenDiff } from './money'
-import { balance, withDates, copyTrip, daysUntil, duplicatePrep, newTrip, onsiteTrip, continentOf, preparableIds, selectTrips } from './logic'
+import { balance, withDates, copyTrip, daysUntil, duplicatePrep, newTrip, onsiteTrip, withPending, continentOf, selectTrips } from './logic'
 import {
   ownerUid,
   offerToDoc,
@@ -62,10 +62,18 @@ function useCarnetData() {
   /** Préparations créées sur ce téléphone, visibles tout de suite (avant le premier instantané du serveur). */
   const [optimistic, setOptimistic] = useState<Record<string, { prep: PrepTrip; at: number }>>({})
 
+  /** Même chose pour les voyages : la fiche s'ouvre dès la création. */
+  const [pendingTrips, setPendingTrips] = useState<Record<string, Trip>>({})
+  // Dès que la base le renvoie, elle seule fait foi (sinon une suppression resterait affichée).
+  useEffect(() => {
+    if (tripDocs.docs.some((d) => d.id in pendingTrips))
+      setPendingTrips((p) => Object.fromEntries(Object.entries(p).filter(([id]) => !tripDocs.docs.some((d) => d.id === id))))
+  }, [tripDocs.docs, pendingTrips])
+
   const loading = tripDocs.loading || expenseDocs.loading || noteDocs.loading || prepDocs.loading || prefsDocs.loading || offerDocs.loading
 
   return useMemo(() => {
-    const { sorted: trips, lastTrip, friseTrips } = selectTrips(tripDocs.docs.map(toTrip), today)
+    const { sorted: trips, lastTrip, friseTrips } = selectTrips(withPending(tripDocs.docs.map(toTrip), pendingTrips), today)
     const nextTrip = onsiteTrip(trips, today, me)
     const tripById = (id: string | undefined) => trips.find((t) => t.id === id)
 
@@ -79,18 +87,12 @@ function useCarnetData() {
     const expensesOf = (trip: Trip): Expense[] => expensesByTrip.get(trip.id) ?? []
 
     const preps: Record<string, PrepTrip> = {}
-    const prepAt: Record<string, number> = {}
     for (const [id, o] of Object.entries(optimistic)) {
       preps[id] = o.prep
-      prepAt[id] = o.at
     }
     for (const d of prepDocs.docs) {
       preps[d.id] = toPrep(d)
-      prepAt[d.id] = d.at ?? 0
     }
-    // « Préparer » ne propose que les idées et les voyages à venir.
-    const prepOrder = preparableIds(Object.keys(preps), trips, today, me)
-      .sort((a, b) => prepAt[a] - prepAt[b])
 
     const mine = prefsDocs.docs.find((d) => d.id === prefsId)
     const prefs: Prefs = {
@@ -145,6 +147,7 @@ function useCarnetData() {
     }
     const putTrip = (trip: Trip, prep: PrepTrip) => {
       const ownerId = ownerUid(trip.owner, uidOf)
+      setPendingTrips((p) => ({ ...p, [trip.id]: trip }))
       fire(tripsRepo.upsert(trip.id, tripToDoc(trip, ownerId)))
       putPrep(prep, ownerId)
     }
@@ -165,7 +168,7 @@ function useCarnetData() {
       },
       removeOffer: (id: number) => fire(offersRepo.remove(String(id))),
       /** Pour les écrans qui lisent l'état comme avant : préparations, préférences. */
-      state: { preps, prepOrder, ...prefs, settled: Object.fromEntries(trips.map((t) => [t.id, !!t.settled])) },
+      state: { preps, ...prefs, settled: Object.fromEntries(trips.map((t) => [t.id, !!t.settled])) },
       setPrefs,
 
       /** Ajoute une dépense. */
@@ -284,6 +287,7 @@ function useCarnetData() {
         // Supprimer un document absent est refusé par les règles.
         if (preps[id]) fire(prepsRepo.remove(id))
         setOptimistic(({ [id]: _gone, ...rest }) => rest)
+        setPendingTrips(({ [id]: _gone, ...rest }) => rest)
         for (const d of expenseDocs.docs) if (d.tripId === id) fire(expensesRepo.remove(d.id))
         for (const d of noteDocs.docs) if (d.tripId === id) fire(notesRepo.remove(d.id))
         // Les photos ne sont pas abonnées ici : on les liste (hors connexion, celles déjà chargées sur ce téléphone).
@@ -299,7 +303,7 @@ function useCarnetData() {
       dismiss: (id: number) => fire(prefsRepo.arrayToggle(prefsId, 'dismissed', id, true, priv)),
 
     }
-  }, [tripDocs.docs, expenseDocs.docs, noteDocs.docs, prepDocs.docs, prefsDocs.docs, offerDocs.docs, loading, me, myUid, optimistic, today])
+  }, [tripDocs.docs, expenseDocs.docs, noteDocs.docs, prepDocs.docs, prefsDocs.docs, offerDocs.docs, loading, me, myUid, optimistic, pendingTrips, today])
 }
 
 export type Carnet = ReturnType<typeof useCarnetData>

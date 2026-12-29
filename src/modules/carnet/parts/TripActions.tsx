@@ -5,6 +5,7 @@ import { Sheet, useToast } from '../../../shared/ui'
 import { useCarnet } from '../store'
 import type { Trip } from '../types'
 import { BASE } from './common'
+import { tripPath } from '../paths'
 import { TripSheet } from './TripSheet'
 
 /** « Gérer » un voyage : modifier, dupliquer, mettre de côté, supprimer. */
@@ -24,7 +25,7 @@ export function TripActions({ trip }: { trip: Trip }) {
   const duplicate = (owner: Owner) => {
     const id = carnet.duplicateTrip(trip.id, owner)
     close()
-    if (id) navigate(`${BASE}/preparer/${id}`)
+    if (id) navigate(tripPath(id, 'prep'))
   }
   const remove = () => {
     close()

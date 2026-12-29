@@ -39,5 +39,4 @@ export const CARNET_NAV = [
   { to: '', label: 'Accueil', emoji: '🌍', color: 'honey', rotate: 4 },
   { to: 'voyages', label: 'Voyages', emoji: '🧳', color: 'peach', rotate: -5 },
   { to: 'discover', label: 'Discover', emoji: '🧭', color: 'mist', rotate: -3 },
-  { to: 'preparer', label: 'Préparer', emoji: '🗺️', color: 'mint', rotate: 5 },
 ] as const
