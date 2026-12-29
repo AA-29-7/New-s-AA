@@ -19,6 +19,7 @@ export function ExpenseRow({ expense: e, first, offline, onEdit }: { expense: Ex
           {e.orig && ` · ${e.orig.amount.toLocaleString('fr-FR')} ${e.orig.currency}`}
           {e.pending && offline ? ' · en attente d’envoi' : ''}
         </div>
+        {e.note && <div className="meta ellipsis">{e.note}</div>}
       </div>
       <strong className="row__amount">{eur(e.amount)}</strong>
     </button>

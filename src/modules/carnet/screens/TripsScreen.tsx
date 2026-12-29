@@ -8,6 +8,7 @@ import { Cover, OwnerTag, TripSticker, formatRange, shortMonth } from '../parts/
 import { globalBalanceText } from '../money'
 import { TripMap } from '../parts/TripMap'
 import { BASE, ScreenHead } from '../parts/common'
+import { SheetImport } from '../parts/SheetImport'
 import { TripSheet } from '../parts/TripSheet'
 import { useCarnet } from '../store'
 import type { Trip } from '../types'
@@ -42,6 +43,7 @@ export function TripsScreen() {
   const [view, setView] = useState<'list' | 'grid'>('list')
 
   const [adding, setAdding] = useState(false)
+  const [importing, setImporting] = useState(false)
   const shown = carnet.trips
     .filter((t) => (tab === 'commun' ? t.owner === 'both' : t.owner !== 'both'))
     .filter((t) => tab === 'commun' || perso === 'tous' || t.owner === perso)
@@ -61,6 +63,9 @@ export function TripsScreen() {
           </button>
         }
       />
+      <button type="button" className="btn btn--outline btn--block" onClick={() => setImporting(true)}>
+        Importer mon Excel
+      </button>
       <Segment
         options={[
           { value: 'commun', label: 'Communs' },
@@ -218,6 +223,7 @@ export function TripsScreen() {
         </details>
       )}
       <TripSheet open={adding} onClose={() => setAdding(false)} />
+      <SheetImport open={importing} onClose={() => setImporting(false)} />
     </div>
   )
 }

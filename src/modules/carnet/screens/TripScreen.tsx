@@ -120,6 +120,7 @@ export function TripScreen() {
           📍 Sur place
         </Link>
       )}
+      {trip.comment && <p className="muted">{trip.comment}</p>}
       {trip.memory && (
         <div className="inset souvenir">
           <Sticker emoji="💛" color="honey" size={34} rotate={-4} />
@@ -149,15 +150,17 @@ export function TripScreen() {
                   <div className="eyebrow">Dépenses</div>
                   <div className="cnum">{eur(total)}</div>
                 </div>
-                <strong className="status" data-level={status.level}>
-                  {status.label}
-                </strong>
+                {trip.budgetSet && (
+                  <strong className="status" data-level={status.level}>
+                    {status.label}
+                  </strong>
+                )}
               </div>
               <div className="inset balance">
                 <OwnerDots owner="both" />
                 <strong>{balanceText(trip, expenses)}</strong>
               </div>
-              <Gauge value={total} ideal={ideal} limit={limit} level={status.level} />
+              {trip.budgetSet && <Gauge value={total} ideal={ideal} limit={limit} level={status.level} />}
               {over > 0 && <p className="banner">Budget dépassé de {eur(over)}.</p>}
               <div className="stack stack--sm">
                 {CATEGORIES.map((c) => ({ c, v: totalOf(expenses.filter((e) => e.cat === c.id)) }))

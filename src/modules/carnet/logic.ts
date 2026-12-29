@@ -14,26 +14,6 @@ export const eur = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} €
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
 export const totalOf = (expenses: Expense[]) => sum(expenses.map((e) => e.amount))
 
-const WEIGHTS: [CatId, number, string, 'alex' | 'antoine' | 'commun'][] = [
-  ['transport', 0.28, 'Trajet aller-retour', 'alex'],
-  ['logement', 0.4, 'Logement', 'commun'],
-  ['resto', 0.14, 'Restaurants', 'antoine'],
-  ['activites', 0.08, 'Visites', 'alex'],
-  ['courses', 0.04, 'Courses', 'antoine'],
-  ['shopping', 0.03, 'Souvenirs', 'alex'],
-  ['local', 0.03, 'Transports sur place', 'antoine'],
-]
-
-/** Dépenses de démonstration d'un voyage dont seul le total est connu. */
-export function generatedExpenses(trip: Trip, dayLabel: string): Expense[] {
-  let acc = 0
-  return WEIGHTS.map(([cat, weight, label, who], i) => {
-    const amount = i === WEIGHTS.length - 1 ? trip.total - acc : Math.round(trip.total * weight)
-    acc += amount
-    return { id: `${trip.id}-gen${i}`, cat, label, amount, who: trip.owner === 'both' ? who : trip.owner, day: dayLabel, at: i }
-  }).filter((e) => e.amount > 0)
-}
-
 export interface Balance {
   paidByAlex: number
   paidByAntoine: number
