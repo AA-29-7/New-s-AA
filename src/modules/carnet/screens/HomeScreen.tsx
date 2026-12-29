@@ -10,6 +10,7 @@ import { overrun } from '../money'
 import { Backup } from '../parts/Backup'
 import { BASE, ScreenHead, usePrepareOffer } from '../parts/common'
 import { Gauge, OwnerTag, TripSticker, formatRange, shortMonth } from '../parts/bits'
+import { TripSheet } from '../parts/TripSheet'
 import { tripDay, daysUntil, useCarnet } from '../store'
 import type { HomeSectionId } from '../types'
 
@@ -37,6 +38,8 @@ export function HomeScreen() {
   const { pref, setPref } = useTheme()
   const prepare = usePrepareOffer()
   const [custom, setCustom] = useState(false)
+  /** « Le suivant » de la frise : le choix, puis la création à la main. */
+  const [following, setFollowing] = useState<'choose' | 'create'>()
 
   const next = carnet.nextTrip
   const { me } = usePerson()
@@ -112,11 +115,11 @@ export function HomeScreen() {
               <span className="frise__date">J-{days}</span>
             </Link>
           )}
-          <Link to={`${BASE}/discover`} className="frise__item frise__item--unknown">
+          <button type="button" className="frise__item frise__item--unknown" onClick={() => setFollowing('choose')}>
             <span className="frise__q">?</span>
             <span className="frise__name">Le suivant</span>
-            <span className="frise__date">Discover</span>
-          </Link>
+            <span className="frise__date">À choisir</span>
+          </button>
         </div>
       </section>
     ),
@@ -297,6 +300,15 @@ export function HomeScreen() {
         </button>
       </Sheet>
       <Backup />
+      <Sheet open={following === 'choose'} onClose={() => setFollowing(undefined)} title="Le suivant" closeLabel="Annuler">
+        <button type="button" className="btn btn--primary btn--block" onClick={() => setFollowing('create')}>
+          J’ai déjà une idée !
+        </button>
+        <Link to={`${BASE}/discover`} className="btn btn--secondary btn--block">
+          Pas d’inspi ? On discover !
+        </Link>
+      </Sheet>
+      <TripSheet open={following === 'create'} onClose={() => setFollowing(undefined)} />
     </div>
   )
 }

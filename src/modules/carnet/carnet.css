@@ -258,6 +258,12 @@
   gap: var(--space-1);
   color: var(--color-ink);
   text-align: center;
+  /* « Le suivant » est un bouton : même allure que les liens voisins. */
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
 }
 .frise__item:hover {
   color: var(--color-ink);
