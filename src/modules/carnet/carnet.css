@@ -1270,7 +1270,7 @@
   position: relative;
   display: block;
 }
-.datefield__text {
+.datefield .datefield__text {
   display: flex;
   align-items: center;
 }
