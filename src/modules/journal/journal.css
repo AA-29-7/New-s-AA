@@ -14,6 +14,7 @@
   gap: var(--space-4);
   color: var(--journal-ink);
   background: var(--journal-bg);
+  padding: var(--space-3);
   border-radius: var(--radius-lg);
 }
 .journal__head,

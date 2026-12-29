@@ -283,3 +283,10 @@
 ## 2026-12-29 — Carnet : émoji de la frise selon la destination
 - Décision : dans la frise, l'émoji est déduit à l'affichage (symbole de la ville, sinon drapeau du pays,
   sinon l'émoji du voyage). Rien n'est réécrit en base ; les autres écrans sont inchangés.
+
+## 2026-12-29 — Journal, lot 1
+- Décision : page du jour (humeurs, fierté, journée, question), calendrier et série avec un joker par semaine.
+- Pas de chiffrement : la personne qui gère la base peut techniquement lire. Écarté : phrase secrète
+  (un oubli ferait tout perdre).
+- Humeurs ajoutées rangées dans `journalEntries` : privées sans nouvelle collection ni règle.
+- Plus tard : vide ton sac, gratitudes, code, rappel, statistiques détaillées, photos, recherche, export en livre.
