@@ -357,9 +357,12 @@ export const newLineLabel = (step: StepId, count: number) => `${step === 'itin' 
 export function preparableIds(ids: string[], trips: Trip[], today: Date, me: Person): string[] {
   return ids.filter((id) => {
     const t = trips.find((x) => x.id === id)
-    return !!t && !t.state && !isPast(t, today) && canManage(t, me)
+    return !!t && canPrepare(t, today, me)
   })
 }
+
+/** Un voyage se prépare tant qu'il n'est ni mis de côté ni terminé, par qui peut le gérer. */
+export const canPrepare = (t: Trip, today: Date, me: Person) => !t.state && !isPast(t, today) && canManage(t, me)
 
 export const canManage = (t: Pick<Trip, 'owner'>, me: Person) => t.owner === 'both' || t.owner === me
 

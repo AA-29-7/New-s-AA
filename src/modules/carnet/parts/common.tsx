@@ -2,10 +2,11 @@ import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../../../shared/ui'
 import { blankPrep } from '../data/demo'
+import { BASE } from '../paths'
 import { useCarnet } from '../store'
 import type { Offer, PrepTrip } from '../types'
 
-export const BASE = '/carnet'
+export { BASE }
 
 /** En-tête d'écran : repère, titre, action à droite. */
 export function ScreenHead({ eyebrow, title, lead, action }: { eyebrow: string; title: string; lead?: ReactNode; action?: ReactNode }) {
