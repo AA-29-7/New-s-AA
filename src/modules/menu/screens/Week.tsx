@@ -29,7 +29,9 @@ function MealPicker({ menu, date, slot, onClose }: { menu: Menu; date: string; s
         className="menu__inline"
         onSubmit={(e) => {
           e.preventDefault()
-          choose(null, text)
+          // Champ vide : on referme sans toucher à la case (« Vider cette case » sert à effacer).
+          if (text.trim()) choose(null, text)
+          else onClose()
         }}
       >
         <input className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder="Écrire un plat" aria-label="Plat" />

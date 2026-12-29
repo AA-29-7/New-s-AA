@@ -4,7 +4,6 @@
  */
 import { fold, safeLink, score } from './logic.ts'
 
-export const PROFILE_MARK = '=== Partie automatique (réécrite chaque semaine) ==='
 const KEEP_MS = 21 * 24 * 60 * 60 * 1000
 const MAX_ADDED = 10
 
@@ -60,12 +59,8 @@ export function planIdeas(
   return { add, expire, complete: file.fills.filter((f) => empty.has(f.id)) }
 }
 
-/** Le document garde tout ce qui précède le repère (écrit à la main) et refait le reste. */
-export function buildProfile(
-  previous: string,
-  data: { exclude: string[]; recipes: StoredRecipe[]; meals: { recipeId?: string | null }[] },
-): string {
-  const manual = previous.split(PROFILE_MARK)[0].trim()
+/** Contenu du document « Profil Menu (auto) ». La partie écrite à la main vit dans un autre document. */
+export function buildProfile(data: { exclude: string[]; recipes: StoredRecipe[]; meals: { recipeId?: string | null }[] }): string {
   const names = (rows: StoredRecipe[]) => rows.map((r) => r.name).filter(Boolean).join(', ') || '—'
   const count = new Map<string, number>()
   for (const m of data.meals) if (m.recipeId) count.set(m.recipeId, (count.get(m.recipeId) ?? 0) + 1)
@@ -76,9 +71,8 @@ export function buildProfile(
     .map((r) => `${r.name} (${count.get(r.id)})`)
   const pending = data.recipes.filter((r) => !r.ingredients?.length && r.legend)
   return [
-    manual,
+    'Réécrit chaque semaine : écrivez vos envies dans « Profil Menu », pas ici.',
     '',
-    PROFILE_MARK,
     `À éviter : ${data.exclude.join(', ') || '—'}`,
     `Aimés : ${names(data.recipes.filter((r) => score(r.votes) > 0))}`,
     `Pas aimés : ${names(data.recipes.filter((r) => score(r.votes) < 0))}`,

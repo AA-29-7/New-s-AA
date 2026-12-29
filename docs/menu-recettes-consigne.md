@@ -15,9 +15,9 @@
 
 Tu cherches des idées de recettes pour l'application Menu. Personne ne lit cette session : ne pose aucune question.
 
-**Profil.** Dans Google Drive, dossier « Menu (Le QG) », lis le document « Profil Menu » : la partie du haut
-(écrite à la main) et la partie automatique. Respecte les ingrédients à éviter. Ne recopie jamais ce contenu
-dans le dépôt, un message de commit ou ta réponse.
+**Profil.** Dans Google Drive, dossier « Menu (Le QG) », lis les documents « Profil Menu » (écrit à la main) et
+« Profil Menu (auto) » (notes et recettes). Respecte les ingrédients à éviter des deux. Ne les modifie pas et ne
+recopie jamais leur contenu dans le dépôt, un message de commit ou ta réponse.
 
 **Recherche.** 5 à 10 plats différents de ceux déjà dans les recettes, adaptés au profil, de saison. Recherche
 web seulement. Chaque recette vient d'une page lue : n'invente ni lien ni ingrédient.

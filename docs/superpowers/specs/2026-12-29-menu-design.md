@@ -37,8 +37,9 @@ Aucun accès officiel aux publications enregistrées : pas d'import automatique 
 
 ## Tâche planifiée et profil (Google Drive)
 Un dossier Drive « Menu (Le QG) », partagé avec le compte de service Firebase déjà en place, contient :
-- le document « Profil Menu » : une partie écrite à la main (budget, envies), puis une partie réécrite par
-  l'action (ingrédients à éviter, plats aimés, pas aimés, souvent cuisinés, légendes à mettre au propre) ;
+- « Profil Menu » : écrit à la main (budget, envies), jamais réécrit ;
+- « Profil Menu (auto) » : réécrit par l'action (ingrédients à éviter, plats aimés, pas aimés, souvent cuisinés,
+  légendes à mettre au propre) ;
 - les fichiers `recettes-AAAA-MM-JJ.json` déposés par la tâche.
 
 Une fois par semaine, la tâche lit le profil, cherche 5 à 10 recettes, dépose le fichier dans le dossier,

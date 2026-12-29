@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildProfile, parseFile, planIdeas, PROFILE_MARK } from '../../src/modules/menu/ideas'
+import { buildProfile, parseFile, planIdeas } from '../../src/modules/menu/ideas'
 
 const DAY = 86400000
 const now = Date.UTC(2027, 0, 30)
@@ -55,18 +55,11 @@ describe('profil', () => {
     meals: [{ recipeId: 'r1' }, { recipeId: 'r1' }],
   }
   it('résume les goûts et les légendes à mettre au propre', () => {
-    const text = buildProfile('Budget : serré', data)
-    expect(text.startsWith('Budget : serré')).toBe(true)
+    const text = buildProfile(data)
     expect(text).toContain('À éviter : ail')
     expect(text).toContain('Aimés : Bo bun')
     expect(text).toContain('Pas aimés : Gratin')
     expect(text).toContain('Souvent cuisinés : Bo bun (2)')
     expect(text).toContain('id r3')
-  })
-  it('garde la partie écrite à la main et remplace seulement la partie automatique', () => {
-    const second = buildProfile(buildProfile('Envie de plats viet', data), { ...data, exclude: ['oignon'] })
-    expect(second.startsWith('Envie de plats viet')).toBe(true)
-    expect(second.split(PROFILE_MARK)).toHaveLength(2)
-    expect(second).not.toContain('À éviter : ail')
   })
 })

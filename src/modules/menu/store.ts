@@ -10,6 +10,7 @@ import type { Idea, Meal, Recipe, Settings, ShoppingDoc, Slot } from './types'
 const fire = (p: Promise<unknown>) => void p.catch((e) => console.error('Écriture refusée', e))
 const SETTINGS_ID = 'menu_foyer'
 const COMMON = { ownerId: null }
+export type RecipeFields = Pick<Recipe, 'name' | 'ingredients' | 'steps' | 'link' | 'legend'>
 
 export function useMenu() {
   const { me } = usePerson()
@@ -25,7 +26,11 @@ export function useMenu() {
   const settingsRepo = useRepo<Settings>('menuSettings')
 
   return useMemo(() => {
-    const recipes = [...recipeDocs.docs].sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+    // Un document sans nom (écriture partielle) est ignoré plutôt que de faire tomber l'appli.
+    const recipes = recipeDocs.docs
+      .filter((r) => r.name)
+      .map((r) => ({ ...r, ingredients: r.ingredients ?? [], votes: r.votes ?? {}, steps: r.steps ?? '', link: r.link ?? '', legend: r.legend ?? '' }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
     const meals = mealDocs.docs
     const exclude = settingsDocs.docs.find((d) => d.id === SETTINGS_ID)?.exclude ?? []
     const week = weekStart(new Date())
@@ -44,14 +49,17 @@ export function useMenu() {
         if (!value.recipeId && !value.text.trim()) fire(mealsRepo.remove(id))
         else fire(mealsRepo.upsert(id, { date, slot, recipeId: value.recipeId, text: value.text.trim(), ...COMMON }))
       },
-      /** Crée ou remplace une recette ; renvoie tout de suite, même hors connexion. */
-      saveRecipe(id: string | null, data: Pick<Recipe, 'name' | 'ingredients' | 'steps' | 'link' | 'legend'>) {
-        const key = id ?? `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
-        fire(recipesRepo.upsert(key, { ...data, ...COMMON }))
-        return key
+      createRecipe(data: RecipeFields) {
+        const id = `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+        fire(recipesRepo.upsert(id, { ...data, ...COMMON }))
       },
+      /** N'envoie que les champs modifiés : ce que l'autre téléphone a écrit entre-temps est gardé. */
+      editRecipe(id: string, changed: Partial<RecipeFields>) {
+        if (Object.keys(changed).length) fire(recipesRepo.edit(id, changed))
+      },
+      /** `edit` ne recrée jamais un document supprimé. */
       vote(id: string, value: number) {
-        fire(recipesRepo.upsert(id, { votes: { [me]: value }, ...COMMON }))
+        fire(recipesRepo.edit(id, { votes: { [me]: value } }))
       },
       removeRecipe(id: string) {
         fire(recipesRepo.remove(id))
@@ -69,13 +77,14 @@ export function useMenu() {
       keepIdea(idea: WithId<Idea>) {
         const { name, ingredients, steps, link } = idea
         fire(recipesRepo.upsert(`idee_${idea.id}`, { name, ingredients, steps, link, legend: '', ...COMMON }))
-        fire(ideasRepo.upsert(idea.id, { status: 'kept', ...COMMON }))
+        fire(ideasRepo.edit(idea.id, { status: 'kept' }))
       },
       refuseIdea(id: string) {
-        fire(ideasRepo.upsert(id, { status: 'refused', ...COMMON }))
+        fire(ideasRepo.edit(id, { status: 'refused' }))
       },
-      setExclude(list: string[]) {
-        fire(settingsRepo.upsert(SETTINGS_ID, { exclude: list, ...COMMON }))
+      /** Ajout ou retrait d'une seule valeur : deux téléphones ne s'écrasent pas. */
+      toggleExclude(value: string, on: boolean) {
+        fire(settingsRepo.arrayToggle(SETTINGS_ID, 'exclude', value, on, COMMON))
       },
     }
   }, [me, recipeDocs, mealDocs.docs, itemDocs.docs, ideaDocs.docs, settingsDocs.docs, mealDocs.loading, itemDocs.loading, ideaDocs.loading, settingsDocs.loading, recipeDocs.loading, recipeDocs.docs])

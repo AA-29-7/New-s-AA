@@ -75,7 +75,7 @@ export function RecipesScreen() {
         <h2 className="eyebrow">Ingrédients à éviter</h2>
         <div className="chips chips--wrap">
           {menu.exclude.map((e) => (
-            <Chip key={e} onClick={() => menu.setExclude(menu.exclude.filter((x) => x !== e))} aria-label={`Retirer ${e}`}>
+            <Chip key={e} onClick={() => menu.toggleExclude(e, false)} aria-label={`Retirer ${e}`}>
               {e} ✕
             </Chip>
           ))}
@@ -84,7 +84,7 @@ export function RecipesScreen() {
           className="menu__inline"
           onSubmit={(e) => {
             e.preventDefault()
-            if (ban.trim() && !menu.exclude.includes(ban.trim())) menu.setExclude([...menu.exclude, ban.trim()])
+            if (ban.trim()) menu.toggleExclude(ban.trim(), true)
             setBan('')
           }}
         >

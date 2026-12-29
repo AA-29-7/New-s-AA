@@ -10,7 +10,8 @@ const hid = process.env.HID || 'foyer'
 const folder = process.env.MENU_DRIVE_FOLDER_ID
 const DRIVE = 'https://www.googleapis.com/drive/v3/files'
 const DOC = 'application/vnd.google-apps.document'
-const PROFILE = 'Profil Menu'
+// Seul ce document est réécrit ; « Profil Menu », écrit à la main, n'est jamais touché.
+const PROFILE = 'Profil Menu (auto)'
 /** Erreur dont le message peut être affiché sans rien révéler. */
 class Known extends Error {}
 
@@ -61,7 +62,7 @@ async function main() {
     method: 'PATCH',
     params: { uploadType: 'media' },
     headers: { 'Content-Type': 'text/plain; charset=UTF-8' },
-    body: buildProfile(await read(profile), store),
+    body: buildProfile(store),
   })
   console.log('Profil mis à jour.')
   if (failed) throw failed

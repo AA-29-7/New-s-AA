@@ -22,6 +22,8 @@ export function RecipeSheet({
   const [ingredients, setIngredients] = useState(recipe?.ingredients.join('\n') ?? '')
   const [steps, setSteps] = useState(recipe?.steps ?? '')
   const [legend, setLegend] = useState(recipe?.legend ?? '')
+  /** Valeurs à l'ouverture : seuls les champs que la personne a changés seront envoyés. */
+  const [initial] = useState(() => ({ name, link, ingredients, steps, legend }))
   const lines = cleanLegend(ingredients)
   const avoid = excluded(lines, menu.exclude)
   const vote = recipe?.votes?.[menu.me] ?? 0
@@ -32,7 +34,13 @@ export function RecipeSheet({
         onSubmit={(e) => {
           e.preventDefault()
           if (!name.trim()) return
-          menu.saveRecipe(recipe?.id ?? null, { name: name.trim(), link: safeLink(link), ingredients: lines, steps, legend: legend.trim() })
+          const data = { name: name.trim(), link: safeLink(link), ingredients: lines, steps, legend: legend.trim() }
+          if (!recipe) menu.createRecipe(data)
+          else {
+            const now = { name, link, ingredients, steps, legend }
+            const changed = (Object.keys(now) as (keyof typeof now)[]).filter((k) => now[k] !== initial[k])
+            menu.editRecipe(recipe.id, Object.fromEntries(changed.map((k) => [k, data[k]])))
+          }
           onClose()
         }}
       >
