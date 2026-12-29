@@ -279,3 +279,7 @@
   réglages de plus).
 - Instagram : raccourci iPhone ou partage Android qui ouvre l'ajout ; pas d'accès aux enregistrements.
 - **Risques acceptés** : la tâche a accès à tout le Drive de son propriétaire et peut écrire dans le dépôt.
+
+## 2026-12-29 — Carnet : émoji de la frise selon la destination
+- Décision : dans la frise, l'émoji est déduit à l'affichage (symbole de la ville, sinon drapeau du pays,
+  sinon l'émoji du voyage). Rien n'est réécrit en base ; les autres écrans sont inchangés.

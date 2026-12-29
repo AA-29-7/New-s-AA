@@ -10,6 +10,7 @@ import { overrun } from '../money'
 import { Backup } from '../parts/Backup'
 import { BASE, ScreenHead, usePrepareOffer } from '../parts/common'
 import { stepPath, tripPath } from '../paths'
+import { destinationEmoji } from '../destination'
 import { Gauge, OwnerTag, TripSticker, formatRange, shortMonth } from '../parts/bits'
 import { TripSheet } from '../parts/TripSheet'
 import { tripDay, daysUntil, useCarnet } from '../store'
@@ -111,14 +112,14 @@ export function HomeScreen() {
           </button>
           {next && (
             <Link to={tripPath(next.id)} state={{ from: 'home' }} className="frise__item frise__item--next">
-              <Sticker emoji={next.emoji} color={next.color} size={44} />
+              <Sticker emoji={destinationEmoji(next)} color={next.color} size={44} />
               <span className="frise__name">{next.name}</span>
               <span className="frise__date">J-{days}</span>
             </Link>
           )}
           {carnet.friseTrips.map((t) => (
             <Link key={t.id} to={`${BASE}/voyages/${t.id}`} state={{ from: 'home' }} className="frise__item">
-              <TripSticker trip={t} />
+              <TripSticker trip={{ ...t, emoji: destinationEmoji(t) }} />
               <span className="frise__name">{t.name}</span>
               <span className="frise__date">{shortMonth(t.start)}</span>
             </Link>
