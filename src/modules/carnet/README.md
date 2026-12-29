@@ -15,7 +15,9 @@ Préparer, vivre et garder en mémoire les voyages. Spécification :
   `userPrefs` privé) via les hooks de `src/lib/data/` ; fournisseur unique `CarnetProvider`.
   `docs.ts` : types de documents et conversions pures (Firestore refuse les tableaux imbriqués).
   `imageResize.ts` : photos redimensionnées à 1280 px max en JPEG, < 1 Mo, stockées dans `tripPhotos`.
-- `data/demo.ts` : données de démonstration du prototype, semées dans Firestore si `VITE_SEED_DEMO=true`.
+- `sheet.ts` / `sheetFile.ts` : « Importer mon Excel » (.xlsx ou son PDF), testés dans `tests/unit/sheet.test.ts`
+  avec des données inventées ; `demoCleanup.ts` repère les anciens voyages fictifs à effacer.
+- `data/demo.ts` : catégories et valeurs par défaut ; les voyages fictifs ne servent plus qu'au nettoyage et aux tests.
 
-À faire : création / modification d'un voyage, import de l'Excel, génération IA dans l'app,
+À faire : génération IA dans l'app,
 partage en lecture, convertisseur.

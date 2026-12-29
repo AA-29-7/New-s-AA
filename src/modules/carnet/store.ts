@@ -6,7 +6,7 @@ import { usePerson, type Owner } from '../../shared/person'
 import { blankPrep, DEFAULT_PREFS } from './data/demo'
 import type { ImportRow } from './importer'
 import { frozenDiff } from './money'
-import { balance, withDates, copyTrip, daysUntil, duplicatePrep, generatedExpenses, newTrip, onsiteTrip, preparableIds, selectTrips } from './logic'
+import { balance, withDates, copyTrip, daysUntil, duplicatePrep, newTrip, onsiteTrip, continentOf, preparableIds, selectTrips } from './logic'
 import {
   ownerUid,
   offerToDoc,
@@ -25,6 +25,7 @@ import {
   type TripDoc,
 } from './docs'
 import { resizeImage } from './imageResize'
+import { datesOf, planExpenses, tripDocId, type SheetTrip } from './sheet'
 import type { CatId, Expense, Notebook, NotebookPage, Offer, Photo, Prefs, PrepTrip, Step, Trip } from './types'
 
 const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -71,12 +72,11 @@ function useCarnetData() {
     const expensesByTrip = new Map<string, Expense[]>()
     for (const d of expenseDocs.docs) {
       const list = expensesByTrip.get(d.tripId) ?? []
-      list.push({ id: d.id, cat: d.cat, label: d.label, amount: d.amount, who: d.who, day: d.day, share: d.share, orig: d.orig, at: d.at ?? 0, pending: d.pending })
+      list.push({ id: d.id, cat: d.cat, label: d.label, amount: d.amount, who: d.who, day: d.day, share: d.share, orig: d.orig, note: d.note, at: d.at ?? 0, pending: d.pending })
       expensesByTrip.set(d.tripId, list)
     }
     for (const list of expensesByTrip.values()) list.sort((a, b) => a.at - b.at)
-    /** Dépenses saisies ; à défaut, dépenses générées d'après le total (voyages passés de démonstration). */
-    const expensesOf = (trip: Trip): Expense[] => expensesByTrip.get(trip.id) ?? generatedExpenses(trip, shortMonth(trip.start))
+    const expensesOf = (trip: Trip): Expense[] => expensesByTrip.get(trip.id) ?? []
 
     const preps: Record<string, PrepTrip> = {}
     const prepAt: Record<string, number> = {}
@@ -160,14 +160,9 @@ function useCarnetData() {
       state: { preps, prepOrder, ...prefs, settled: Object.fromEntries(trips.map((t) => [t.id, !!t.settled])) },
       setPrefs,
 
-      /** Ajoute une dépense ; sur un voyage sans détail saisi, le détail généré devient réel d'abord. */
+      /** Ajoute une dépense. */
       addExpense: (trip: Trip, e: Omit<Expense, 'id' | 'at' | 'pending'>) => {
         const base = Date.now()
-        if (!expensesByTrip.has(trip.id)) {
-          generatedExpenses(trip, shortMonth(trip.start)).forEach(({ id, pending: _p, ...g }) =>
-            fire(expensesRepo.upsert(id, { ...g, tripId: trip.id, ownerId: null })),
-          )
-        }
         fire(expensesRepo.upsert(newId('e'), { ...e, tripId: trip.id, at: base, ownerId: null }))
         freezeSettlement(trip)
         setPrefs({ lastCat: e.cat as CatId })
@@ -196,6 +191,36 @@ function useCarnetData() {
         freezeSettlement(trip)
         fire(expensesRepo.remove(id))
       },
+      /** Écrit les voyages du classeur ; réimporter met à jour les mêmes documents. */
+      importSheet: (items: { sheet: SheetTrip; existing?: Trip; year: number; removeStale: boolean }[]) => {
+        const now = Date.now()
+        for (const { sheet, existing, year, removeStale } of items) {
+          const id = existing?.id ?? tripDocId(sheet, year)
+          // Un voyage déjà là garde son année ; les jours et mois suivent le classeur.
+          const dates = datesOf(sheet, existing?.start ? Number(existing.start.slice(0, 4)) : year)
+          if (existing) {
+            freezeSettlement(existing)
+            const moved = dates.start !== existing.start || dates.end !== existing.end
+            fire(tripsRepo.edit(id, { comment: sheet.comment, ...(moved ? dates : {}), ...(existing.country ? {} : { country: sheet.country, continent: continentOf(sheet.country) }) }))
+            if (moved) setPrep(id, (p) => ({ ...p, steps: p.steps.map((st) => (st.id === 'dates' ? withDates(st, { ...existing, ...dates }) : st)) }))
+          } else {
+            const trip = { ...newTrip(id, sheet.name, 'both', dates.start, dates.end, sheet.country), comment: sheet.comment }
+            const draft = blankPrep(id, trip.name)
+            putTrip(trip, { ...draft, steps: draft.steps.map((st) => (st.id === 'dates' ? withDates(st, trip) : st)) })
+          }
+          const plan = planExpenses(id, sheet.lines, expensesByTrip.get(id) ?? [])
+          const day = dates.start ? shortMonth(dates.start) : ''
+          const fields = ({ name, cat, amount, note, orig }: SheetTrip['lines'][number]) => ({ label: name, cat, amount, note, day, orig: orig ?? null })
+          plan.create.forEach(({ id: expenseId, line }, i) =>
+            fire(expensesRepo.upsert(expenseId, { ...fields(line), who: line.who, tripId: id, at: now + i, ownerId: null })),
+          )
+          // Qui a payé et la répartition, corrigés dans l'appli, sont conservés.
+          for (const { id: expenseId, line } of plan.update) fire(expensesRepo.edit(expenseId, fields(line)))
+          if (removeStale) for (const expenseId of plan.remove) fire(expensesRepo.remove(expenseId))
+        }
+      },
+      /** Pages écrites d'un voyage (sert à ne pas effacer un voyage annoté). */
+      notebookPagesOf: (tripId: string) => noteDocs.docs.filter((d) => d.tripId === tripId),
       setBudget: (tripId: string, ideal: number, limit: number) => {
         if (trips.some((t) => t.id === tripId)) fire(tripsRepo.edit(tripId, { ideal, limit, budgetSet: true }))
         setPrep(tripId, (p) => ({ ...p, ideal, limit }))
@@ -245,7 +270,8 @@ function useCarnetData() {
       /** Supprime le voyage et tout ce qui s'y rattache, sans attendre le réseau. */
       deleteTrip: async (id: string) => {
         fire(tripsRepo.remove(id))
-        fire(prepsRepo.remove(id))
+        // Supprimer un document absent est refusé par les règles.
+        if (preps[id]) fire(prepsRepo.remove(id))
         setOptimistic(({ [id]: _gone, ...rest }) => rest)
         for (const d of expenseDocs.docs) if (d.tripId === id) fire(expensesRepo.remove(d.id))
         for (const d of noteDocs.docs) if (d.tripId === id) fire(notesRepo.remove(d.id))

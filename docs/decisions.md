@@ -241,3 +241,16 @@
 - Le dépôt est public : les offres déposées sont visibles.
 - **Risque accepté** : la tâche lit des pages web et peut écrire dans le dépôt ; détournée, elle pourrait modifier un
   workflow et atteindre la clé. La consigne le limite, sans barrière technique.
+
+## 2026-12-29 — Carnet : « Importer mon Excel »
+
+- Le classeur « Récap des budgets des voyages » (.xlsx, ou son PDF) se lit sur le téléphone, depuis « Nos voyages ».
+  Écarté : ranger les données dans le dépôt (public) ou les pousser par une action GitHub.
+- Une dépense par ligne du classeur (identifiant fixe) : réimporter met à jour sans doublon. Les dépenses saisies
+  dans l'appli restent ; « payé par » et la répartition corrigés à la main sont conservés.
+- L'année n'est pas dans le classeur : déduite de l'ordre des voyages (du plus ancien au plus récent), modifiable.
+- Payé par : compte commun, sauf les lignes « … a avancé », laissées à rembourser.
+- Quand le total écrit dans une feuille diffère de la somme des lignes, les lignes font foi et l’écart est affiché.
+- Les voyages de démonstration restés en base s'effacent depuis le même écran. Plus de ventilation inventée d'après
+  un total, ni de jauge sans budget choisi.
+- Nouvelle dépendance : `pdfjs-dist` (chargée seulement pour lire un PDF).

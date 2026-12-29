@@ -24,6 +24,8 @@ export interface Expense {
   share?: number
   /** Saisie dans la devise du voyage ; `amount` reste en euros. */
   orig?: { amount: number; currency: string } | null
+  /** Détail de la ligne, repris du classeur. */
+  note?: string
   /** Ordre de saisie (millisecondes) ; les plus récentes sont en bas. */
   at: number
   /** Saisie hors connexion, pas encore envoyée (posé à la lecture). */
@@ -45,6 +47,8 @@ export interface Trip {
   color: StickerColor
   rotate: number
   memory: string
+  /** Commentaire repris du classeur. */
+  comment?: string
   /** Total des dépenses de démonstration quand le détail n'est pas saisi. */
   total: number
   ideal?: number

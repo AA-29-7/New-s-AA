@@ -7,7 +7,6 @@ import {
   balanceText,
   budgetStatus,
   gaugePosition,
-  generatedExpenses,
   importResponse,
   matchesFilters,
   copyTrip,
@@ -66,10 +65,6 @@ describe('budget', () => {
     expect(gaugePosition(5000, 1000)).toBe(1)
     expect(gaugePosition(575, 1000)).toBeCloseTo(0.5)
   })
-  it('répartit un total connu sans perdre un euro', () => {
-    const t = TRIPS.find((x) => x.id === 'cph')!
-    expect(totalOf(generatedExpenses(t, 'août 2025'))).toBe(t.total)
-  })
 })
 
 describe('étapes de préparation', () => {
@@ -99,7 +94,7 @@ describe('statistiques et Discover', () => {
   it('compte les jours, pays et continents', () => {
     expect(tripDays(rome)).toBe(5)
     const past = TRIPS.filter((t) => t.owner === 'both' && t.id !== 'lisbonne')
-    const s = tripStats(past, (t) => (t.id === 'rome' ? ROME_EXPENSES : generatedExpenses(t, '')))
+    const s = tripStats(past, (t) => (t.id === 'rome' ? ROME_EXPENSES : [{ id: t.id, cat: 'resto' as const, label: '', amount: t.total, who: 'commun' as const, day: '', at: 0 }]))
     expect(s.trips).toBe(5)
     expect(s.continents).toBe(2)
     expect(s.total).toBe(1072 + 1150 + 1890 + 980 + 1240)
