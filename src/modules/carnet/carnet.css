@@ -611,6 +611,9 @@
   padding: var(--space-0) var(--space-1h);
   border-radius: var(--radius-pill);
   white-space: nowrap;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .mappin--price {
   height: 30px;

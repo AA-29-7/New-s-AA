@@ -1,4 +1,4 @@
-import { pinFromDoc, pinToDoc } from './steps'
+import { pinsFromDocs, pinToDoc } from './steps'
 import type { BaseDoc, DeepPartial, WithId } from '../../lib/data'
 import type { Owner, Person } from '../../shared/person'
 import { STEP_ORDER } from './data/demo'
@@ -34,7 +34,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 export const encodeStep = (st: Step): StepDoc => ({ ...st, proposals: st.proposals.map((lines) => ({ lines })) })
 export const decodeStep = (d: StepDoc): Step => ({ ...d, proposals: (d.proposals ?? []).map((p) => p.lines ?? []) })
-export const toTrip = (d: WithId<TripDoc>): Trip => ({ name: '', start: '', end: '', memory: '', itinerary: [], ...(d as object), pins: (d.pins ?? []).map(pinFromDoc) }) as unknown as Trip
+export const toTrip = (d: WithId<TripDoc>): Trip => ({ name: '', start: '', end: '', memory: '', itinerary: [], ...(d as object), pins: pinsFromDocs(d.pins ?? []) }) as unknown as Trip
 export const tripToDoc = ({ id: _id, pins, ...t }: Trip, ownerId: string | null) => ({ ...t, pins: pins.map(pinToDoc), ownerId })
 
 /** `ownerId` Firestore d'un voyage et de sa préparation : null = commun. */

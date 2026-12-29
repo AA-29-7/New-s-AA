@@ -68,7 +68,7 @@ export function TripMap({ pins, variant = 'pins', height = 240, line = false }: 
       if (fitted.current !== extent && latest.current.length > 0) {
         fitted.current = extent
         m.invalidateSize()
-        m.fitBounds(L.latLngBounds(latest.current.map((p) => [p.lat, p.lon])), { padding: [36, 36], maxZoom: 14 })
+        m.fitBounds(L.latLngBounds(latest.current.map((p) => [p.lat, p.lon])), { paddingTopLeft: [36, 36], paddingBottomRight: [variant === 'pins' ? 160 : 36, 36], maxZoom: 14 })
       }
     })
     return () => {

@@ -30,7 +30,7 @@ function PlaceDetail({ trip, pin, canEdit, onClose }: { trip: Trip; pin: Pin; ca
   // La note en attente part à la fermeture : après « Retirer l'étape », elle ferait revenir l'étape.
   const removed = useRef(false)
   const save = (patch: PlaceExtra) => {
-    if (!removed.current) carnet.setPins(trip.id, withExtra(trip.pins, id, patch))
+    if (!removed.current) carnet.setPins(trip.id, (pins) => withExtra(pins, id, patch))
   }
 
   return (
@@ -97,7 +97,7 @@ function PlaceDetail({ trip, pin, canEdit, onClose }: { trip: Trip; pin: Pin; ca
           className="btn btn--danger btn--block"
           onClick={() => {
             removed.current = true
-            carnet.setPins(trip.id, trip.pins.filter((p) => pinId(p) !== id))
+            carnet.setPins(trip.id, (pins) => pins.filter((p) => pinId(p) !== id))
             onClose()
           }}
         >

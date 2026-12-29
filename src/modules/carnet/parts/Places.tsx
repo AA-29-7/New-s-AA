@@ -29,7 +29,7 @@ export function Places({ trip, canEdit, onOpen }: { trip: Trip; canEdit: boolean
       toast('Lieu introuvable : essaie son nom complet avec la ville')
       return
     }
-    carnet.setPins(trip.id, [...trip.pins, [place.label, place.lon, place.lat, { id: newId('l') }]])
+    carnet.setPins(trip.id, (pins) => [...pins, [place.label, place.lon, place.lat, { id: newId('l') }]])
     setText('')
   }
   const download = () => {

@@ -20,10 +20,11 @@ export function parsePlace(input: string): Place | null {
   } catch {
     /* lien mal encodé : on lit tel quel */
   }
-  const isLink = /^https?:\/\//i.test(text)
+  // Un partage peut précéder le lien d'un texte : les coordonnées se lisent dans le lien.
+  const url = /https?:\/\/\S+/i.exec(text)?.[0]
   // Dans un lien, `!3d…!4d…` désigne le lieu ; `@…` n'est que le centre de la vue.
   const exact = /!3d(-?[\d.]+)!4d(-?[\d.]+)/.exec(text)
-  const found = exact ?? (isLink ? (/[?&](?:q|query|ll)=(-?[\d.]+),\s*(-?[\d.]+)/.exec(text) ?? /@(-?[\d.]+),(-?[\d.]+)/.exec(text)) : new RegExp(`^${PAIR.source}$`).exec(text))
+  const found = exact ?? (url ? (/[?&](?:q|query|ll)=(-?[\d.]+),\s*(-?[\d.]+)/.exec(text) ?? /@(-?[\d.]+),(-?[\d.]+)/.exec(text)) : new RegExp(`^${PAIR.source}$`).exec(text))
   if (!found) return null
   const lat = Number(found[1])
   const lon = Number(found[2])
@@ -54,7 +55,7 @@ export function placeQuery(input: string): string | null {
 /** Recherche d'un lieu par son nom dans OpenStreetMap (gratuit, sans clé). */
 export async function findPlace(name: string): Promise<Place | null> {
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(name)}`)
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(name)}`, { signal: AbortSignal.timeout(10_000) })
     const [hit] = (await res.json()) as { lat: string; lon: string }[]
     return hit ? { label: name.trim(), lat: Number(hit.lat), lon: Number(hit.lon) } : null
   } catch {

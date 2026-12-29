@@ -1,3 +1,4 @@
+import { parsePlace } from '../../src/modules/carnet/places'
 import { placeQuery } from '../../src/modules/carnet/places'
 import { describe, expect, it } from 'vitest'
 import { OFFERS } from './offers.fixture'
@@ -335,5 +336,11 @@ describe('nom à chercher depuis un lien Maps', () => {
     expect(placeQuery('https://maps.google.com/?q=Duomo+di+Milano&ftid=1')).toBe('Duomo di Milano')
     expect(placeQuery('https://maps.app.goo.gl/abc')).toBeNull()
     expect(placeQuery('Louvre, Paris')).toBe('Louvre, Paris')
+  })
+})
+
+describe('lien Maps partagé avec un texte', () => {
+  it('lit les coordonnées du lien plutôt que de chercher le texte', () => {
+    expect(parsePlace('Repère placé https://maps.google.com/?q=48.8584,2.2945')).toMatchObject({ lat: 48.8584, lon: 2.2945 })
   })
 })

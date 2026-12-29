@@ -24,3 +24,15 @@ export const mapsUrl = ([, lon, lat]: Pin) => `https://www.google.com/maps/searc
 
 /** Vignette d'un repère : elle entre dans le HTML de la carte, donc seule une image embarquée est admise. */
 export const markerImage = (data?: string): string | undefined => (data && /^data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+$/.test(data) ? data : undefined)
+
+/** Relit les repères d'un voyage. Deux repères au même endroit restent deux étapes ; la première garde ses photos. */
+export function pinsFromDocs(docs: PinDoc[]): Pin[] {
+  const seen = new Map<string, number>()
+  return docs.map((doc) => {
+    const pin = pinFromDoc(doc)
+    const id = pinId(pin)
+    const n = (seen.get(id) ?? 0) + 1
+    seen.set(id, n)
+    return n === 1 ? pin : [pin[0], pin[1], pin[2], { ...pin[3], id: `${id}-${n}` }]
+  })
+}

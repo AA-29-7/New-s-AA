@@ -1,4 +1,4 @@
-import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, createElement, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useCollection, usePeople, useRepo, type DeepPartial } from '../../lib/data'
 import { parseIso } from '../../shared/lib/dates'
 import { useToday } from '../../shared/lib/useToday'
@@ -73,10 +73,14 @@ function useCarnetData() {
 
   const loading = tripDocs.loading || expenseDocs.loading || noteDocs.loading || prepDocs.loading || prefsDocs.loading || offerDocs.loading
 
+  // Étapes à jour, même pour une écriture différée ou après une attente : le tableau est réécrit en entier.
+  const latestTrips = useRef<Trip[]>([])
+
   return useMemo(() => {
     const { sorted: trips, lastTrip, friseTrips } = selectTrips(withPending(tripDocs.docs.map(toTrip), pendingTrips), today)
     const nextTrip = onsiteTrip(trips, today, me)
     const tripById = (id: string | undefined) => trips.find((t) => t.id === id)
+    latestTrips.current = trips
 
     const expensesByTrip = new Map<string, Expense[]>()
     for (const d of expenseDocs.docs) {
@@ -240,7 +244,13 @@ function useCarnetData() {
         if (trips.some((t) => t.id === tripId)) fire(tripsRepo.edit(tripId, { ideal, limit, budgetSet: true }))
         setPrep(tripId, (p) => ({ ...p, ideal, limit }))
       },
-      setPins: (tripId: string, pins: Trip['pins']) => fire(tripsRepo.edit(tripId, { pins: pins.map(pinToDoc) })),
+      setPins: (tripId: string, change: (pins: Trip['pins']) => Trip['pins']) => {
+        const trip = latestTrips.current.find((t) => t.id === tripId)
+        if (!trip) return
+        const pins = change(trip.pins)
+        latestTrips.current = latestTrips.current.map((t) => (t.id === tripId ? { ...t, pins } : t))
+        fire(tripsRepo.edit(tripId, { pins: pins.map(pinToDoc) }))
+      },
       setCurrency: (tripId: string, currency: string | null, rate: number | null) => fire(tripsRepo.edit(tripId, { currency, rate })),
 
       setNotebookMode: (tripId: string, mode: 'free' | 'daily' | null) => {
