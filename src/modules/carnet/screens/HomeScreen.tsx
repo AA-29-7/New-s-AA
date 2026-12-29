@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { longDate } from '../../../shared/lib/dates'
 import { usePerson } from '../../../shared/person'
 import { THEME_OPTIONS, useTheme } from '../../../shared/theme'
 import { ProgressBar, Sheet, Sticker, cx } from '../../../shared/ui'
 import { HOME_SECTIONS } from '../data/demo'
-import { balanceText, canManage, eur, isIdea, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
+import { balanceText, canManage, eur, isIdea, isPast, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
 import { overrun } from '../money'
 import { Backup } from '../parts/Backup'
 import { BASE, ScreenHead, usePrepareOffer } from '../parts/common'
@@ -34,6 +34,7 @@ function useCountUp(target: number) {
 
 export function HomeScreen() {
   const carnet = useCarnet()
+  const navigate = useNavigate()
   const { state } = carnet
   const { pref, setPref } = useTheme()
   const prepare = usePrepareOffer()
@@ -308,7 +309,12 @@ export function HomeScreen() {
           Pas d’inspi ? On discover !
         </Link>
       </Sheet>
-      <TripSheet open={following === 'create'} onClose={() => setFollowing(undefined)} />
+      <TripSheet
+        open={following === 'create'}
+        onClose={() => setFollowing(undefined)}
+        // Le voyage créé s'ouvre, sinon rien ne le montrerait forcément sur l'accueil.
+        onSaved={(id, end) => navigate(end && isPast({ start: end, end }) ? `${BASE}/voyages/${id}` : `${BASE}/preparer/${id}`)}
+      />
     </div>
   )
 }

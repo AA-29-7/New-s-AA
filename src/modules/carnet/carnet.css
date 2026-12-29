@@ -1281,6 +1281,8 @@
   height: 100%;
   opacity: 0;
   cursor: pointer;
+  /* Sous 16 px, l'iPhone zoome quand on touche le champ. */
+  font-size: 16px;
 }
 .datefield:focus-within .datefield__text {
   outline: 2px solid var(--user-base);
