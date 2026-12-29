@@ -151,7 +151,7 @@ function useCarnetData() {
       expensesOf,
       notebookOf,
       /** Offres importées, les plus récentes d'abord. */
-      offers: offerDocs.docs.map(toOffer).sort((a, b) => b.id - a.id),
+      offers: offerDocs.docs.filter((d) => !d.hidden).map(toOffer).sort((a, b) => b.id - a.id),
       addOffers: (offers: Offer[]) => {
         for (const o of offers) fire(offersRepo.upsert(String(o.id), { ...offerToDoc(o), ownerId: null }))
       },

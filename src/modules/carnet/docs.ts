@@ -25,7 +25,7 @@ export type PrepDoc = BaseDoc & {
   activities: Record<string, Activity>
 }
 /** `tripOffers` : offres importées, l'identifiant numérique est aussi celui du document. */
-export type OfferDoc = BaseDoc & Omit<Offer, 'id' | 'coord'> & { n: number; lon?: number; lat?: number }
+export type OfferDoc = BaseDoc & Omit<Offer, 'id' | 'coord'> & { n: number; lon?: number; lat?: number; hidden?: boolean }
 export type PrefsDoc = BaseDoc & Partial<Prefs>
 
 
