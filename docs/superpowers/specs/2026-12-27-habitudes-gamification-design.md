@@ -36,8 +36,9 @@ reminder, createdAt et archivedAt? (dates locales 'YYYY-MM-DD').
   initiale sont abandonnés au profit du compteur.
 
 Cocher deux fois écrit le même identifiant : pas de doublon.
-`habitCategories` est conservée. `habitLogs` et `habitGoals` sont retirées (code,
-règles, export) sans reprise. Un ancien document `habits` sans `type` est ignoré.
+`habitCategories` est conservée. `habitLogs` et `habitGoals` ne sont plus lues par
+l'application mais restent dans les règles et l'export : rien n'est effacé. Un
+ancien document `habits` sans `type` est ignoré, sans être supprimé.
 
 Type non modifiable après création. Modifier la cible recalcule le passé.
 

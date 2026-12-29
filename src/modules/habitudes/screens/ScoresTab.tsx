@@ -1,26 +1,26 @@
 import { useState } from 'react'
 import { addDays, daysInMonth, isoDate, monthYear } from '../../../shared/lib/dates'
-import { PERSONS, nameOf, usePerson, type Person } from '../../../shared/person'
-import { Avatar, Chip, Ring, Segment, StreakPill, Sticker, cssVars, cx } from '../../../shared/ui'
+import { nameOf, usePerson, type Person } from '../../../shared/person'
+import { Chip, Ring, Segment, Sticker, cssVars, cx } from '../../../shared/ui'
 import {
-  checkCount,
-  currentStreak,
-  didOn,
-  duel,
+  doneOn,
   habitRate,
   habitsOf,
   level,
-  longestStreak,
   monthStartOf,
   perfectDays,
   perfectRun,
+  periods,
   ratioOn,
   regularity,
+  streaks,
 } from '../logic'
+import { Streak } from '../parts/Streak'
+import { ScoreCards } from '../parts/ScoreCards'
 import { useHabits } from '../store'
 
 type Period = 'semaine' | 'mois' | 'annee'
-type Scope = 'me' | 'other' | 'us' | 'duel'
+type Scope = 'me' | 'other'
 const DAY_HEAD = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 const MONTH_LETTERS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 const pct = (x: number) => `${Math.round(x * 100)} %`
@@ -48,22 +48,23 @@ function Counters({ items }: { items: { value: string; label: string; onClick?: 
   )
 }
 
-/** Onglet Séries : régularité, récaps, « Nous » et duel. */
-export function SeriesTab({ onStreaks }: { onStreaks: (k: 'cur' | 'rec') => void }) {
+/** Onglet Scores : équipe, duel et séries, puis calendrier et récaps des habitudes quotidiennes. */
+export function ScoresTab({ onStreaks }: { onStreaks: (k: 'cur' | 'rec') => void }) {
   const { me, other } = usePerson()
   const store = useHabits()
   const [period, setPeriod] = useState<Period>('mois')
   const [scope, setScope] = useState<Scope>('me')
-  const monthOnly = scope === 'us' || scope === 'duel'
   const p: Person = scope === 'other' ? other : me
   const today = store.today
-  const H = store.habits
+  // Les archivées restent dans le calendrier et les récaps des jours passés.
+  const H = store.allHabits
   const hist = store.history
-  const mine = habitsOf(H, p)
-  const streakOf = (h: (typeof H)[number]) => currentStreak(h, hist[h.id] ?? {}, h.owner === 'both' ? p : h.owner, today)
-  const curMax = Math.max(0, ...mine.map(streakOf))
-  const recMax = Math.max(0, ...mine.map((h) => longestStreak(h, hist[h.id] ?? {}, p, today)))
-  const effective: Period = monthOnly ? 'mois' : period
+  const mine = habitsOf(store.habits, p).filter((h) => h.type !== 'goal')
+  // Les maximums mêlent jours et semaines : on ne garde que les habitudes quotidiennes.
+  const dailies = mine.filter((h) => h.type !== 'weekly')
+  const streak = (h: (typeof H)[number]) => streaks(periods(h, hist[h.id] ?? {}, today))
+  const curMax = Math.max(0, ...dailies.map((h) => streak(h).current))
+  const recMax = Math.max(0, ...dailies.map((h) => streak(h).best))
 
   const month = () => {
     const start = monthStartOf(today)
@@ -71,7 +72,7 @@ export function SeriesTab({ onStreaks }: { onStreaks: (k: 'cur' | 'rec') => void
     const lead = (start.getDay() + 6) % 7
     const cells = [...Array.from({ length: lead }, () => null), ...Array.from({ length: n }, (_, i) => addDays(start, i))]
     const top = mine
-      .map((h) => ({ h, n: streakOf(h) }))
+      .map((h) => ({ h, n: streak(h).current }))
       .sort((a, b) => b.n - a.n)
       .slice(0, 4)
     return (
@@ -89,8 +90,8 @@ export function SeriesTab({ onStreaks }: { onStreaks: (k: 'cur' | 'rec') => void
             {top.map(({ h, n }, i) => (
               <div key={h.id} className={cx('row', i === 0 && 'row--first')}>
                 <Sticker emoji={h.emoji} color={store.colorOf(h)} size={34} />
-                <span className="row__body row__title">{h.title}</span>
-                <StreakPill days={n} />
+                <span className="row__body row__title">{h.nom}</span>
+                <Streak habit={h} n={n} />
               </div>
             ))}
           </section>
@@ -154,10 +155,16 @@ export function SeriesTab({ onStreaks }: { onStreaks: (k: 'cur' | 'rec') => void
             return { label, value: regularity(H, hist, p, s, e) }
           })
     const tops = mine
-      .map((h) => ({ h, r: habitRate(h, hist, p, from, today) }))
+      .flatMap((h) => {
+        const r = habitRate(h, hist, p, from, today)
+        return r == null ? [] : [{ h, r }]
+      })
       .sort((a, b) => b.r - a.r)
       .slice(0, 3)
-    const checks = checkCount(H, hist, p, from, today)
+    const checks = dailies.reduce(
+      (n, h) => n + Object.keys(hist[h.id] ?? {}).filter((iso) => iso >= isoDate(from) && doneOn(h, hist[h.id], iso, p)).length,
+      0,
+    )
     const title =
       kind === 'semaine'
         ? `Du ${weekStart.getDate()} au ${addDays(weekStart, 6).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`
@@ -215,7 +222,7 @@ export function SeriesTab({ onStreaks }: { onStreaks: (k: 'cur' | 'rec') => void
               <div key={h.id} className="htop">
                 <Sticker emoji={h.emoji} color={store.colorOf(h)} size={30} />
                 <span className="row__body">
-                  <span className="row__title hblock">{h.title}</span>
+                  <span className="row__title hblock">{h.nom}</span>
                   <span className="htop__bar" data-person={p}>
                     <span style={cssVars({ '--w': r })} />
                   </span>
@@ -229,144 +236,29 @@ export function SeriesTab({ onStreaks }: { onStreaks: (k: 'cur' | 'rec') => void
     )
   }
 
-  const us = () => {
-    const common = H.filter((h) => h.owner === 'both')
-    const weekStart = addDays(today, -6)
-    let together = 0
-    for (let i = 0; i < 7; i++) {
-      const iso = isoDate(addDays(weekStart, i))
-      if (common.length && common.every((h) => PERSONS.every((x) => didOn(hist[h.id] ?? {}, iso, x)))) together++
-    }
-    const best = Math.max(0, ...common.map((h) => longestStreak({ ...h, rule: 'both' }, hist[h.id] ?? {}, me, today)))
-    const iso = isoDate(today)
-    return (
-      <div className="grid-auto hgrid">
-        <section className="card csec">
-          <span className="hgroup__title">
-            <OwnerDotsBoth />À deux
-          </span>
-          <p>
-            Vous avez fait les habitudes communes ensemble <strong>{together} jour{together > 1 ? 's' : ''} sur 7</strong> cette semaine. Meilleure série
-            commune : <strong>{best} jours</strong>.
-          </p>
-        </section>
-        <section className="card csec">
-          <strong>Habitudes communes</strong>
-          {common.map((h, i) => {
-            const a = didOn(hist[h.id] ?? {}, iso, 'alex')
-            const b = didOn(hist[h.id] ?? {}, iso, 'antoine')
-            return (
-              <div key={h.id} className={cx('row', i === 0 && 'row--first')}>
-                <Sticker emoji={h.emoji} color={store.colorOf(h)} size={34} />
-                <span className="row__body">
-                  <span className="row__title hblock">{h.title}</span>
-                  <span className="meta">{a && b ? 'Faite à deux aujourd’hui' : a || b ? 'Une personne sur deux' : 'Pas encore faite'}</span>
-                </span>
-                <span className="hpair">
-                  {PERSONS.map((x) => (
-                    <span key={x} className={cx('check hpair__c', didOn(hist[h.id] ?? {}, iso, x) && 'is-on')} data-person={x} aria-label={`${nameOf(x)} : ${didOn(hist[h.id] ?? {}, iso, x) ? 'fait' : 'pas encore'}`}>
-                      {didOn(hist[h.id] ?? {}, iso, x) ? '✓' : ''}
-                    </span>
-                  ))}
-                </span>
-                <StreakPill days={currentStreak({ ...h, rule: 'both' }, hist[h.id] ?? {}, me, today)} />
-              </div>
-            )
-          })}
-        </section>
-      </div>
-    )
-  }
-
-  const duelView = () => {
-    const { rows, score } = duel(H, hist, monthStartOf(today), today)
-    const leader = score[me] > score[other] ? me : score[other] > score[me] ? other : null
-    return (
-      <div className="grid-auto hgrid">
-        <section className="card hduel">
-          <div className="hduel__side">
-            <Avatar person={me} size={44} />
-            <strong>{nameOf(me)}</strong>
-          </div>
-          <div className="hduel__score">
-            <span className="person-text" data-person={me}>
-              {leader === me && <span className="hduel__crown">👑</span>}
-              {score[me]}
-            </span>
-            <span className="hduel__sep">–</span>
-            <span className="person-text" data-person={other}>
-              {leader === other && <span className="hduel__crown">👑</span>}
-              {score[other]}
-            </span>
-            <span className="meta hduel__caption">manches gagnées ce mois</span>
-          </div>
-          <div className="hduel__side">
-            <Avatar person={other} size={44} />
-            <strong>{nameOf(other)}</strong>
-          </div>
-        </section>
-        <section className="card csec">
-          <strong>Face à face</strong>
-          {rows.map((r) => {
-            const a = r.values[me]
-            const b = r.values[other]
-            return (
-              <div key={r.label} className="hvs">
-                <div className="spread">
-                  <strong className={cx('hvs__v', a < b && 'is-dim')}>{r.format(a)}</strong>
-                  <span className="meta">{r.label}</span>
-                  <strong className={cx('hvs__v', b < a && 'is-dim')}>{r.format(b)}</strong>
-                </div>
-                <div className="hvs__bar">
-                  <span className="person-fill" data-person={me} style={cssVars({ '--w': a + b ? a / (a + b) : 0.5 })} />
-                  <span className="person-fill" data-person={other} style={cssVars({ '--w': a + b ? b / (a + b) : 0.5 })} />
-                </div>
-              </div>
-            )
-          })}
-          <p className="meta">Le duel se masque à tout moment : chacun garde ses chiffres pour lui.</p>
-        </section>
-      </div>
-    )
-  }
-
   return (
     <div className="stack">
+      <ScoreCards onStreaks={onStreaks} />
       <Segment<Period>
         options={[
-          { value: 'semaine', label: 'Semaine', disabled: monthOnly },
+          { value: 'semaine', label: 'Semaine' },
           { value: 'mois', label: 'Mois' },
-          { value: 'annee', label: 'Année', disabled: monthOnly },
+          { value: 'annee', label: 'Année' },
         ]}
-        value={effective}
+        value={period}
         onChange={setPeriod}
         className="hseg-goals"
         label="Période"
       />
       <div className="chips noscroll">
-        {(
-          [
-            ['me', 'Moi'],
-            ['other', nameOf(other)],
-            ['us', 'Nous'],
-            ['duel', 'Duel'],
-          ] as [Scope, string][]
-        ).map(([k, l]) => (
-          <Chip key={k} active={scope === k} onClick={() => setScope(k)}>
-            {l}
-          </Chip>
-        ))}
+        <Chip active={scope === 'me'} onClick={() => setScope('me')}>
+          Moi
+        </Chip>
+        <Chip active={scope === 'other'} onClick={() => setScope('other')}>
+          {nameOf(other)}
+        </Chip>
       </div>
-      {scope === 'us' ? us() : scope === 'duel' ? duelView() : effective === 'mois' ? month() : recap(effective)}
+      {period === 'mois' ? month() : recap(period)}
     </div>
-  )
-}
-
-function OwnerDotsBoth() {
-  return (
-    <span className="dots">
-      <span className="dot" data-person="alex" />
-      <span className="dot" data-person="antoine" />
-    </span>
   )
 }

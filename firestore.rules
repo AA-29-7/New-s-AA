@@ -13,7 +13,7 @@ service cloud.firestore {
     // Collections de modules (doit rester aligné avec COLLECTIONS dans src/lib/data/types.ts).
     function isModuleCol(col) {
       return col in [
-        'habits', 'habitLogs', 'habitCategories', 'habitGoals', 'quests',
+        'habits', 'habitChecks', 'habitLogs', 'habitCategories', 'habitGoals', 'quests',
         'journalEntries',
         'trips', 'tripPhotos', 'tripExpenses', 'tripNotes', 'tripPreps', 'tripOffers',
         'films', 'filmRatings',
@@ -30,6 +30,21 @@ service cloud.firestore {
         && (res.data.ownerId == null
             ? res.data.visibility == 'household'
             : res.data.ownerId == request.auth.uid);
+    }
+
+    // Coche d'habitude : la mienne, sous l'identifiant `<habitude>_<uid>_<date>`, sur une habitude
+    // à moi ou commune. La limite « veille » reste dans l'application : une coche faite hors
+    // connexion peut être envoyée bien plus tard.
+    function habitCheckOk(docId) {
+      let c = request.resource.data;
+      let habit = get(/databases/$(database)/documents/habits/$(c.habitId)).data;
+      return c.ownerId == request.auth.uid
+        && c.visibility == 'household'
+        && c.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && docId == c.habitId + '_' + request.auth.uid + '_' + c.date
+        && c.valeur is number
+        && habit.hid == c.hid
+        && (habit.ownerId == null || habit.ownerId == request.auth.uid);
     }
 
     // Le rôle 'viewer' est prévu au schéma mais pas encore activé : aucun accès.
@@ -56,6 +71,7 @@ service cloud.firestore {
         // Coches : l'identifiant `<habitude>_<personne>` doit correspondre à la personne qui écrit
         && (col != 'habitLogs'
             || docId.matches('.*_' + get(/databases/$(database)/documents/households/$(request.resource.data.hid)).data.people[request.auth.uid]))
+        && (col != 'habitChecks' || habitCheckOk(docId))
         // Préférences : toujours privées, propriétaire = la personne
         && (col != 'userPrefs'
             || (request.resource.data.visibility == 'private' && request.resource.data.ownerId == request.auth.uid));
@@ -64,9 +80,12 @@ service cloud.firestore {
         && canWrite(resource)
         && request.resource.data.hid == resource.data.hid
         && request.resource.data.ownerId == resource.data.ownerId
-        && request.resource.data.visibility == resource.data.visibility;
+        && request.resource.data.visibility == resource.data.visibility
+        && (col != 'habitChecks' || habitCheckOk(docId));
 
+      // Les habitudes s'archivent, elles ne se suppriment pas.
       allow delete: if isModuleCol(col)
+        && col != 'habits'
         && canWrite(resource);
     }
   }

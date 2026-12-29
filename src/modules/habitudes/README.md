@@ -5,11 +5,14 @@ Spécification : `docs/design/habitudes/README.md` ; planche :
 `docs/design/prototypes/Habitudes.dc.html` (et le prototype du QG).
 
 - `index.tsx` : page du module, carte « Aujourd'hui » de l'accueil, résumé.
-- `screens/` : page et onglets Aujourd'hui, Séries, Objectifs.
-- `parts/` : ligne d'habitude, carte de l'accueil, feuilles (fiche, création, catégories, séries).
-- `logic.ts` : règles pures (séries avec règle « À deux » et joker, régularité,
-  récaps, duel), testées dans `tests/unit/habitudes.test.ts`.
-- `store.ts` : données Firestore (`habits`, `habitCategories`, `habitGoals`, `habitLogs`) via
-  `src/lib/data/` ; `data/demo.ts` : démo (historique de coches généré), semée si `VITE_SEED_DEMO=true`.
+- `screens/` : page et onglets Aujourd'hui (ou Hier), Scores, Objectifs.
+- `parts/` : ligne d'habitude, saisie de quantité, cartes des scores, feuilles (fiche, formulaire, catégories, séries).
+- `logic.ts` : règles pures (périodes, joker, séries, points, duel), testées dans
+  `tests/unit/habitudes.test.ts` ; `types.ts` : modèle.
+- `store.ts` : données Firestore (`habits`, `habitChecks`, `habitCategories`) via `src/lib/data/` ;
+  `data/demo.ts` : démo, semée seulement si `VITE_SEED_DEMO=true`.
+- Règles de sécurité testées dans `tests/habit-rules.test.ts`.
 
-À faire : modification et suppression d'une habitude, création d'un objectif, rappels.
+Spec : `docs/superpowers/specs/2026-12-27-habitudes-gamification-design.md`.
+
+À faire : envoi réel des rappels, réordonner les catégories, badges et récompenses.
