@@ -1,8 +1,8 @@
 import { pinFromDoc, pinToDoc } from './steps'
-import type { PlaceExtra, BaseDoc, DeepPartial, WithId } from '../../lib/data'
+import type { BaseDoc, DeepPartial, WithId } from '../../lib/data'
 import type { Owner, Person } from '../../shared/person'
 import { STEP_ORDER } from './data/demo'
-import type { Activity, Expense, Offer, PackItem, Payer, Photo, Prefs, PrepTrip, Step, StepLine, Trip } from './types'
+import type { Activity, Expense, Offer, PackItem, Payer, Photo, PlaceExtra, Prefs, PrepTrip, Step, StepLine, Trip } from './types'
 
 /** Documents Firestore du Carnet et conversions pures (testées dans tests/unit/carnet.test.ts). */
 /** Firestore refuse les tableaux de tableaux : repères et propositions sont stockés comme objets. */
