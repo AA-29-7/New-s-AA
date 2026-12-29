@@ -359,6 +359,10 @@ export const withPending = (saved: Trip[], pending: Record<string, Trip>) => [
   ...Object.values(pending).filter((p) => !saved.some((t) => t.id === p.id)),
 ]
 
+/** Préparation avec laquelle créer le voyage d'une offre ; null s'il existe déjà.
+ *  Une préparation d'avant le 2026-12-28 peut être restée sans voyage : on la garde. */
+export const offerDraft = (existing: Trip | undefined, stored: PrepTrip | undefined, fresh: PrepTrip) => (existing ? null : (stored ?? fresh))
+
 /** Un voyage se prépare tant qu'il n'est ni mis de côté ni terminé, par qui peut le gérer. */
 export const canPrepare = (t: Trip, today: Date, me: Person) => !t.state && !isPast(t, today) && canManage(t, me)
 

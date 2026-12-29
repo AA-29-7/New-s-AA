@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../../../shared/ui'
 import { blankPrep } from '../data/demo'
+import { offerDraft } from '../logic'
 import { BASE, tripPath } from '../paths'
 import { useCarnet } from '../store'
 import type { Offer, PrepTrip } from '../types'
@@ -63,10 +64,11 @@ export function usePrepareOffer() {
       navigate(`${BASE}/voyages/${id}`)
       return
     }
-    if (!existing && !carnet.state.preps[id]) {
-      const name = o.destination.split(',')[0]
-      carnet.createTrip({ name, owner: 'both' }, prepFromOffer(o))
-      toast(`« ${name} » pré-rempli : destination, dates, budget`)
+    const fresh = prepFromOffer(o)
+    const draft = offerDraft(existing, carnet.state.preps[id], fresh)
+    if (draft) {
+      carnet.createTrip({ name: draft.name, owner: 'both' }, draft)
+      toast(draft === fresh ? `« ${draft.name} » pré-rempli : destination, dates, budget` : `« ${draft.name} » retrouvé`)
     }
     navigate(tripPath(id, 'prep'))
   }

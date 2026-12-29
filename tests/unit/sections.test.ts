@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { canPrepare, newTrip, withPending } from '../../src/modules/carnet/logic'
+import { canPrepare, newTrip, offerDraft, withPending } from '../../src/modules/carnet/logic'
+import { blankPrep } from '../../src/modules/carnet/data/demo'
 import { stepPath, tripPath } from '../../src/modules/carnet/paths'
 import { legacyPrepPath, pickSection, tripSections } from '../../src/modules/carnet/sections'
 
@@ -62,5 +63,17 @@ describe('voyage tout juste créé', () => {
     expect(withPending([futur], { c: idee }).map((t) => t.id)).toEqual(['a', 'c'])
     const enregistre = { ...idee, name: 'Japon 2028' }
     expect(withPending([futur, enregistre], { c: idee })).toEqual([futur, enregistre])
+  })
+})
+
+describe('« Préparer ce voyage » depuis une offre', () => {
+  const neuve = blankPrep('d12', 'Oslo')
+  const ancienne = { ...blankPrep('d12', 'Oslo'), ideal: 2000 }
+  it('crée le voyage d’une ancienne préparation restée seule, sans l’écraser', () => {
+    expect(offerDraft(undefined, ancienne, neuve)).toBe(ancienne)
+  })
+  it('part de l’offre quand il n’y a rien, et ne recrée pas un voyage', () => {
+    expect(offerDraft(undefined, undefined, neuve)).toBe(neuve)
+    expect(offerDraft(idee, ancienne, neuve)).toBeNull()
   })
 })
