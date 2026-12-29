@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { capitalize, monthName } from '../lib/dates'
 import { nameOf, usePerson } from '../person'
 import { CheckCircle, OwnerDots, Sticker, StreakPill, cx } from '../ui'
-import { monthDate, questStreak } from './quest'
+import { isQuestHidden, monthDate, questStreak } from './quest'
 import { QuestChooseSheet, QuestReceiveSheet, QuestReviewSheet } from './QuestSheets'
 import { useQuests } from './useQuests'
 
@@ -20,6 +20,9 @@ export function QuestCard() {
   useEffect(() => {
     if (needsReview) setSheet('review')
   }, [needsReview])
+
+  // Personne n'a lancé de défi : plus de carte jusqu'au mois suivant (pas de squelette non plus).
+  if (isQuestHidden(current, day)) return null
 
   if (loading) {
     return (
