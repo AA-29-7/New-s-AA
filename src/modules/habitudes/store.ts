@@ -161,7 +161,14 @@ export const habitsSeeder: DemoSeeder = {
     const toDoc = ({ id: _id, owner, ...h }: Habit) => ({ ...h, ownerId: owner === 'both' ? null : uidOf(owner) })
     await Promise.all(DEMO_CATEGORIES.map(({ id, ...c }) => categories.createIfMissing(id, { ...c, ownerId: null })))
     const demo = DEMO_HABITS(today)
-    await Promise.all(demo.filter((h) => h.owner === 'both' || h.owner === me).map((h) => habits.createIfMissing(h.id, toDoc(h))))
+    // Pas createIfMissing : il écrirait sa propre date `createdAt` à la place de la nôtre.
+    await Promise.all(
+      demo
+        .filter((h) => h.owner === 'both' || h.owner === me)
+        .map(async (h) => {
+          if (!(await habits.existsOnServer(h.id))) await habits.upsert(h.id, toDoc(h))
+        }),
+    )
     const history = seedHistory(today)
     const writes = demo
       .filter((h) => doers(h).includes(me))

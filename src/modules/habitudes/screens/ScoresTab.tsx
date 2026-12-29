@@ -18,6 +18,7 @@ import {
 import { Streak } from '../parts/Streak'
 import { ScoreCards } from '../parts/ScoreCards'
 import { useHabits } from '../store'
+import type { StreakList } from '../parts/Sheets'
 
 type Period = 'semaine' | 'mois' | 'annee'
 type Scope = 'me' | 'other'
@@ -49,7 +50,7 @@ function Counters({ items }: { items: { value: string; label: string; onClick?: 
 }
 
 /** Onglet Scores : équipe, duel et séries, puis calendrier et récaps des habitudes quotidiennes. */
-export function ScoresTab({ onStreaks }: { onStreaks: (k: 'cur' | 'rec') => void }) {
+export function ScoresTab({ onStreaks }: { onStreaks: (list: StreakList) => void }) {
   const { me, other } = usePerson()
   const store = useHabits()
   const [period, setPeriod] = useState<Period>('mois')
@@ -79,8 +80,8 @@ export function ScoresTab({ onStreaks }: { onStreaks: (k: 'cur' | 'rec') => void
       <>
         <Counters
           items={[
-            { value: `🔥 ${curMax} j`, label: 'série en cours', onClick: () => onStreaks('cur') },
-            { value: `${recMax} j`, label: 'plus longue série', onClick: () => onStreaks('rec') },
+            { value: `🔥 ${curMax} j`, label: 'série en cours', onClick: () => onStreaks({ kind: 'cur', person: p }) },
+            { value: `${recMax} j`, label: 'plus longue série', onClick: () => onStreaks({ kind: 'rec', person: p }) },
             { value: pct(regularity(H, hist, p, start, today)), label: 'ce mois-ci' },
           ]}
         />
@@ -161,10 +162,10 @@ export function ScoresTab({ onStreaks }: { onStreaks: (k: 'cur' | 'rec') => void
       })
       .sort((a, b) => b.r - a.r)
       .slice(0, 3)
-    const checks = dailies.reduce(
-      (n, h) => n + Object.keys(hist[h.id] ?? {}).filter((iso) => iso >= isoDate(from) && doneOn(h, hist[h.id], iso, p)).length,
-      0,
-    )
+    // Toutes les coches de la période, habitudes hebdomadaires et archivées comprises.
+    const checks = habitsOf(H, p)
+      .filter((h) => h.type !== 'goal')
+      .reduce((n, h) => n + Object.keys(hist[h.id] ?? {}).filter((iso) => iso >= isoDate(from) && doneOn(h, hist[h.id], iso, p)).length, 0)
     const title =
       kind === 'semaine'
         ? `Du ${weekStart.getDate()} au ${addDays(weekStart, 6).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`
@@ -192,8 +193,8 @@ export function ScoresTab({ onStreaks }: { onStreaks: (k: 'cur' | 'rec') => void
             kind === 'semaine'
               ? { value: `${perfectRun(H, hist, p, from, today)} j`, label: 'tout fait d’affilée' }
               : { value: String(perfect), label: 'jours parfaits' },
-            { value: `🔥 ${recMax} j`, label: 'plus longue série', onClick: () => onStreaks('rec') },
-            { value: `🔥 ${curMax} j`, label: 'série en cours', onClick: () => onStreaks('cur') },
+            { value: `🔥 ${recMax} j`, label: 'plus longue série', onClick: () => onStreaks({ kind: 'rec', person: p }) },
+            { value: `🔥 ${curMax} j`, label: 'série en cours', onClick: () => onStreaks({ kind: 'cur', person: p }) },
           ]}
         />
         <div className="grid-auto hgrid">
@@ -238,7 +239,7 @@ export function ScoresTab({ onStreaks }: { onStreaks: (k: 'cur' | 'rec') => void
 
   return (
     <div className="stack">
-      <ScoreCards onStreaks={onStreaks} />
+      <ScoreCards onStreaks={(kind) => onStreaks({ kind })} />
       <Segment<Period>
         options={[
           { value: 'semaine', label: 'Semaine' },

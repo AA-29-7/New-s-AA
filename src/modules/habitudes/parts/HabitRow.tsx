@@ -54,7 +54,8 @@ export function HabitRow({ habit: h, day, first, onOpen, compact }: { habit: Hab
           person={who}
           disabled={!editable}
           label={`${h.nom} : ${done ? 'fait' : 'à faire'}`}
-          onToggle={() => store.toggle(h, day)}
+          // Une quantité entamée ne s'efface pas d'un geste : on la corrige à la main.
+          onToggle={() => (h.type === 'quantity' && !done && valueOn(checks, day, who) > 0 ? setEntry(true) : store.toggle(h, day))}
         />
         {!compact && <Sticker emoji={h.emoji} color={store.colorOf(h)} size={34} />}
         <div className="row__body">

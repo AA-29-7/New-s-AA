@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, isoDate, parseIso } from '../../src/shared/lib/dates'
 import {
-  canCheckDate, duelScore, headline, level, periods, points, ratioOn, streaks, teamLevel, teamScore, todayHabits,
+  canCheckDate, doneNow, duelScore, headline, level, periods, points, progressOf, ratioOn, streaks, teamLevel, teamScore, todayHabits,
 } from '../../src/modules/habitudes/logic'
 import type { DayChecks, Habit } from '../../src/modules/habitudes/types'
 import type { Person } from '../../src/shared/people'
@@ -117,6 +117,23 @@ describe('compteur (goal)', () => {
   it('commune : le quart compte quand les deux l’ont atteint', () => {
     const c: DayChecks = { '2026-11-01': { alex: 18, antoine: 6 } }
     expect(points(h({ type: 'goal', cible: 24, owner: 'both' }), c, at('2026-11-01'))).toBe(10)
+  })
+})
+
+describe('corrections de la relecture', () => {
+  it('compteur en décimales : 3 × 0,7 atteint 2,1', () => {
+    const c = run('2026-11-01', '2026-11-03', ['alex'], 0.7)
+    expect(points(h({ type: 'goal', cible: 2.1 }), c, at('2026-11-03'))).toBe(40)
+    expect(progressOf(c, 'alex')).toBe(2.1)
+  })
+  it('weekly : faite dès que la cible de la semaine est atteinte', () => {
+    const w = h({ type: 'weekly', cible: 1 })
+    expect(doneNow(w, run('2026-11-09', '2026-11-09'), '2026-11-10', 'alex')).toBe(true)
+    expect(doneNow(w, {}, '2026-11-10', 'alex')).toBe(false)
+  })
+  it('archiver ne transforme pas en échec un jour encore rattrapable', () => {
+    const a = h({ archivedAt: '2026-11-03' })
+    expect(status(a, {}, '2026-11-20')).toEqual({ '2026-11-01': 'covered', '2026-11-02': 'neutral', '2026-11-03': 'neutral' })
   })
 })
 

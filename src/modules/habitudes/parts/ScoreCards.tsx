@@ -1,9 +1,10 @@
 import { isoDate } from '../../../shared/lib/dates'
 import { PERSONS, nameOf, usePerson, type Person } from '../../../shared/person'
 import { Avatar, OwnerDots, ProgressBar, Sticker, cx } from '../../../shared/ui'
-import { LEVEL_POINTS, doneOn, duelScore, progressOf, streakOf, teamLevel, teamScore } from '../logic'
+import { LEVEL_POINTS, doneNow, duelScore, streakOf, teamLevel, teamScore } from '../logic'
 import { useHabits } from '../store'
 import { Streak } from './Streak'
+import type { Habit } from '../types'
 
 /** En tête de l'onglet Scores : équipe et niveau, duel de la semaine, séries, habitudes communes. */
 export function ScoreCards({ onStreaks }: { onStreaks: (k: 'cur' | 'rec') => void }) {
@@ -23,10 +24,12 @@ export function ScoreCards({ onStreaks }: { onStreaks: (k: 'cur' | 'rec') => voi
   const percent = (r: number | null) => (r == null ? '—' : `${Math.round(r * 100)} %`)
   const leader = mine == null || theirs == null || mine === theirs ? null : mine > theirs ? me : other
 
+  // Classées par durée : une semaine vaut sept jours.
+  const days = ({ h, n }: { h: Habit; n: number }) => (h.type === 'weekly' ? n * 7 : n)
   const series = store.habits
     .filter((h) => h.type !== 'goal')
     .map((h) => ({ h, n: streakOf(h, store.history[h.id] ?? {}, today).current }))
-    .sort((a, b) => b.n - a.n)
+    .sort((a, b) => days(b) - days(a))
     .slice(0, 5)
   const common = store.habits.filter((h) => h.owner === 'both')
 
@@ -95,7 +98,7 @@ export function ScoreCards({ onStreaks }: { onStreaks: (k: 'cur' | 'rec') => voi
         <strong>Habitudes communes</strong>
         {common.map((h, i) => {
           const checks = store.history[h.id] ?? {}
-          const done = PERSONS.map((p) => (h.type === 'goal' ? progressOf(checks, p) >= (h.cible ?? 0) : doneOn(h, checks, iso, p)))
+          const done = PERSONS.map((p) => doneNow(h, checks, iso, p))
           return (
             <div key={h.id} className={cx('row', i === 0 && 'row--first')}>
               <Sticker emoji={h.emoji} color={store.colorOf(h)} size={34} />

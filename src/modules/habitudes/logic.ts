@@ -69,7 +69,8 @@ export function periods(h: Habit, c: DayChecks, today: Date): Period[] {
     const success = doers(h).every((p) => (weekly ? weekCount(c, d, p) >= (h.cible ?? 1) : doneOn(h, c, start, p)))
     let status: Status
     if (success) status = 'success'
-    else if (h.archivedAt && h.archivedAt <= end) status = 'neutral'
+    // Encore rattrapable le jour de l'archivage : l'archivage a empêché de la faire.
+    else if (h.archivedAt && end >= yesterdayOf(parseIso(h.archivedAt))) status = 'neutral'
     else if (end >= yesterday) status = 'open'
     // Semaine de création entamée : jamais un échec.
     else if (start < h.createdAt) status = 'neutral'
@@ -99,7 +100,16 @@ export function streaks(list: Period[]): { current: number; best: number } {
 export const streakOf = (h: Habit, c: DayChecks, today: Date) => streaks(periods(h, c, today))
 
 /** Avancement d'un compteur pour une personne. */
-export const progressOf = (c: DayChecks, p: Person) => Object.values(c).reduce((n, day) => n + (day[p] ?? 0), 0)
+export const progressOf = (c: DayChecks, p: Person) =>
+  // Arrondi : 0,7 + 0,7 + 0,7 doit bien donner 2,1.
+  Math.round(Object.values(c).reduce((n, day) => n + (day[p] ?? 0), 0) * 1000) / 1000
+
+/** Faite à ce jour : la coche du jour, la cible de la semaine (weekly) ou du compteur (goal). */
+export function doneNow(h: Habit, c: DayChecks, iso: string, p: Person): boolean {
+  if (h.type === 'weekly') return weekCount(c, weekStart(parseIso(iso)), p) >= (h.cible ?? 1)
+  if (h.type === 'goal') return progressOf(c, p) >= (h.cible ?? 0)
+  return doneOn(h, c, iso, p)
+}
 
 /** Quarts de la cible atteints (par les deux pour une commune). */
 export function quarters(h: Habit, c: DayChecks): number {

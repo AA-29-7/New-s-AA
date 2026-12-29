@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { isoDate, parseIso } from '../../../shared/lib/dates'
-import { PERSONS, nameOf, usePerson } from '../../../shared/person'
+import { PERSONS, nameOf, usePerson, type Person } from '../../../shared/person'
 import { Avatar, Chip, Segment, Sheet, Sticker, Switch, STICKER_PALETTE, cx, useToast, type StickerColor } from '../../../shared/ui'
 import { EMOJIS } from '../data/demo'
-import { canCheck, doneOn, periods, progressOf, streakOf, streaks, type Status } from '../logic'
+import { canCheck, doneNow, periods, progressOf, streakOf, streaks, type Status } from '../logic'
 import { useHabits, type HabitInput } from '../store'
 import type { Habit, HabitType } from '../types'
 import { Streak } from './Streak'
@@ -107,7 +107,7 @@ export function DetailSheet({ habitId, onClose, onEdit }: { habitId: string | nu
         <>
           <div className="hduo">
             {PERSONS.map((p) => {
-              const done = h.type !== 'goal' && doneOn(h, checks, today, p)
+              const done = doneNow(h, checks, today, p)
               return (
                 <div key={p} className="hduo__p">
                   <span className="hduo__avatar">
@@ -438,17 +438,24 @@ export function HabitFormSheet({ open, onClose, habit, initialType = 'daily' }: 
   )
 }
 
+export interface StreakList {
+  kind: 'cur' | 'rec'
+  person?: Person
+}
+
 /** « Séries en cours » / « Plus longues séries ». */
-export function StreakListSheet({ kind, onClose }: { kind: 'cur' | 'rec' | null; onClose: () => void }) {
+export function StreakListSheet({ list, onClose }: { list: StreakList | null; onClose: () => void }) {
   const store = useHabits()
-  if (!kind) return null
+  if (!list) return null
+  const { kind, person } = list
+  // Ouverte depuis les compteurs d'une personne : les mêmes habitudes qu'eux (en jours).
   const rows = store.habits
-    .filter((h) => h.type !== 'goal')
+    .filter((h) => (person ? canCheck(h, person) && (h.type === 'daily' || h.type === 'quantity') : h.type !== 'goal'))
     .map((h) => {
       const s = streaks(periods(h, store.history[h.id] ?? {}, store.today))
       return { h, n: kind === 'rec' ? s.best : s.current }
     })
-    .sort((a, b) => b.n - a.n)
+    .sort((a, b) => b.n * (b.h.type === 'weekly' ? 7 : 1) - a.n * (a.h.type === 'weekly' ? 7 : 1))
     .slice(0, 8)
   return (
     <Sheet open onClose={onClose} title={kind === 'rec' ? 'Plus longues séries' : 'Séries en cours'}>

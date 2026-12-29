@@ -4,7 +4,7 @@ import { usePerson } from '../../../shared/person'
 import { QuestCard } from '../../../shared/quest/QuestCard'
 import { Ring, Segment } from '../../../shared/ui'
 import { doneOn, headline, todayHabits } from '../logic'
-import { CategoriesSheet, DetailSheet, HabitFormSheet, StreakListSheet } from '../parts/Sheets'
+import { CategoriesSheet, DetailSheet, HabitFormSheet, StreakListSheet, type StreakList } from '../parts/Sheets'
 import { useHabits } from '../store'
 import { GoalsTab } from './GoalsTab'
 import { ScoresTab } from './ScoresTab'
@@ -23,7 +23,7 @@ export function HabitsPage() {
   const [detail, setDetail] = useState<string | null>(null)
   const [form, setForm] = useState<Form>(null)
   const [cats, setCats] = useState(false)
-  const [streaks, setStreaks] = useState<'cur' | 'rec' | null>(null)
+  const [streaks, setStreaks] = useState<StreakList | null>(null)
   const day = isoDate(store.today)
   const mine = todayHabits(store.habits, store.history, me, day, store.today)
   const done = mine.filter((h) => doneOn(h, store.history[h.id] ?? {}, day, me)).length
@@ -93,7 +93,7 @@ export function HabitsPage() {
         initialType={form && 'type' in form ? form.type : undefined}
       />
       <CategoriesSheet open={cats} onClose={() => setCats(false)} />
-      <StreakListSheet kind={streaks} onClose={() => setStreaks(null)} />
+      <StreakListSheet list={streaks} onClose={() => setStreaks(null)} />
     </div>
   )
 }
