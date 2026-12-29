@@ -509,3 +509,48 @@
 .hskeleton {
   margin-top: var(--space-2h);
 }
+
+/* ---------- Quantité, duel de la semaine, objectifs ---------- */
+.hqty {
+  min-height: 44px;
+  padding: 0 var(--space-2h);
+  border-radius: var(--radius-pill);
+  background: var(--color-chip);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.hqty:disabled {
+  opacity: 0.55;
+}
+.hhist {
+  min-height: 44px;
+}
+.hduel__rates {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2h);
+  font-size: 24px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.hform__target {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2h);
+}
+.hform__target .field {
+  flex: 1;
+  min-width: 0;
+}
+button.hgoal__head {
+  width: 100%;
+  text-align: left;
+}
+.hgoal__line {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1h);
+}
+.hgoal__line[data-person='alex'] .progress__fill { background: var(--alex-base); }
+.hgoal__line[data-person='antoine'] .progress__fill { background: var(--antoine-base); }

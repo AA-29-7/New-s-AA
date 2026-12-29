@@ -284,6 +284,24 @@
 - Décision : dans la frise, l'émoji est déduit à l'affichage (symbole de la ville, sinon drapeau du pays,
   sinon l'émoji du voyage). Rien n'est réécrit en base ; les autres écrans sont inchangés.
 
+## 2026-12-27 — Habitudes, gamification
+Séries avec joker (2/mois/habitude), points, équipe sur le commun, duel en % sur
+le perso. Commune réussie si les deux cochent ; rattrapage la veille. Scores
+calculés côté client (écarté : compteurs via Cloud Functions, offre payante).
+Conséquence : changer un barème recalcule le passé. Ensuite : badges,
+récompenses, univers (carte, animal, village).
+
+## 2026-12-29 — Habitudes : le module évolue, les objectifs restent des compteurs
+- Décision : quatre types (tous les jours, par semaine, quantité, objectif) ; une
+  coche = un document `habitChecks`. Les objectifs gardent un compteur (10 points
+  par quart de la cible, chacun le sien pour un commun). Jours souhaités facultatifs,
+  sans effet sur le calcul. Bouton « Rappel » gardé, marqué « bientôt ».
+- Écarté : objectifs par étapes ; remplacement complet du module.
+- Conséquences : les habitudes et coches de l'ancien modèle ne s'affichent plus
+  (documents conservés, `habitLogs` et `habitGoals` toujours exportés). La limite
+  « veille » est appliquée par l'application, pas par les règles (coches hors
+  connexion envoyées tard). Les règles interdisent de supprimer une habitude.
+
 ## 2026-12-29 — Journal, lot 1
 - Décision : page du jour (humeurs, fierté, journée, question), calendrier et série avec un joker par semaine.
 - Pas de chiffrement : la personne qui gère la base peut techniquement lire. Écarté : phrase secrète

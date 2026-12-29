@@ -1,6 +1,6 @@
 import { isoDate } from '../../shared/lib/dates'
 import { usePerson } from '../../shared/person'
-import { didOn, habitsOf, scheduled } from './logic'
+import { doneOn, todayHabits } from './logic'
 import { HabitsPage } from './screens/HabitsPage'
 import { HabitsProvider, useHabitsData } from './store'
 import './habitudes.css'
@@ -21,7 +21,8 @@ export function HabitsModule() {
 export function useHabitsSummary() {
   const { me } = usePerson()
   const store = useHabitsData()
-  const mine = habitsOf(store.habits, me).filter((h) => scheduled(h, store.today))
-  const done = mine.filter((h) => didOn(store.history[h.id] ?? {}, isoDate(store.today), me)).length
+  const day = isoDate(store.today)
+  const mine = todayHabits(store.habits, store.history, me, day, store.today)
+  const done = mine.filter((h) => doneOn(h, store.history[h.id] ?? {}, day, me)).length
   return { title: `${done} / ${mine.length}`, note: 'faites aujourd’hui' }
 }

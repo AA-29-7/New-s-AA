@@ -1,42 +1,84 @@
-import { isoDate } from '../../../shared/lib/dates'
+import { useState } from 'react'
+import { parseIso } from '../../../shared/lib/dates'
 import { nameOf, usePerson } from '../../../shared/person'
-import { CheckCircle, StreakPill, Sticker, cx, useOnline } from '../../../shared/ui'
-import { canCheck, currentStreak, didOn, type Habit } from '../logic'
+import { CheckCircle, Sticker, cx, useOnline } from '../../../shared/ui'
+import { canCheck, canCheckDate, doneOn, streakOf, valueOn, weekCount, weekStart, weekday } from '../logic'
 import { useHabits } from '../store'
+import type { Habit } from '../types'
+import { QuantitySheet } from './QuantitySheet'
+import { Streak } from './Streak'
 
 /**
  * Ligne d'habitude : seule la case coche, toucher la ligne ouvre la fiche.
- * Chez l'autre, la case est en lecture seule (75 % d'opacité).
+ * Chez l'autre, la case est en lecture seule.
  */
-export function HabitRow({ habit: h, first, onOpen, compact }: { habit: Habit; first?: boolean; onOpen?: () => void; compact?: boolean }) {
+export function HabitRow({ habit: h, day, first, onOpen, compact }: { habit: Habit; day: string; first?: boolean; onOpen?: () => void; compact?: boolean }) {
   const { me, other } = usePerson()
   const store = useHabits()
   const online = useOnline()
+  const [entry, setEntry] = useState(false)
   const mine = canCheck(h, me)
   const who = mine ? me : other
   const checks = store.history[h.id] ?? {}
-  const today = isoDate(store.today)
-  const done = didOn(checks, today, who)
-  const meta =
-    h.owner === me ? 'À moi' : h.owner === 'both' ? `${nameOf(other)} ${didOn(checks, today, other) ? 'l’a fait' : 'pas encore'}` : nameOf(other)
+  const done = doneOn(h, checks, day, who)
+  const editable = mine && canCheckDate(h, day, store.today)
+  const date = parseIso(day)
+
+  const meta: string[] = []
+  if (h.owner === me) meta.push('À moi')
+  else if (h.owner === 'both')
+    meta.push(
+      h.type === 'quantity'
+        ? `${nameOf(other)} : ${valueOn(checks, day, other)}`
+        : `${nameOf(other)} ${doneOn(h, checks, day, other) ? 'l’a fait' : 'pas encore'}`,
+    )
+  else meta.push(nameOf(other))
+  if (h.type === 'weekly') {
+    meta.push(`${weekCount(checks, weekStart(date), who)} / ${h.cible} cette semaine`)
+    if (h.joursSouhaites?.[weekday(date)]) meta.push('jour souhaité')
+  }
+  const quantity = `${valueOn(checks, day, who)} / ${h.cible} ${h.unite ?? ''}`
 
   return (
-    <div className={cx('row hrow', first && 'row--first', compact && 'hrow--compact')} onClick={onOpen} role={onOpen ? 'button' : undefined} tabIndex={onOpen ? 0 : undefined} onKeyDown={(e) => e.target === e.currentTarget && e.key === 'Enter' && onOpen?.()}>
-      <CheckCircle
-        checked={done}
-        size={compact ? 28 : 30}
-        person={who}
-        disabled={!mine}
-        label={`${h.title} : ${done ? 'fait' : 'à faire'}`}
-        onToggle={() => mine && store.toggle(h.id, me)}
-      />
-      {!compact && <Sticker emoji={h.emoji} color={store.colorOf(h)} size={34} />}
-      <div className="row__body">
-        <div className={cx('row__title', done && 'row__title--done')}>{h.title}</div>
-        {!(h.owner === other && !compact) && <div className="meta">{meta}</div>}
-        {!online && store.isPending(h.id, who) && <div className="meta">en attente d’envoi</div>}
+    <>
+      <div
+        className={cx('row hrow', first && 'row--first', compact && 'hrow--compact')}
+        onClick={onOpen}
+        role={onOpen ? 'button' : undefined}
+        tabIndex={onOpen ? 0 : undefined}
+        onKeyDown={(e) => e.target === e.currentTarget && e.key === 'Enter' && onOpen?.()}
+      >
+        <CheckCircle
+          checked={done}
+          size={compact ? 28 : 30}
+          person={who}
+          disabled={!editable}
+          label={`${h.nom} : ${done ? 'fait' : 'à faire'}`}
+          // Une quantité entamée ne s'efface pas d'un geste : on la corrige à la main.
+          onToggle={() => (h.type === 'quantity' && !done && valueOn(checks, day, who) > 0 ? setEntry(true) : store.toggle(h, day))}
+        />
+        {!compact && <Sticker emoji={h.emoji} color={store.colorOf(h)} size={34} />}
+        <div className="row__body">
+          <div className={cx('row__title', done && 'row__title--done')}>{h.nom}</div>
+          <div className="meta">{meta.join(' · ')}</div>
+          {!online && store.isPending(h.id, who, day) && <div className="meta">en attente d’envoi</div>}
+        </div>
+        {h.type === 'quantity' && (
+          <button
+            type="button"
+            className="hqty"
+            disabled={!editable}
+            onClick={(e) => {
+              e.stopPropagation()
+              setEntry(true)
+            }}
+          >
+            {quantity}
+          </button>
+        )}
+        <Streak habit={h} n={streakOf(h, checks, store.today).current} />
       </div>
-      <StreakPill days={currentStreak(h, checks, who, store.today)} />
-    </div>
+      {entry && <QuantitySheet habit={h} day={day} onClose={() => setEntry(false)} />}
+    </>
   )
 }
