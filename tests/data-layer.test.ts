@@ -305,3 +305,19 @@ describe('voyages', () => {
     await tripsOf(BOB).remove('commun')
   })
 })
+
+describe('menu', () => {
+  interface Item extends BaseDoc { name: string }
+  it.each(['menuRecipes', 'menuMeals', 'menuShopping', 'menuIdeas', 'menuSettings'] as const)(
+    '%s : document commun, modifiable et supprimable par les deux',
+    async (col) => {
+      const of = (uid: string, hid = HID) => makeRepo(clientAs(uid))<Item>(col, { hid, uid })
+      await of(ALICE).upsert(`x_${col}`, { name: 'a', ownerId: null })
+      await of(BOB).update(`x_${col}`, { name: 'b' })
+      expect((await of(ALICE).list()).map((d) => d.name)).toEqual(['b'])
+      await expect(of(STRANGER).get(`x_${col}`)).rejects.toMatchObject({ code: 'permission-denied' })
+      await of(BOB).remove(`x_${col}`)
+      expect(await of(ALICE).list()).toEqual([])
+    },
+  )
+})
