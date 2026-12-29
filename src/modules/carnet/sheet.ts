@@ -38,6 +38,8 @@ export interface SheetTrip {
   year?: number
   comment: string
   lines: SheetLine[]
+  /** Ce qui n'a pas pu être repris de la feuille, à montrer avant d'importer. */
+  issues: string[]
   /** Total écrit dans la feuille, et somme des lignes lues. */
   total: number
   sum: number
@@ -129,7 +131,8 @@ function parseTrip(cells: Cell[], centered: boolean): SheetTrip | null {
   const rawName = /budget\s+(?!utilis)([^\n]+?)(?=\s+du\s+(?:\d|xx)|\n|\s+budget|$)/i.exec(title)?.[1]?.trim()
   if (!dates || !rawName) return null
 
-  const body = rows.slice(header + 1)
+  const poundX = centered ? undefined : rows[header].find((c) => c.text.includes('£'))?.x
+  const body = rows.slice(header + 1).map((r) => r.map((c) => (c.num !== undefined && c.x === poundX ? { x: c.x, y: c.y, text: `£${c.num.toFixed(2)}` } : c)))
   const amountOf = (r: Cell[]) => r.slice(1).map(money).find((m) => m && !m.pound)
   const totalAt = body.findIndex((r) => slug(r[0].text) === 'total' && amountOf(r))
   if (totalAt < 0) return null
@@ -181,21 +184,24 @@ function parseTrip(cells: Cell[], centered: boolean): SheetTrip | null {
     })
   })
 
-  const sum = cents(lines.reduce((s, l) => s + l.amount, 0))
+  const split = splitAdvances(lines, body.slice(totalAt + 1))
+  const sum = cents(split.lines.reduce((s, l) => s + l.amount, 0))
   const place = PLACES[slug(rawName)]
   return {
     name: place?.[0] ?? titleCase(rawName),
     country: place?.[1] ?? '',
     ...dates,
     comment: '',
-    lines: splitAdvances(lines, body.slice(totalAt + 1)),
+    lines: split.lines,
+    issues: split.issues,
     total,
     sum,
   }
 }
 
 /** « Antoine a avancé » sous le tableau : ces montants quittent le compte commun. */
-function splitAdvances(lines: SheetLine[], rows: Cell[][]): SheetLine[] {
+function splitAdvances(lines: SheetLine[], rows: Cell[][]): { lines: SheetLine[]; issues: string[] } {
+  const issues: string[] = []
   let who: Payer | null = null
   const out = [...lines]
   for (const r of rows) {
@@ -206,13 +212,21 @@ function splitAdvances(lines: SheetLine[], rows: Cell[][]): SheetLine[] {
       continue
     }
     const m = /^(\d+(?:[.,]\d{1,2})?)\s*€?\s+(\S.*)$/.exec(text)
-    if (!who || !m) continue
+    if (!who) continue
+    if (!m) {
+      // Une somme seule est le total des avances.
+      if (!/^[\d\s.,€]*$/.test(text)) issues.push(`avance illisible « ${text} »`)
+      continue
+    }
     const amount = Number(m[1].replace(',', '.'))
     const label = m[2].trim()
     const word = slug(label).split('-')[0]
     const holds = (l: SheetLine, s: string) => l.who === 'commun' && l.amount >= amount && slug(s).split('-').includes(word)
     const source = out.find((l) => holds(l, l.name)) ?? out.find((l) => holds(l, l.note))
-    if (!source) continue
+    if (!source) {
+      issues.push(`avance non rattachée « ${text} », laissée au compte commun`)
+      continue
+    }
     const at = out.indexOf(source)
     const key = `${source.key}-${who}`
     const already = out.find((l) => l.key === key)
@@ -223,7 +237,7 @@ function splitAdvances(lines: SheetLine[], rows: Cell[][]): SheetLine[] {
       already.note += `, ${label}`
     } else out.splice(at + 1, 0, { ...rest, key, who, amount, note: `Avancé : ${label}` })
   }
-  return out.filter((l) => l.amount > 0)
+  return { lines: out.filter((l) => l.amount > 0), issues }
 }
 
 /** Commentaires du récapitulatif, par nom de voyage et date de départ. */
@@ -239,7 +253,7 @@ function readRecap(cells: Cell[]): Map<string, string> {
     if (!amounts.length) continue
     const comment = r.filter((c) => !money(c) && c.x > Math.max(...amounts) && c.x >= x - (x - Math.max(...amounts))).map((c) => c.text).join(' ')
     const day = /\d+/.exec(r[1]?.text ?? '')?.[0]
-    if (comment) out.set(`${slug(r[0].text)}|${day}`, comment.trim())
+    out.set(`${slug(r[0].text)}|${day}`, comment.trim())
   }
   return out
 }
@@ -248,11 +262,19 @@ export function parseWorkbook(pages: Cell[][], centered: boolean): { trips: Shee
   const comments = new Map(pages.flatMap((p) => [...readRecap(p)]))
   const trips = pages.flatMap((p) => parseTrip(p, centered) ?? [])
   for (const t of trips) t.comment = comments.get(`${slug(t.name)}|${t.from.day}`) ?? ''
-  // Un voyage présent au récapitulatif mais sans feuille lisible ne doit pas disparaître en silence.
+  // Rien ne doit disparaître en silence : voyage du récapitulatif, feuille ou avance non lus.
   const warnings = [...comments.keys()]
     .map((k) => k.split('|'))
     .filter(([name, day]) => !trips.some((t) => slug(t.name) === name && String(t.from.day) === day))
-    .map(([name]) => `${titleCase(name)} : détail non lu`)
+    .map(([name]) => `${titleCase(name.replace(/-/g, ' '))} : détail non lu`)
+  for (const page of pages) {
+    const rows = rowsOf(page)
+    const header = rows.findIndex((r) => r.some((c) => /explication/i.test(c.text)))
+    if (header < 0 || parseTrip(page, centered)) continue
+    const title = textOf(rows.slice(0, header).flat()).replace(/\s+/g, ' ')
+    if (!/\bXX\b/i.test(title)) warnings.push(`Feuille non lue : ${title.replace(/BUDGET UTILIS\S*(\s+[\d.,]+\s*€)?/i, '').replace(/\s+/g, ' ').trim() || 'sans titre'}`)
+  }
+  warnings.push(...trips.flatMap((t) => t.issues.map((i) => `${t.name} : ${i}`)))
   return { trips, warnings }
 }
 
@@ -287,7 +309,13 @@ export const tripDocId = (t: SheetTrip, year: number) => `xl-${slug(t.name)}-${y
  * D'abord la même année (même import, ou même nom et même mois) ; sinon le même jour d'une autre année,
  * pour retrouver un voyage dont l'année a été corrigée.
  */
-export function matchTrips<T extends Pick<Trip, 'id' | 'name' | 'start' | 'owner'>>(trips: SheetTrip[], years: number[], existing: T[]): (T | undefined)[] {
+export function matchTrips<T extends Pick<Trip, 'id' | 'name' | 'start' | 'owner'>>(
+  trips: SheetTrip[],
+  years: number[],
+  existing: T[],
+  today = new Date(),
+): (T | undefined)[] {
+  const now = iso(today.getFullYear(), { day: today.getDate(), month: today.getMonth() + 1 })
   const out: (T | undefined)[] = trips.map(() => undefined)
   const free = new Set(existing.filter((e) => e.owner === 'both'))
   const pass = (same: (e: T, t: SheetTrip, year: number) => boolean) =>
@@ -301,26 +329,49 @@ export function matchTrips<T extends Pick<Trip, 'id' | 'name' | 'start' | 'owner
     })
   pass((e, t, year) => e.id === tripDocId(t, year))
   pass((e, t, year) => slug(e.name) === slug(t.name) && e.start.slice(0, 7) === `${year}-${monthDay(t.from).slice(0, 2)}`)
+  // Année corrigée : un an d'écart au plus, et jamais un voyage encore à venir.
   pass(
-    (e, t) =>
-      new RegExp(`^xl-${slug(t.name)}-\\d{4}-${monthDay(t.from)}$`).test(e.id) ||
-      (slug(e.name) === slug(t.name) && e.start.slice(5).replace('-', '') === monthDay(t.from)),
+    (e, t, year) =>
+      e.start <= now &&
+      Math.abs(Number(e.start.slice(0, 4)) - year) <= 1 &&
+      (new RegExp(`^xl-${slug(t.name)}-\\d{4}-${monthDay(t.from)}$`).test(e.id) ||
+        (slug(e.name) === slug(t.name) && e.start.slice(5).replace('-', '') === monthDay(t.from))),
   )
   return out
 }
 
 export const expenseDocId = (tripId: string, key: string) => `${tripId}-xl-${key}`
 
-type Stored = Pick<Expense, 'id' | 'amount' | 'label'>
+type Stored = Pick<Expense, 'id' | 'amount' | 'label' | 'note'>
 
 /** Ce qu'il faut écrire pour que le voyage colle au fichier, sans toucher aux dépenses saisies à la main. */
 export function planExpenses(tripId: string, lines: SheetLine[], existing: Stored[]) {
-  const wanted = lines.map((l) => ({ id: expenseDocId(tripId, l.key), line: l }))
-  const have = new Set(existing.map((e) => e.id))
-  return {
-    create: wanted.filter((w) => !have.has(w.id)),
-    update: wanted.filter((w) => have.has(w.id)),
-    remove: existing.filter((e) => e.id.startsWith(`${tripId}-xl-`) && !wanted.some((w) => w.id === e.id)).map((e) => e.id),
-    manual: existing.filter((e) => !e.id.startsWith(`${tripId}-xl-`)).length,
-  }
+  const imported = existing.filter((e) => e.id.startsWith(`${tripId}-xl-`))
+  const free = new Set(imported)
+  const found: (string | undefined)[] = lines.map(() => undefined)
+  const pass = (same: (e: Stored, l: SheetLine) => boolean) =>
+    lines.forEach((l, i) => {
+      const e = found[i] ? undefined : [...free].find((x) => same(x, l))
+      if (e) {
+        found[i] = e.id
+        free.delete(e)
+      }
+    })
+  // Le contenu d'abord : insérer une ligne « Resto » ne déplace pas les corrections faites sur les autres.
+  pass((e, l) => e.label === l.name && !!l.note && e.note === l.note)
+  pass((e, l) => e.label === l.name && e.amount === l.amount)
+  pass((e, l) => e.id === expenseDocId(tripId, l.key))
+
+  const used = new Set(existing.map((e) => e.id))
+  const create: { id: string; line: SheetLine }[] = []
+  const update: { id: string; line: SheetLine }[] = []
+  lines.forEach((line, i) => {
+    const match = found[i]
+    if (match) return update.push({ id: match, line })
+    let id = expenseDocId(tripId, line.key)
+    for (let n = 2; used.has(id); n++) id = `${expenseDocId(tripId, line.key)}-${n}`
+    used.add(id)
+    create.push({ id, line })
+  })
+  return { create, update, remove: [...free].map((e) => e.id), manual: existing.length - imported.length }
 }

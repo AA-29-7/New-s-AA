@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useRepo } from '../../../lib/data'
 import { usePerson } from '../../../shared/person'
-import { Sheet, useToast } from '../../../shared/ui'
+import { Sheet, useOnline, useToast } from '../../../shared/ui'
 import { demoTrips, hasOwnContent } from '../demoCleanup'
 import type { PhotoDoc } from '../docs'
 import { canManage, eur } from '../logic'
@@ -22,15 +22,20 @@ export function SheetImport({ open, onClose }: { open: boolean; onClose(): void 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [skip, setSkip] = useState<Record<number, boolean>>({})
-  /** Voyages fictifs : vrai = à effacer. */
+  const online = useOnline()
+  /** Voyages fictifs : choix de la personne ; sans choix, coché seulement s'il est intact. */
   const [erase, setErase] = useState<Record<string, boolean>>({})
   const [touched, setTouched] = useState<Record<string, boolean>>({})
+  /** Anciennes lignes absentes du fichier : retirer ou garder. */
+  const [drop, setDrop] = useState<Record<number, boolean>>({})
 
   const demo = demoTrips(carnet.trips).filter((t) => canManage(t, me))
   const demoIds = demo.map((t) => t.id).join()
 
   useEffect(() => {
-    if (!open) return
+    // Rien n'est jugé « intact » tant que tout n'est pas chargé, ni hors connexion (cache incomplet).
+    setTouched({})
+    if (!open || carnet.loading || !online) return
     let live = true
     for (const t of demo) {
       void photosRepo
@@ -38,16 +43,14 @@ export function SheetImport({ open, onClose }: { open: boolean; onClose(): void 
         .catch(() => null)
         .then((photos) => {
           if (!live) return
-          // Photos illisibles : dans le doute, on garde.
-          const own = !photos || hasOwnContent(t.id, carnet.expensesOf(t).map((e) => e.id), carnet.notebookPagesOf(t.id), photos)
+          const own = !photos || hasOwnContent(t, carnet.expensesOf(t), carnet.notebookPagesOf(t.id), photos, carnet.state.preps[t.id])
           setTouched((s) => ({ ...s, [t.id]: own }))
-          setErase((s) => (t.id in s ? s : { ...s, [t.id]: !own }))
         })
     }
     return () => {
       live = false
     }
-  }, [open, demoIds])
+  }, [open, demoIds, carnet.loading, online])
 
   const choose = async (file: File | undefined) => {
     if (!file) return
@@ -55,6 +58,7 @@ export function SheetImport({ open, onClose }: { open: boolean; onClose(): void 
     setError('')
     setRead(undefined)
     setSkip({})
+    setDrop({})
     try {
       const { pages, centered } = await readSheetFile(file)
       const { trips, warnings } = parseWorkbook(pages, centered)
@@ -68,24 +72,30 @@ export function SheetImport({ open, onClose }: { open: boolean; onClose(): void 
     }
   }
 
-  // Les voyages fictifs ne sont jamais « mis à jour » : ils sont effacés à part.
-  const real = carnet.trips.filter((t) => !demo.some((d) => d.id === t.id))
+  const checked = (id: string) => erase[id] ?? touched[id] === false
+  const erased = demo.filter((t) => checked(t.id))
+  const checking = online && demo.some((t) => !(t.id in touched))
+  // Un voyage fictif que l'on garde peut être mis à jour ; seuls ceux à effacer sont ignorés.
+  const real = carnet.trips.filter((t) => !erased.some((d) => d.id === t.id))
   const matches = read ? matchTrips(read.trips, read.years, real) : []
   const rows = (read?.trips ?? []).map((sheet, i) => {
     const existing = matches[i]
     const year = read!.years[i]
-    const manual = existing ? planExpenses(existing.id, sheet.lines, carnet.expensesOf(existing)).manual : 0
-    return { sheet, i, existing, year, manual, id: existing?.id ?? tripDocId(sheet, year) }
+    const plan = existing ? planExpenses(existing.id, sheet.lines, carnet.expensesOf(existing)) : undefined
+    // Lecture incomplète (somme sous le total) : on garde par défaut.
+    const removeStale = drop[i] ?? sheet.sum >= sheet.total - 0.01
+    const dates = existing?.start ? datesOf(sheet, Number(existing.start.slice(0, 4))) : undefined
+    const moved = !!dates && (dates.start !== existing!.start || dates.end !== existing!.end) ? dates : undefined
+    return { sheet, i, existing, year, plan, removeStale, moved, id: existing?.id ?? tripDocId(sheet, year) }
   })
   const chosen = rows.filter((r) => !skip[r.i])
   const badYear = chosen.some((r) => !r.existing && !(r.year >= 2000 && r.year <= 2100))
-  const erased = demo.filter((t) => erase[t.id])
 
   const setYear = (i: number, value: string) => setRead((r) => r && { ...r, years: r.years.map((y, k) => (k === i ? Number(value) : y)) })
 
   const save = () => {
     for (const t of erased) void carnet.deleteTrip(t.id)
-    carnet.importSheet(chosen.map((r) => ({ sheet: r.sheet, existing: r.existing, year: r.year })))
+    carnet.importSheet(chosen.map((r) => ({ sheet: r.sheet, existing: r.existing, year: r.year, removeStale: r.removeStale })))
     const s = (n: number) => (n > 1 ? 's' : '')
     toast(
       [chosen.length && `${chosen.length} voyage${s(chosen.length)} importé${s(chosen.length)}`, erased.length && `${erased.length} fictif${s(erased.length)} effacé${s(erased.length)}`]
@@ -134,7 +144,13 @@ export function SheetImport({ open, onClose }: { open: boolean; onClose(): void 
               {r.sheet.lines.filter((l) => l.who !== 'commun').map((l) => `${l.name} : ${eur(l.amount)} avancés par ${l.who === 'alex' ? 'Alex' : 'Antoine'}`).join(' · ')}
             </span>
           )}
-          {r.manual > 0 && <span className="meta">{r.manual} dépense(s) saisie(s) dans l'appli restent en plus : vérifie qu'il n'y a pas de doublon.</span>}
+          {r.moved && <span className="meta">Nouvelles dates : {formatRange(r.moved.start, r.moved.end)}</span>}
+          {!!r.plan?.remove.length && (
+            <label className="meta">
+              <input type="checkbox" checked={r.removeStale} onChange={(e) => setDrop((d) => ({ ...d, [r.i]: e.target.checked }))} /> Retirer {r.plan.remove.length} ancienne(s) ligne(s) absente(s) du fichier
+            </label>
+          )}
+          {!!r.plan?.manual && <span className="meta">{r.plan.manual} dépense(s) saisie(s) dans l'appli restent en plus : vérifie qu'il n'y a pas de doublon.</span>}
         </div>
       ))}
       {demo.length > 0 && (
@@ -142,7 +158,7 @@ export function SheetImport({ open, onClose }: { open: boolean; onClose(): void 
           <legend className="eyebrow">Voyages de démonstration à effacer</legend>
           {demo.map((t) => (
             <label key={t.id} className="row">
-              <input type="checkbox" checked={!!erase[t.id]} onChange={(e) => setErase((s) => ({ ...s, [t.id]: e.target.checked }))} />
+              <input type="checkbox" checked={checked(t.id)} onChange={(e) => setErase((s) => ({ ...s, [t.id]: e.target.checked }))} />
               <span className="row__body">
                 {t.name}
                 {touched[t.id] && <span className="meta"> · contient des ajouts, à vérifier</span>}
@@ -152,7 +168,7 @@ export function SheetImport({ open, onClose }: { open: boolean; onClose(): void 
           <p className="meta">L'effacement est définitif.</p>
         </fieldset>
       )}
-      <button type="button" className="btn btn--primary btn--block" disabled={carnet.loading || busy || badYear || (chosen.length === 0 && erased.length === 0)} onClick={save}>
+      <button type="button" className="btn btn--primary btn--block" disabled={carnet.loading || busy || checking || badYear || (chosen.length === 0 && erased.length === 0)} onClick={save}>
         {chosen.length === 0 && erased.length > 0 ? 'Effacer la démonstration' : erased.length > 0 ? 'Importer et effacer' : 'Importer'}
       </button>
     </Sheet>

@@ -2,6 +2,7 @@ import { deflateRawSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { expenseDocId, matchTrips, guessYears, parseWorkbook, planExpenses, type Cell, type SheetTrip } from '../../src/modules/carnet/sheet'
 import { readXlsx } from '../../src/modules/carnet/sheetFile'
+import { ROME_EXPENSES, TRIPS, lisbonPrep } from '../../src/modules/carnet/data/demo'
 import { demoTrips, hasOwnContent } from '../../src/modules/carnet/demoCleanup'
 
 /** Données inventées : les vrais voyages ne vont pas dans le dépôt (public). */
@@ -68,7 +69,7 @@ describe('lecture du classeur de voyages', () => {
   })
 })
 
-const trip = (name: string, month: number, day: number): SheetTrip => ({ name, country: '', from: { day, month }, to: { day: day + 2, month }, comment: '', lines: [], total: 0, sum: 0 })
+const trip = (name: string, month: number, day: number): SheetTrip => ({ name, country: '', from: { day, month }, to: { day: day + 2, month }, comment: '', lines: [], issues: [], total: 0, sum: 0 })
 
 describe('années et mises à jour', () => {
   it('déduit les années d’une liste dans l’ordre chronologique', () => {
@@ -149,11 +150,51 @@ describe('nettoyage de la démonstration', () => {
     ]
     expect(demoTrips(list).map((t) => t.id)).toEqual(['rome'])
   })
-  it('repère ce qui a été ajouté à la main', () => {
-    expect(hasOwnContent('cph', ['cph-gen0', 'cph-gen6'], [], [{}])).toBe(false)
-    expect(hasOwnContent('rome', ['rome-0'], [], [])).toBe(false)
-    expect(hasOwnContent('rome', ['rome-0', 'elx3k9'], [], [])).toBe(true)
-    expect(hasOwnContent('cph', [], [{ index: 0, text: 'Un vrai souvenir' }], [])).toBe(true)
-    expect(hasOwnContent('cph', [], [], [{ data: 'data:image/jpeg;base64,x' }])).toBe(true)
+  it('repère ce qui a été ajouté ou changé', () => {
+    const seed = (id: string) => TRIPS.find((t) => t.id === id)!
+    const [first] = ROME_EXPENSES
+    expect(hasOwnContent(seed('cph'), [], [], [{}])).toBe(false)
+    expect(hasOwnContent(seed('rome'), [first], [], [])).toBe(false)
+    expect(hasOwnContent(seed('rome'), [{ ...first, amount: 1 }], [], [])).toBe(true)
+    expect(hasOwnContent(seed('cph'), [{ ...first, id: 'e1' }], [], [])).toBe(true)
+    expect(hasOwnContent(seed('cph'), [], [{ index: 0, text: 'Un vrai souvenir' }], [])).toBe(true)
+    expect(hasOwnContent(seed('cph'), [], [], [{ data: 'data:image/jpeg;base64,x' }])).toBe(true)
+    expect(hasOwnContent({ ...seed('cph'), memory: 'Autre' }, [], [], [])).toBe(true)
+    expect(hasOwnContent(seed('lisbonne'), [], [], [], lisbonPrep())).toBe(false)
+    const prep = lisbonPrep()
+    prep.steps.find((x) => x.id === 'docs')!.proposals[0][2].v = 'Vraie réservation'
+    expect(hasOwnContent(seed('lisbonne'), [], [], [], prep)).toBe(true)
+  })
+})
+
+describe('cas trouvés à la relecture', () => {
+  const sheet = (advance: string): Cell[] => nice.map((x) => (x.text === '25 Resto samedi' ? { ...x, text: advance } : x))
+  it('signale une avance non rattachée et une feuille illisible', () => {
+    expect(parseWorkbook([sheet('25 Billets du métro')], true).warnings).toEqual(['Nice : avance non rattachée « 25 Billets du métro », laissée au compte commun'])
+    expect(parseWorkbook([sheet('Resto samedi 25')], true).warnings).toEqual(['Nice : avance illisible « Resto samedi 25 »'])
+    const cut = nice.filter((x) => x.text !== 'TOTAL')
+    expect(parseWorkbook([cut], true).warnings).toEqual(['Feuille non lue : BUDGET NICE DU 3 AU 5 MAI'])
+  })
+  it('garde le montant en livres d’un tableur', () => {
+    const rows: Cell[] = [
+      c(0, 0, 'BUDGET NICE\nDU 3 AU 5 MAI'), c(1, 1, 'Total €'), c(2, 1, 'Total £'), c(3, 1, 'Explication dépenses'),
+      c(0, 2, 'Resto'), { x: 1, y: 2, text: '40', num: 40 }, { x: 2, y: 2, text: '34', num: 34 }, c(3, 2, 'Pizza'),
+      c(0, 3, 'TOTAL'), { x: 1, y: 3, text: '40', num: 40 },
+    ]
+    expect(parseWorkbook([rows], false).trips[0].lines[0]).toMatchObject({ amount: 40, orig: { amount: 34, currency: 'GBP' } })
+  })
+  it('ne verse pas un ancien séjour dans un voyage à venir ou trop éloigné', () => {
+    const t = [trip('Nice', 5, 3)]
+    const at = (start: string) => ({ id: 'v1', name: 'Nice', start, owner: 'both' as const })
+    expect(matchTrips(t, [2025], [at('2027-05-03')], new Date(2026, 11, 29))[0]).toBeUndefined()
+    expect(matchTrips(t, [2025], [at('2023-05-03')], new Date(2026, 11, 29))[0]).toBeUndefined()
+  })
+  it('fait suivre les corrections quand une ligne identique est insérée', () => {
+    const line = (key: string, amount: number, note: string) => ({ key, name: 'Resto', cat: 'resto' as const, who: 'commun' as const, amount, note })
+    const stored = { id: expenseDocId('v1', 'resto'), amount: 40, label: 'Resto', note: 'Pizza' }
+    const plan = planExpenses('v1', [line('resto', 12, 'Glace'), line('resto-2', 40, 'Pizza')], [stored])
+    expect(plan.update.map((u) => [u.id, u.line.note])).toEqual([[stored.id, 'Pizza']])
+    expect(plan.create.map((x) => x.id)).toEqual([expenseDocId('v1', 'resto') + '-2'])
+    expect(plan.remove).toEqual([])
   })
 })

@@ -192,14 +192,17 @@ function useCarnetData() {
         fire(expensesRepo.remove(id))
       },
       /** Écrit les voyages du classeur ; réimporter met à jour les mêmes documents. */
-      importSheet: (items: { sheet: SheetTrip; existing?: Trip; year: number }[]) => {
+      importSheet: (items: { sheet: SheetTrip; existing?: Trip; year: number; removeStale: boolean }[]) => {
         const now = Date.now()
-        for (const { sheet, existing, year } of items) {
+        for (const { sheet, existing, year, removeStale } of items) {
           const id = existing?.id ?? tripDocId(sheet, year)
-          const dates = existing ?? datesOf(sheet, year)
+          // Un voyage déjà là garde son année ; les jours et mois suivent le classeur.
+          const dates = datesOf(sheet, existing?.start ? Number(existing.start.slice(0, 4)) : year)
           if (existing) {
             freezeSettlement(existing)
-            fire(tripsRepo.edit(id, { comment: sheet.comment, ...(existing.country ? {} : { country: sheet.country, continent: continentOf(sheet.country) }) }))
+            const moved = dates.start !== existing.start || dates.end !== existing.end
+            fire(tripsRepo.edit(id, { comment: sheet.comment, ...(moved ? dates : {}), ...(existing.country ? {} : { country: sheet.country, continent: continentOf(sheet.country) }) }))
+            if (moved) setPrep(id, (p) => ({ ...p, steps: p.steps.map((st) => (st.id === 'dates' ? withDates(st, { ...existing, ...dates }) : st)) }))
           } else {
             const trip = { ...newTrip(id, sheet.name, 'both', dates.start, dates.end, sheet.country), comment: sheet.comment }
             const draft = blankPrep(id, trip.name)
@@ -213,8 +216,7 @@ function useCarnetData() {
           )
           // Qui a payé et la répartition, corrigés dans l'appli, sont conservés.
           for (const { id: expenseId, line } of plan.update) fire(expensesRepo.edit(expenseId, fields(line)))
-          // Lecture incomplète (somme sous le total) : on n'efface rien.
-          if (sheet.sum >= sheet.total - 0.01) for (const expenseId of plan.remove) fire(expensesRepo.remove(expenseId))
+          if (removeStale) for (const expenseId of plan.remove) fire(expensesRepo.remove(expenseId))
         }
       },
       /** Pages écrites d'un voyage (sert à ne pas effacer un voyage annoté). */

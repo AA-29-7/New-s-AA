@@ -11,7 +11,7 @@ export default defineConfig({
       // Polices locales incluses dans le cache hors ligne.
       // `/__/` est servi par Firebase Hosting (retour de la connexion Google) : le service
       // worker ne doit pas y répondre par l'application.
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2,png}'], navigateFallbackDenylist: [/^\/__\//] },
+      workbox: { globPatterns: ['**/*.{js,mjs,css,html,svg,woff2,png}'], navigateFallbackDenylist: [/^\/__\//] },
       manifest: {
         name: 'Le QG',
         short_name: 'Le QG',
