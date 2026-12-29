@@ -47,6 +47,8 @@ export function planImport(
   existing: StoredOffer[],
   prefs: { saved: number[]; dismissed: number[] },
   now: number,
+  /** Date de la liste : relue chaque jour, une liste périmée ne doit pas faire revenir ses offres. */
+  listedAt = now,
 ): { add: NewOffer[]; remove: string[]; hide: string[] } {
   const { offers } = parseOffers(cleanRows(answer), now)
   if (!offers.length) throw new Error('Aucune offre lisible : rien n’est modifié.')
@@ -56,8 +58,8 @@ export function planImport(
   const hide = expired.filter((o) => prefs.dismissed.includes(o.n) && !o.hidden).map((o) => o.id)
   const present = new Set(existing.filter((o) => !remove.includes(o.id)).map((o) => key(o.destination ?? '')))
   const add: NewOffer[] = []
-  for (const { id: _id, coord, ...offer } of offers) {
-    if (add.length === MAX_ADDED) break
+  const fresh = listedAt >= now - KEEP_MS ? offers.slice(0, MAX_ADDED) : []
+  for (const { id: _id, coord, ...offer } of fresh) {
     if (present.has(key(offer.destination))) continue
     present.add(key(offer.destination))
     const fields = { ...offer, ...(coord ? { lon: coord[0], lat: coord[1] } : {}) }

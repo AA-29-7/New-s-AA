@@ -6,7 +6,7 @@ Ouvrir Discover et y trouver des offres récentes sans copier-coller. Coût : 0 
 ## Fonctionnement
 1. Une tâche planifiée Claude cherche des offres tous les 3 jours (départ de Paris par défaut).
 2. Elle dépose la liste (JSON, même format que « + Offres ») sur la branche `claude/offres`, jamais `main`.
-3. Une action GitHub vérifie la liste (`parseOffers`) et l'écrit dans `tripOffers` de la préprod,
+3. Chaque jour, une action GitHub partie de `preprod` (protégée) vérifie la liste (`parseOffers`) et l'écrit dans `tripOffers` de la préprod,
    avec la clé déjà enregistrée en secret. La tâche Claude ne voit jamais cette clé.
 4. Discover affiche les nouvelles offres sans rechargement.
 
@@ -40,4 +40,4 @@ payant. Écarté.
 ## Contraintes et non-buts
 - Le dépôt est public : les offres déposées y sont visibles. Aucune donnée personnelle dans la liste.
 - Pas de notification, pas de réservation, pas de déploiement en production.
-- L'action GitHub n'est déclenchée que par la branche `claude/offres`.
+- L'action GitHub ne lit de `claude/offres` que la liste ; la clé est réservée à `preprod`.

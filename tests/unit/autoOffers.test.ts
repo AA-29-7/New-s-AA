@@ -56,6 +56,15 @@ describe('import automatique des offres', () => {
   it('n’ajoute pas plus de 10 offres par passe', () => {
     expect(run(Array.from({ length: 40 }, (_, i) => row(`V${i}`))).add).toHaveLength(10)
   })
+  it('relue chaque jour, une liste de plus de 9 jours ne rajoute rien mais le ménage continue', () => {
+    const plan = planImport(JSON.stringify([row('D1')]), [old(1)], { saved: [], dismissed: [] }, NOW, NOW - KEEP_MS - 1)
+    expect(plan).toMatchObject({ add: [], remove: ['1'] })
+  })
+  it('ne prend pas la suite d’une longue liste à la relecture', () => {
+    const rows = Array.from({ length: 15 }, (_, i) => row(`V${i}`))
+    const first = run(rows).add
+    expect(run(rows, first.map((o) => ({ ...o, id: String(o.n) }))).add).toEqual([])
+  })
   it('ne touche à rien si la recherche est ratée', () => {
     for (const bad of ['', 'désolé', '[]', '[{"price":1}]']) expect(() => planImport(bad, [old(1)], { saved: [], dismissed: [] }, NOW)).toThrow()
   })
