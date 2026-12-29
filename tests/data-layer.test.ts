@@ -117,11 +117,13 @@ describe('repo : écriture', () => {
   })
 
   it('les deux membres modifient et suppriment un document commun (ownerId null)', async () => {
-    const id = await habitsOf(ALICE).create({ name: 'X', ownerId: null, visibility: 'household' })
-    await habitsOf(BOB).update(id, { name: 'Z' })
-    expect((await habitsOf(ALICE).get(id))?.name).toBe('Z')
-    await habitsOf(BOB).remove(id)
-    expect(await habitsOf(ALICE).get(id)).toBeNull()
+    // Sur les quêtes : les habitudes, elles, ne se suppriment jamais (tests/habit-rules.test.ts).
+    const questsOf = (uid: string) => makeRepo(clientAs(uid))<Habit>('quests', { hid: HID, uid })
+    const id = await questsOf(ALICE).create({ name: 'X', ownerId: null, visibility: 'household' })
+    await questsOf(BOB).update(id, { name: 'Z' })
+    expect((await questsOf(ALICE).get(id))?.name).toBe('Z')
+    await questsOf(BOB).remove(id)
+    expect(await questsOf(ALICE).get(id)).toBeNull()
   })
 
   it('on ne modifie ni ne supprime le document privé de l\'autre', async () => {

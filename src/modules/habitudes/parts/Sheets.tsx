@@ -1,28 +1,76 @@
 import { useEffect, useState } from 'react'
-import { isoDate } from '../../../shared/lib/dates'
-import { PERSONS, nameOf, usePerson } from '../../../shared/person'
-import { Avatar, Chip, Segment, Sheet, StreakPill, Sticker, Switch, STICKER_PALETTE, cx, useToast, type StickerColor } from '../../../shared/ui'
+import { isoDate, parseIso } from '../../../shared/lib/dates'
+import { PERSONS, nameOf, usePerson, type Person } from '../../../shared/person'
+import { Avatar, Chip, Segment, Sheet, Sticker, Switch, STICKER_PALETTE, cx, useToast, type StickerColor } from '../../../shared/ui'
 import { EMOJIS } from '../data/demo'
-import { currentStreak, didOn, longestStreak, type Habit } from '../logic'
-import { useHabits } from '../store'
+import { canCheck, doneNow, periods, progressOf, streakOf, streaks, type Status } from '../logic'
+import { useHabits, type HabitInput } from '../store'
+import type { Habit, HabitType } from '../types'
+import { Streak } from './Streak'
 
 const DAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
+const DAY_NAMES = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
+const STATUS_LABEL: Record<Status, string> = { success: 'Réussie ✓', failed: 'Ratée', covered: 'Ratée, joker', open: 'En cours', neutral: '—' }
+const TYPE_LABEL: Record<HabitType, string> = { daily: 'Tous les jours', weekly: 'Par semaine', quantity: 'Quantité', goal: 'Objectif' }
+const shortDate = (iso: string) => parseIso(iso).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
+
+/** Dernières périodes (ou derniers ajouts pour un objectif), du plus récent au plus ancien. */
+function History({ habit: h }: { habit: Habit }) {
+  const store = useHabits()
+  const checks = store.history[h.id] ?? {}
+  const rows =
+    h.type === 'goal'
+      ? Object.keys(checks)
+          .sort()
+          .reverse()
+          .slice(0, 14)
+          .map((date) => ({
+            key: date,
+            label: shortDate(date),
+            value: Object.entries(checks[date])
+              .map(([p, n]) => `${nameOf(p as 'alex' | 'antoine')} ${n > 0 ? '+' : ''}${n}`)
+              .join(' · '),
+          }))
+      : periods(h, checks, store.today)
+          .slice(-14)
+          .reverse()
+          .map((p) => ({
+            key: p.start,
+            label: h.type === 'weekly' ? `Semaine du ${shortDate(p.start)}` : shortDate(p.start),
+            value: STATUS_LABEL[p.status],
+          }))
+  return (
+    <>
+      <div className="eyebrow">Historique</div>
+      <div>
+        {rows.map((r, i) => (
+          <div key={r.key} className={cx('row hhist', i === 0 && 'row--first')}>
+            <span className="row__body">{r.label}</span>
+            <span className="meta">{r.value}</span>
+          </div>
+        ))}
+        {rows.length === 0 && <p className="meta">Rien pour l'instant.</p>}
+      </div>
+    </>
+  )
+}
 
 /** Fiche d'une habitude. */
-export function DetailSheet({ habitId, onClose }: { habitId: string | null; onClose: () => void }) {
+export function DetailSheet({ habitId, onClose, onEdit }: { habitId: string | null; onClose: () => void; onEdit: (h: Habit) => void }) {
   const { me, other } = usePerson()
   const store = useHabits()
+  const toast = useToast()
+  const [confirm, setConfirm] = useState(false)
+  useEffect(() => setConfirm(false), [habitId])
   const h = store.habits.find((x) => x.id === habitId)
-  if (!h) return <Sheet open={false} onClose={onClose}>{null}</Sheet>
+  if (!h) return null
   const checks = store.history[h.id] ?? {}
   const today = isoDate(store.today)
-  const who = h.owner === 'both' || h.owner === me ? me : other
-  const streak = currentStreak(h, checks, who, store.today)
-  const record = Math.max(streak, longestStreak(h, checks, who, store.today))
+  const { current, best } = streakOf(h, checks, store.today)
   const cat = store.categoryOf(h)
   const common = h.owner === 'both'
-  const both = PERSONS.every((p) => didOn(checks, today, p))
-  const missing = PERSONS.find((p) => !didOn(checks, today, p))
+  const editable = canCheck(h, me)
+  const unit = h.type === 'weekly' ? 'sem' : 'j'
 
   return (
     <Sheet open onClose={onClose}>
@@ -30,10 +78,12 @@ export function DetailSheet({ habitId, onClose }: { habitId: string | null; onCl
         <span className="hdetail__id">
           <Sticker emoji={h.emoji} color={store.colorOf(h)} size={56} rotate={-6} />
           <span>
-            <span className="sheet__title hdetail__title">{h.title}</span>
+            <span className="sheet__title hdetail__title">{h.nom}</span>
             <span className="meta">
               {cat ? `${cat.name} · ` : ''}
-              {common ? 'Commune' : h.owner === me ? 'À moi' : `Chez ${nameOf(other)}`}
+              {common ? 'Commune' : h.owner === me ? 'À moi' : `Chez ${nameOf(other)}`} · {TYPE_LABEL[h.type]}
+              {h.type === 'weekly' ? ` (${h.cible}×)` : ''}
+              {h.type === 'quantity' || h.type === 'goal' ? ` (${h.cible} ${h.unite ?? ''})` : ''}
             </span>
           </span>
         </span>
@@ -41,65 +91,67 @@ export function DetailSheet({ habitId, onClose }: { habitId: string | null; onCl
           Fermer
         </button>
       </div>
-      <div className="hstats hstats--2">
-        <div className="inset">
-          <div className="hstats__num">🔥 {streak} j</div>
-          <div className="meta">série en cours</div>
+      {h.type !== 'goal' && (
+        <div className="hstats hstats--2">
+          <div className="inset">
+            <div className="hstats__num">🔥 {current} {unit}</div>
+            <div className="meta">série en cours</div>
+          </div>
+          <div className="inset">
+            <div className="hstats__num">{best} {unit}</div>
+            <div className="meta">record</div>
+          </div>
         </div>
-        <div className="inset">
-          <div className="hstats__num">{record} j</div>
-          <div className="meta">record</div>
-        </div>
-      </div>
+      )}
       {common && (
         <>
           <div className="hduo">
-            {PERSONS.map((p) => (
-              <div key={p} className="hduo__p">
-                <span className="hduo__avatar">
-                  <Avatar person={p} size={56} />
-                  <span className={cx('hduo__badge', didOn(checks, today, p) && 'is-done')}>{didOn(checks, today, p) ? '✓' : '…'}</span>
-                </span>
-                <strong>{nameOf(p)}</strong>
-              </div>
-            ))}
+            {PERSONS.map((p) => {
+              const done = doneNow(h, checks, today, p)
+              return (
+                <div key={p} className="hduo__p">
+                  <span className="hduo__avatar">
+                    <Avatar person={p} size={56} />
+                    {h.type !== 'goal' && <span className={cx('hduo__badge', done && 'is-done')}>{done ? '✓' : '…'}</span>}
+                  </span>
+                  <strong>{nameOf(p)}</strong>
+                  {h.type === 'goal' && <span className="meta">{progressOf(checks, p)} / {h.cible}</span>}
+                </div>
+              )
+            })}
           </div>
-          <p className="halert">
-            ⏳{' '}
-            {both
-              ? 'Vous l’avez faite tous les deux aujourd’hui.'
-              : `${nameOf(missing!)} ne l’a pas encore faite. ${h.rule === 'both' ? `La série de ${streak + 1} j est en jeu jusqu’à minuit.` : 'Seule sa série est en jeu.'}`}
-          </p>
-          <div className="eyebrow">Règle de la série</div>
-          <Segment
-            options={[
-              { value: 'both', label: 'À deux' },
-              { value: 'each', label: 'Chacun la sienne' },
-            ]}
-            value={h.rule}
-            onChange={(rule) => store.updateHabit(h.id, { rule })}
-            label="Règle de la série"
-          />
-          <p className="meta">
-            {h.rule === 'both'
-              ? 'La série continue seulement si vous l’avez faite tous les deux dans la journée. Si l’un oublie, elle repart de zéro pour les deux.'
-              : `Chacun garde sa propre série. Si ${nameOf(other)} oublie, la tienne continue.`}
-          </p>
+          <p className="meta">Commune : réussie seulement si vous la faites tous les deux.</p>
         </>
       )}
-      {(common || h.owner === me) && (
-        <div className="spread">
-          <span>
-            <strong>Joker de la semaine</strong>
-            <span className="meta hblock">Un oubli par semaine ne casse pas la série.</span>
-          </span>
-          <Switch checked={h.joker} onChange={(joker) => store.updateHabit(h.id, { joker })} label="Joker de la semaine" />
-        </div>
+      {!editable && <p className="inset">Habitude d'{nameOf(other)} : visible, mais seul {nameOf(other)} peut la cocher.</p>}
+      {editable && (
+        <>
+          <div className="spread">
+            <span>
+              <strong>Rappel</strong>
+              <span className="meta hblock">Chaque jour à 7 h 30 — bientôt</span>
+            </span>
+            <Switch checked={h.reminder} onChange={(reminder) => store.updateHabit(h.id, { reminder })} label="Rappel (bientôt)" />
+          </div>
+          <button type="button" className="btn btn--secondary btn--block" onClick={() => onEdit(h)}>
+            Modifier
+          </button>
+        </>
       )}
-      {h.owner === other && (
-        <p className="inset">
-          Habitude d'{nameOf(other)} : visible, mais seul {nameOf(other)} peut la cocher.
-        </p>
+      <History habit={h} />
+      {editable && (
+        <button
+          type="button"
+          className="btn btn--text"
+          onClick={() => {
+            if (!confirm) return setConfirm(true)
+            store.archive(h)
+            toast(`« ${h.nom} » archivée`)
+            onClose()
+          }}
+        >
+          {confirm ? 'Toucher encore pour archiver' : 'Archiver'}
+        </button>
       )}
     </Sheet>
   )
@@ -210,65 +262,151 @@ export function CategoriesSheet({ open, onClose }: { open: boolean; onClose: () 
   )
 }
 
-/** Nouvelle habitude. */
-export function CreateSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Création ou modification d'une habitude (type et appartenance figés après la création). */
+export function HabitFormSheet({ open, onClose, habit, initialType = 'daily' }: { open: boolean; onClose: () => void; habit?: Habit; initialType?: HabitType }) {
   const { me, other } = usePerson()
   const store = useHabits()
   const toast = useToast()
+  const [type, setType] = useState<HabitType>('daily')
   const [name, setName] = useState('')
   const [emoji, setEmoji] = useState('🧘')
   const [color, setColor] = useState<StickerColor>('sage')
   const [shared, setShared] = useState<'me' | 'both'>('me')
-  const [rule, setRule] = useState<Habit['rule']>('both')
   const [categoryId, setCategoryId] = useState('')
-  const [days, setDays] = useState([true, true, true, true, true, false, false])
-  const [reminder, setReminder] = useState(true)
+  const [target, setTarget] = useState('')
+  const [unit, setUnit] = useState('')
+  const [days, setDays] = useState<boolean[]>(Array(7).fill(false))
+  const [deadline, setDeadline] = useState('')
+  const [reminder, setReminder] = useState(false)
   const [newCat, setNewCat] = useState(false)
-  const ok = name.trim().length > 0
   const cat = store.categories.find((c) => c.id === categoryId)
+  const cible = Number(target.replace(',', '.'))
+  const targetOk = type === 'daily' || (type === 'weekly' ? Number.isInteger(cible) && cible >= 1 && cible <= 7 : cible > 0)
+  const ok = name.trim().length > 0 && targetOk
 
   useEffect(() => {
     if (!open) return
-    setName('')
-    setCategoryId('')
+    setType(habit?.type ?? initialType)
+    setName(habit?.nom ?? '')
+    setEmoji(habit?.emoji ?? '🧘')
+    setColor(habit?.color ?? 'sage')
+    setShared(habit?.owner === 'both' ? 'both' : 'me')
+    setCategoryId(habit?.categoryId ?? '')
+    setTarget(habit?.cible != null ? String(habit.cible) : (habit?.type ?? initialType) === 'weekly' ? '3' : '')
+    setUnit(habit?.unite ?? '')
+    setDays(habit?.joursSouhaites ?? Array(7).fill(false))
+    setDeadline(habit?.echeance ?? '')
+    setReminder(habit?.reminder ?? false)
   }, [open])
 
-  const create = () => {
+  const save = () => {
     if (!ok) return
-    store.addHabit({ title: name.trim(), emoji, color, categoryId, owner: shared === 'me' ? me : 'both', rule, joker: true, days, reminder })
-    toast(`« ${name.trim()} » ajoutée`)
+    const input: HabitInput = {
+      type,
+      nom: name.trim(),
+      emoji,
+      color,
+      categoryId,
+      owner: shared === 'me' ? me : 'both',
+      reminder,
+      cible: type === 'daily' ? undefined : cible,
+      unite: type === 'quantity' || type === 'goal' ? unit.trim() : undefined,
+      joursSouhaites: type === 'weekly' ? days : undefined,
+      echeance: type === 'goal' ? deadline : undefined,
+    }
+    if (habit) store.updateHabit(habit.id, input)
+    else store.createHabit(input)
+    toast(habit ? 'Habitude modifiée' : `« ${input.nom} » ajoutée`)
     onClose()
   }
 
   return (
     <>
-      <Sheet open={open && !newCat} onClose={onClose} title="Nouvelle habitude" closeLabel="Annuler">
-        <input className="field field--accent" placeholder="Nom de l'habitude" value={name} onChange={(e) => setName(e.target.value)} />
+      <Sheet open={open && !newCat} onClose={onClose} title={habit ? 'Modifier' : 'Nouvelle habitude'} closeLabel="Annuler">
+        <input className="field field--accent" placeholder="Nom de l'habitude" aria-label="Nom" value={name} onChange={(e) => setName(e.target.value)} />
         <div className="hform__id">
           <Sticker emoji={emoji} color={cat?.color ?? color} size={56} rotate={-6} />
           {cat ? <p className="meta">Le fond suit la catégorie « {cat.name} »</p> : <Swatches value={color} onChange={setColor} />}
         </div>
         <EmojiGrid value={emoji} onChange={setEmoji} />
-        <Segment
-          options={[
-            { value: 'me', label: 'À moi' },
-            { value: 'both', label: 'Commune' },
-          ]}
-          value={shared}
-          onChange={setShared}
-          label="Pour qui"
-        />
-        <p className="meta">{shared === 'me' ? `Visible par ${nameOf(other)}, qui ne la coche pas.` : 'Vous la cochez chacun de votre côté.'}</p>
-        {shared === 'both' && (
-          <Segment
-            options={[
-              { value: 'both', label: 'Série à deux' },
-              { value: 'each', label: 'Chacun la sienne' },
-            ]}
-            value={rule}
-            onChange={setRule}
-            label="Règle de la série"
-          />
+        {!habit && (
+          <>
+            <div className="eyebrow">Type</div>
+            <div className="chips chips--wrap">
+              {(Object.keys(TYPE_LABEL) as HabitType[]).map((t) => (
+                <Chip
+                  key={t}
+                  className="chip--sunken"
+                  active={type === t}
+                  onClick={() => {
+                    setType(t)
+                    setTarget(t === 'weekly' ? '3' : '')
+                  }}
+                >
+                  {TYPE_LABEL[t]}
+                </Chip>
+              ))}
+            </div>
+          </>
+        )}
+        {type !== 'daily' && (
+          <div className="hform__target">
+            <input
+              className="field"
+              type="number"
+              inputMode="decimal"
+              min="1"
+              max={type === 'weekly' ? 7 : undefined}
+              aria-label={type === 'weekly' ? 'Fois par semaine' : 'Cible'}
+              placeholder={type === 'weekly' ? 'Fois par semaine' : 'Cible'}
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+            />
+            {type === 'weekly' ? (
+              <span className="meta">fois par semaine</span>
+            ) : (
+              <input className="field" placeholder="Unité (verres, livres…)" aria-label="Unité" value={unit} onChange={(e) => setUnit(e.target.value)} />
+            )}
+          </div>
+        )}
+        {type === 'weekly' && (
+          <>
+            <div className="eyebrow">Jours souhaités (facultatif)</div>
+            <div className="hdays">
+              {DAY_LETTERS.map((l, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className={cx('hdays__d', days[i] && 'is-on')}
+                  aria-pressed={days[i]}
+                  aria-label={DAY_NAMES[i]}
+                  onClick={() => setDays((d) => d.map((x, k) => (k === i ? !x : x)))}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {type === 'goal' && (
+          <label className="meta">
+            Date visée (facultatif)
+            <input className="field" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+          </label>
+        )}
+        {!habit && (
+          <>
+            <Segment
+              options={[
+                { value: 'me', label: 'À moi' },
+                { value: 'both', label: 'Commune' },
+              ]}
+              value={shared}
+              onChange={setShared}
+              label="Pour qui"
+            />
+            <p className="meta">{shared === 'me' ? `Visible par ${nameOf(other)}, qui ne la coche pas.` : 'Réussie seulement si vous la faites tous les deux.'}</p>
+          </>
         )}
         <div className="eyebrow">Catégorie</div>
         <div className="chips chips--wrap">
@@ -284,30 +422,15 @@ export function CreateSheet({ open, onClose }: { open: boolean; onClose: () => v
             + Nouvelle
           </Chip>
         </div>
-        <div className="eyebrow">Jours</div>
-        <div className="hdays">
-          {DAY_LETTERS.map((l, i) => (
-            <button
-              key={i}
-              type="button"
-              className={cx('hdays__d', days[i] && 'is-on')}
-              aria-pressed={days[i]}
-              aria-label={['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'][i]}
-              onClick={() => setDays((d) => d.map((x, k) => (k === i ? !x : x)))}
-            >
-              {l}
-            </button>
-          ))}
-        </div>
         <div className="spread">
           <span>
             <strong>Rappel</strong>
-            <span className="meta hblock">Chaque jour à 7 h 30</span>
+            <span className="meta hblock">Chaque jour à 7 h 30 — bientôt</span>
           </span>
-          <Switch checked={reminder} onChange={setReminder} label="Rappel" />
+          <Switch checked={reminder} onChange={setReminder} label="Rappel (bientôt)" />
         </div>
-        <button type="button" className="btn btn--primary btn--block" aria-disabled={!ok} onClick={create}>
-          Créer l'habitude
+        <button type="button" className="btn btn--primary btn--block" aria-disabled={!ok} onClick={save}>
+          {habit ? 'Enregistrer' : "Créer l'habitude"}
         </button>
       </Sheet>
       <NewCategorySheet open={open && newCat} onClose={() => setNewCat(false)} onCreated={setCategoryId} />
@@ -315,32 +438,36 @@ export function CreateSheet({ open, onClose }: { open: boolean; onClose: () => v
   )
 }
 
+export interface StreakList {
+  kind: 'cur' | 'rec'
+  person?: Person
+}
+
 /** « Séries en cours » / « Plus longues séries ». */
-export function StreakListSheet({ kind, onClose }: { kind: 'cur' | 'rec' | null; onClose: () => void }) {
-  const { me } = usePerson()
+export function StreakListSheet({ list, onClose }: { list: StreakList | null; onClose: () => void }) {
   const store = useHabits()
-  if (!kind) return null
+  if (!list) return null
+  const { kind, person } = list
+  // Ouverte depuis les compteurs d'une personne : les mêmes habitudes qu'eux (en jours).
   const rows = store.habits
+    .filter((h) => (person ? canCheck(h, person) && (h.type === 'daily' || h.type === 'quantity') : h.type !== 'goal'))
     .map((h) => {
-      const who = h.owner === 'both' ? me : h.owner
-      const checks = store.history[h.id] ?? {}
-      const n = kind === 'rec' ? longestStreak(h, checks, who, store.today) : currentStreak(h, checks, who, store.today)
-      return { h, n }
+      const s = streaks(periods(h, store.history[h.id] ?? {}, store.today))
+      return { h, n: kind === 'rec' ? s.best : s.current }
     })
-    .sort((a, b) => b.n - a.n)
-    .slice(0, 5)
+    .sort((a, b) => b.n * (b.h.type === 'weekly' ? 7 : 1) - a.n * (a.h.type === 'weekly' ? 7 : 1))
+    .slice(0, 8)
   return (
     <Sheet open onClose={onClose} title={kind === 'rec' ? 'Plus longues séries' : 'Séries en cours'}>
-      <p className="meta">{kind === 'rec' ? 'Les records, toutes habitudes confondues.' : 'De la plus longue à la plus courte.'}</p>
       <div>
         {rows.map(({ h, n }, i) => (
           <div key={h.id} className={cx('row', i === 0 && 'row--first')}>
             <Sticker emoji={h.emoji} color={store.colorOf(h)} size={34} />
             <span className="row__body">
-              <span className="row__title hblock">{h.title}</span>
+              <span className="row__title hblock">{h.nom}</span>
               <span className="meta">{h.owner === 'both' ? 'Commune' : nameOf(h.owner)}</span>
             </span>
-            <StreakPill days={n} accent={i === 0} />
+            <Streak habit={h} n={n} accent={i === 0} />
           </div>
         ))}
       </div>

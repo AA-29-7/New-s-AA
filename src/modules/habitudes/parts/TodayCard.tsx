@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { isoDate } from '../../../shared/lib/dates'
 import { usePerson } from '../../../shared/person'
 import { Sticker } from '../../../shared/ui'
-import { didOn, habitsOf, scheduled } from '../logic'
+import { doneOn, todayHabits } from '../logic'
 import { HabitsProvider, useHabits } from '../store'
 import { HabitRow } from './HabitRow'
 
@@ -18,8 +18,9 @@ export function TodayCard() {
 function TodayCardContent() {
   const { me } = usePerson()
   const store = useHabits()
-  const mine = habitsOf(store.habits, me).filter((h) => scheduled(h, store.today))
-  const done = mine.filter((h) => didOn(store.history[h.id] ?? {}, isoDate(store.today), me)).length
+  const day = isoDate(store.today)
+  const mine = todayHabits(store.habits, store.history, me, day, store.today)
+  const done = mine.filter((h) => doneOn(h, store.history[h.id] ?? {}, day, me)).length
 
   return (
     <section className="card htoday" aria-label="Habitudes du jour">
@@ -34,9 +35,9 @@ function TodayCardContent() {
       </div>
       <div>
         {mine.slice(0, 4).map((h, i) => (
-          <HabitRow key={h.id} habit={h} first={i === 0} compact />
+          <HabitRow key={h.id} habit={h} day={day} first={i === 0} compact />
         ))}
-        {mine.length === 0 && <p className="muted">Aucune habitude prévue aujourd'hui.</p>}
+        {mine.length === 0 && <p className="muted">Rien à cocher pour aujourd'hui.</p>}
       </div>
     </section>
   )

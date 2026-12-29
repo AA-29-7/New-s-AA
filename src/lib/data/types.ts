@@ -4,6 +4,7 @@ export type MemberRole = 'member' | 'viewer'
 /** Doit rester aligné avec `isModuleCol` dans firestore.rules. */
 export const COLLECTIONS = [
   'habits',
+  'habitChecks',
   'habitLogs',
   'habitCategories',
   'habitGoals',

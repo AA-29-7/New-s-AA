@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { isoDate } from '../../../shared/lib/dates'
+import { addDays, isoDate } from '../../../shared/lib/dates'
 import { nameOf, usePerson } from '../../../shared/person'
 import { Chip, OwnerDots, Segment, Sticker, cx } from '../../../shared/ui'
-import { canCheck, didOn, type Habit } from '../logic'
+import { canCheck, doneOn } from '../logic'
 import { HabitRow } from '../parts/HabitRow'
 import { useHabits } from '../store'
+import type { Habit } from '../types'
 
 /** Carte d'un groupe « Par qui ». */
-function Group({ title, meta, owner, habits, muted, onOpen }: { title: string; meta: string; owner: Habit['owner']; habits: Habit[]; muted?: boolean; onOpen: (id: string) => void }) {
+function Group({ title, meta, owner, habits, day, muted, onOpen }: { title: string; meta: string; owner: Habit['owner']; habits: Habit[]; day: string; muted?: boolean; onOpen: (id: string) => void }) {
   return (
     <section className={cx('card hgroup', muted && 'card--muted')}>
       <div className="spread hgroup__head">
@@ -18,19 +19,22 @@ function Group({ title, meta, owner, habits, muted, onOpen }: { title: string; m
         <span className="meta">{meta}</span>
       </div>
       {habits.map((h, i) => (
-        <HabitRow key={h.id} habit={h} first={i === 0} onOpen={() => onOpen(h.id)} />
+        <HabitRow key={h.id} habit={h} day={day} first={i === 0} onOpen={() => onOpen(h.id)} />
       ))}
       {habits.length === 0 && <p className="meta hgroup__empty">Rien ici pour l'instant.</p>}
     </section>
   )
 }
 
-/** Onglet Aujourd'hui : par qui (à moi, communes, chez l'autre) ou par thème. */
+/** Onglet Aujourd'hui (ou la veille) : par qui (à moi, communes, chez l'autre) ou par thème. */
 export function TodayTab({ onOpen, onCategories }: { onOpen: (id: string) => void; onCategories: () => void }) {
   const { me, other } = usePerson()
   const store = useHabits()
   const [filter, setFilter] = useState('all')
-  const H = store.habits
+  const [when, setWhen] = useState<'today' | 'yesterday'>('today')
+  const day = isoDate(when === 'today' ? store.today : addDays(store.today, -1))
+  // Les objectifs ont leur onglet ; une habitude n'existe pas avant sa création.
+  const H = store.habits.filter((h) => h.type !== 'goal' && h.createdAt <= day)
   const orphans = H.filter((h) => !store.categoryOf(h))
 
   const groups = [
@@ -40,6 +44,16 @@ export function TodayTab({ onOpen, onCategories }: { onOpen: (id: string) => voi
 
   return (
     <div className="stack">
+      <Segment
+        options={[
+          { value: 'today', label: 'Aujourd’hui' },
+          { value: 'yesterday', label: 'Hier' },
+        ]}
+        value={when}
+        onChange={setWhen}
+        className="hseg-goals"
+        label="Jour à cocher"
+      />
       <div className="spread htoolbar">
         <Segment
           size="sm"
@@ -59,9 +73,9 @@ export function TodayTab({ onOpen, onCategories }: { onOpen: (id: string) => voi
 
       {store.mode === 'who' ? (
         <div className="grid-auto hgrid">
-          <Group title="À moi" meta={`Visible par ${nameOf(other)}`} owner={me} habits={H.filter((h) => h.owner === me)} onOpen={onOpen} />
-          <Group title="Communes" meta="Chacun coche la sienne" owner="both" habits={H.filter((h) => h.owner === 'both')} onOpen={onOpen} />
-          <Group title={`Chez ${nameOf(other)}`} meta="Lecture seule" owner={other} habits={H.filter((h) => h.owner === other)} muted onOpen={onOpen} />
+          <Group title="À moi" meta={`Visible par ${nameOf(other)}`} owner={me} day={day} habits={H.filter((h) => h.owner === me)} onOpen={onOpen} />
+          <Group title="Communes" meta="Chacun coche la sienne" owner="both" day={day} habits={H.filter((h) => h.owner === 'both')} onOpen={onOpen} />
+          <Group title={`Chez ${nameOf(other)}`} meta="Lecture seule" owner={other} day={day} habits={H.filter((h) => h.owner === other)} muted onOpen={onOpen} />
         </div>
       ) : (
         <>
@@ -83,7 +97,7 @@ export function TodayTab({ onOpen, onCategories }: { onOpen: (id: string) => voi
           <div className="grid-auto hgrid">
             {groups.map((g) => {
               const mine = g.habits.filter((h) => canCheck(h, me))
-              const done = mine.filter((h) => didOn(store.history[h.id] ?? {}, isoDate(store.today), me)).length
+              const done = mine.filter((h) => doneOn(h, store.history[h.id] ?? {}, day, me)).length
               return (
                 <section key={g.id} className="card hgroup">
                   <div className="spread hgroup__head">
@@ -98,7 +112,7 @@ export function TodayTab({ onOpen, onCategories }: { onOpen: (id: string) => voi
                     )}
                   </div>
                   {g.habits.map((h, i) => (
-                    <HabitRow key={h.id} habit={h} first={i === 0} onOpen={() => onOpen(h.id)} />
+                    <HabitRow key={h.id} habit={h} day={day} first={i === 0} onOpen={() => onOpen(h.id)} />
                   ))}
                 </section>
               )
