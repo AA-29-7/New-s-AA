@@ -230,15 +230,14 @@
 ## 2026-12-28 — Discover alimenté par une tâche planifiée
 
 - Une tâche Claude cherche des offres tous les 3 jours et pousse `offres.json` sur `claude/offres` ; une action
-  GitHub les importe chaque jour dans la préprod, sans validation humaine. Consigne : `discover-auto-consigne.md`.
+  GitHub les importe dans la préprod, sans validation humaine. Consigne : `discover-auto-consigne.md`.
 - Offre automatique retirée après 9 jours, sauf si enregistrée ♥ ; si écartée, masquée pour les deux et la destination
   ne revient pas. Prix sans lien : retiré. 10 ajouts au plus par passe.
-- Protection de la clé : secret dans l'environnement GitHub `preprod` (branche `preprod` seule) ; `preprod` devient la
-  branche par défaut et exige une pull request, **sans approbation obligatoire** (écartée : approbation par l'autre,
-  trop contraignante). L'import part de `preprod` chaque jour et ne lit de `claude/offres` que la liste.
-- GitHub suspend les tâches à heure fixe d'un dépôt public sans activité depuis 60 jours.
+- La copie du workflow sur `claude/offres` ne suit pas les corrections faites sur `preprod` : la réaligner.
+- **Reporté à plus tard** : protéger la clé (environnement GitHub, règle sur `preprod`, import parti de `preprod`).
+  Choix : ne pas déplacer la clé et ne pas exiger d'approbation sur `preprod`.
 - « Nouvelle recherche » ouvre la page des tâches planifiées. Écarté : déclenchement depuis l'appli (clé exposée
   ou serveur payant), écriture directe dans Firestore par la tâche (clé donnant accès à tout, Journal compris).
 - Le dépôt est public : les offres déposées sont visibles.
-- **Risque restant, accepté** : la tâche lit des pages web et peut écrire dans le dépôt ; détournée, elle pourrait
-  ouvrir et fusionner sa propre pull request vers `preprod`, et ainsi atteindre la clé.
+- **Risque accepté** : la tâche lit des pages web et peut écrire dans le dépôt ; détournée, elle pourrait modifier un
+  workflow et atteindre la clé. La consigne le limite, sans barrière technique.

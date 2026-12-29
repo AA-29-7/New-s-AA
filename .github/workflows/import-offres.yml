@@ -1,12 +1,12 @@
-# Importe dans Discover (préprod) la liste `offres.json` de la branche `claude/offres`.
-# Ce fichier et les scripts viennent de la branche par défaut (`preprod`, protégée) ; de `claude/offres`,
-# seule la liste est lue. La clé est dans l'environnement GitHub `preprod`, réservé à la branche `preprod`.
+# Importe dans Discover (préprod) la liste `offres.json` poussée sur `claude/offres`.
+# Les scripts viennent de `preprod`, et de `inbox/` seules les données sont lues. Mais ce fichier-ci est celui
+# de la branche poussée : qui peut écrire sur `claude/offres` peut le modifier, et atteindre la clé.
 name: Importer les offres
 
 on:
-  schedule:
-    - cron: '17 7 * * *'
-  workflow_dispatch:
+  push:
+    branches: [claude/offres]
+    paths: [offres.json]
 
 concurrency:
   group: import-offres
@@ -19,30 +19,23 @@ jobs:
   import:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: preprod
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: preprod
 
-      - name: Lire la liste
-        id: liste
-        run: |
-          if git fetch --depth=1 origin claude/offres && git show FETCH_HEAD:offres.json > "$RUNNER_TEMP/offres.json"; then
-            echo "date=$(git log -1 --format=%ct FETCH_HEAD)" >> "$GITHUB_OUTPUT"
-          else
-            echo "Pas encore de liste : rien à importer."
-          fi
+      - uses: actions/checkout@v4
+        with:
+          path: inbox
 
       - uses: actions/setup-node@v4
-        if: steps.liste.outputs.date
         with:
           node-version: 24
           cache: npm
 
       - run: npm ci
-        if: steps.liste.outputs.date
 
       - name: Identifiants Firebase
-        if: steps.liste.outputs.date
         run: |
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-key.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-key.json" >> "$GITHUB_ENV"
@@ -50,10 +43,7 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
       - name: Importer les offres
-        if: steps.liste.outputs.date
-        run: node scripts/import-offers.mjs "$RUNNER_TEMP/offres.json"
-        env:
-          LISTED_AT: ${{ steps.liste.outputs.date }}
+        run: node scripts/import-offers.mjs inbox/offres.json
 
       - name: Supprimer la clé
         if: always()
