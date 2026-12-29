@@ -86,7 +86,7 @@ function Onsite({ trip }: { trip: Trip }) {
         <section className="card csection">
           <div className="eyebrow">Programme du jour</div>
           <div>
-            {program.length === 0 && <p className="muted">Rien de prévu. Remplis l'étape Itinéraire dans Préparer.</p>}
+            {program.length === 0 && <p className="muted">Rien de prévu. Remplis l'étape Itinéraire dans la préparation du voyage.</p>}
             {program.map((v, i) => (
               <div key={i} className={cx('row', i === 0 && 'row--first')}>
                 <span className="row__body">{v}</span>

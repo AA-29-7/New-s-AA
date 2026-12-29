@@ -2,10 +2,12 @@ import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../../../shared/ui'
 import { blankPrep } from '../data/demo'
+import { offerDraft } from '../logic'
+import { BASE, tripPath } from '../paths'
 import { useCarnet } from '../store'
 import type { Offer, PrepTrip } from '../types'
 
-export const BASE = '/carnet'
+export { BASE }
 
 /** En-tête d'écran : repère, titre, action à droite. */
 export function ScreenHead({ eyebrow, title, lead, action }: { eyebrow: string; title: string; lead?: ReactNode; action?: ReactNode }) {
@@ -49,7 +51,7 @@ function prepFromOffer(o: Offer): PrepTrip {
   return prep
 }
 
-/** « Préparer ce voyage » : crée un brouillon pré-rempli et ouvre Préparer. */
+/** « Préparer ce voyage » : crée un brouillon pré-rempli et ouvre sa préparation. */
 export function usePrepareOffer() {
   const carnet = useCarnet()
   const navigate = useNavigate()
@@ -62,11 +64,12 @@ export function usePrepareOffer() {
       navigate(`${BASE}/voyages/${id}`)
       return
     }
-    if (!existing && !carnet.state.preps[id]) {
-      const name = o.destination.split(',')[0]
-      carnet.createTrip({ name, owner: 'both' }, prepFromOffer(o))
-      toast(`« ${name} » pré-rempli : destination, dates, budget`)
+    const fresh = prepFromOffer(o)
+    const draft = offerDraft(existing, carnet.state.preps[id], fresh)
+    if (draft) {
+      carnet.createTrip({ name: draft.name, owner: 'both' }, draft)
+      toast(draft === fresh ? `« ${draft.name} » pré-rempli : destination, dates, budget` : `« ${draft.name} » retrouvé`)
     }
-    navigate(`${BASE}/preparer/${id}`)
+    navigate(tripPath(id, 'prep'))
   }
 }

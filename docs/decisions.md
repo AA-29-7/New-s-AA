@@ -254,3 +254,11 @@
 - Les voyages de démonstration restés en base s'effacent depuis le même écran. Plus de ventilation inventée d'après
   un total, ni de jauge sans budget choisi.
 - Nouvelle dépendance : `pdfjs-dist` (chargée seulement pour lire un PDF).
+
+## 2026-12-29 — Carnet : préparer dans le voyage
+
+- Décision : la préparation est une section de la fiche voyage (Préparation · Dépenses · Itinéraire · Souvenirs),
+  ouverte par défaut avant le départ. Créer un voyage ouvre sa fiche. L'onglet « Préparer » disparaît (remplace la
+  maquette) ; les anciennes adresses redirigent.
+- Pas de section « Préparation » pour un voyage terminé, archivé, annulé ou perso de l'autre.
+- Écarté : garder l'onglet en plus (deux chemins pour la même chose).

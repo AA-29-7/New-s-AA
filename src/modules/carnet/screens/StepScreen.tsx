@@ -8,11 +8,12 @@ import { DocumentAdd, QuickAdd } from '../parts/AddForms'
 import { docLink } from '../places'
 import { CatDot, Cover, useConfetti } from '../parts/bits'
 import { BASE, Soon } from '../parts/common'
+import { STATUS_LABEL } from '../parts/Preparation'
+import { tripPath } from '../paths'
 import { TripDates } from '../parts/TripDates'
 import { TripMap } from '../parts/TripMap'
 import { useCarnet } from '../store'
 import type { ActivityStatus, Payer, Step, StepId } from '../types'
-import { STATUS_LABEL } from './PrepScreen'
 
 const ACTIVITY_STATUS = ['Envie', 'Réservé', 'Fait ✓']
 const search = (q: string) => `https://duckduckgo.com/?q=${encodeURIComponent(`${q} site officiel`)}`
@@ -37,7 +38,7 @@ export function StepScreen() {
   const prep = carnet.state.preps[tripId]
   const step = prep?.steps.find((s) => s.id === stepId)
   if (carnet.loading) return <div className="page carnet" aria-busy="true"><div className="skeleton skeleton--row" /><div className="skeleton skeleton--row" /></div>
-  if (!prep || !step) return <Navigate to={`${BASE}/preparer`} replace />
+  if (!prep || !step) return <Navigate to={tripPath(tripId)} replace />
   const owned = carnet.tripById(prep.id)
   if (owned && !canManage(owned, me)) return <Navigate to={`${BASE}/voyages/${owned.id}`} replace />
 
@@ -149,8 +150,8 @@ export function StepScreen() {
 
   return (
     <div className="page carnet step">
-      <Link to={`${BASE}/preparer/${prep.id}`} className="link-btn link-btn--soft">
-        ‹ Préparer · {prep.name}
+      <Link to={tripPath(prep.id, 'prep')} className="link-btn link-btn--soft">
+        ‹ {prep.name}
       </Link>
       <header className="page__head step__head">
         <Sticker emoji={step.emoji} color={step.color} size={56} rotate={step.rotate} />
