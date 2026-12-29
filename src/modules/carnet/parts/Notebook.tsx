@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { nameOf } from '../../../shared/person'
 import { Chip, DraftInput, DraftTextarea, Segment, Sheet, Sticker, cx } from '../../../shared/ui'
-import { tripDays } from '../logic'
+import { nextPageIndex, pageAt, tripDays } from '../logic'
 import { useCarnet, useTripPhotos } from '../store'
 import type { NotebookPage, Trip } from '../types'
 import { PhotoTile, useAddPhotos } from './Photos'
@@ -10,7 +10,7 @@ import { PhotoTile, useAddPhotos } from './Photos'
 const blankPage = (): NotebookPage => ({ title: '', text: '', photos: [] })
 
 /** Carnet d'un voyage : libre ou une page par jour, en écriture ou en livre. */
-export function Notebook({ trip }: { trip: Trip }) {
+export function Notebook({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
   const carnet = useCarnet()
   const gallery = useTripPhotos(trip)
   const add = useAddPhotos(trip)
@@ -22,8 +22,18 @@ export function Notebook({ trip }: { trip: Trip }) {
   const nb = carnet.notebookOf(trip.id)
   const photos = gallery.photos
 
+  // Une idée, sans dates, n'a pas de jours.
+  const days = trip.start ? tripDays(trip) : 0
+
   if (!nb.mode) {
-    const days = tripDays(trip)
+    if (!canEdit) {
+      return (
+        <div className="stack stack--sm">
+          <strong>Carnet</strong>
+          <p className="meta">Pas de carnet pour ce voyage.</p>
+        </div>
+      )
+    }
     return (
       <div className="stack stack--sm">
         <strong>Carnet</strong>
@@ -42,30 +52,33 @@ export function Notebook({ trip }: { trip: Trip }) {
             <strong>Carnet libre</strong>
             <span className="meta">Des pages sans date, autant que tu veux.</span>
           </button>
-          <button
-            type="button"
-            className="inset nbchoice__item pressable"
-            onClick={() => {
-              carnet.setNotebookMode(trip.id, 'daily')
-              setCurrent(0)
-            }}
-          >
-            <Sticker emoji="📅" color="mist" size={40} rotate={4} />
-            <strong>Un carnet par jour</strong>
-            <span className="meta">Une page pour chacun des {days} jours.</span>
-          </button>
+          {days > 0 && (
+            <button
+              type="button"
+              className="inset nbchoice__item pressable"
+              onClick={() => {
+                carnet.setNotebookMode(trip.id, 'daily')
+                setCurrent(0)
+              }}
+            >
+              <Sticker emoji="📅" color="mist" size={40} rotate={4} />
+              <strong>Un carnet par jour</strong>
+              <span className="meta">Une page pour chacun des {days} jours.</span>
+            </button>
+          )}
         </div>
       </div>
     )
   }
 
-  const daily = nb.mode === 'daily'
+  // Un carnet par jour dont le voyage a perdu ses dates se feuillette comme un carnet libre.
+  const daily = nb.mode === 'daily' && days > 0
   // Un carnet par jour : une page par jour du voyage, créée à la première écriture.
-  const pages: NotebookPage[] = daily ? Array.from({ length: tripDays(trip) }, (_, i) => nb.pages[i] ?? blankPage()) : nb.pages
+  const pages: NotebookPage[] = daily ? Array.from({ length: days }, (_, i) => pageAt(nb.pages, i) ?? { ...blankPage(), index: i }) : nb.pages
   const index = Math.min(current, Math.max(pages.length - 1, 0))
   const page = pages[index] ?? blankPage()
   /** N'écrit que le champ modifié : une modification de l'autre sur un autre champ ne s'écrase pas. */
-  const edit = (patch: Partial<NotebookPage>) => carnet.savePage(trip.id, index, patch, page)
+  const edit = (patch: Partial<NotebookPage>) => carnet.savePage(trip.id, page.index ?? index, patch, page)
   const go = (i: number) => {
     setFlip((f) => ({ n: f.n + 1, dir: i > index ? 'next' : 'prev' }))
     setCurrent(i)
@@ -77,30 +90,34 @@ export function Notebook({ trip }: { trip: Trip }) {
     <div className="stack stack--sm">
       <div className="spread">
         <strong>Carnet</strong>
-        <button type="button" className="link-btn link-btn--soft" onClick={() => carnet.setNotebookMode(trip.id, null)}>
-          Changer de format
-        </button>
+        {canEdit && (
+          <button type="button" className="link-btn link-btn--soft" onClick={() => carnet.setNotebookMode(trip.id, null)}>
+            Changer de format
+          </button>
+        )}
       </div>
-      <Segment
-        options={[
-          { value: 'write', label: '✎ Écrire' },
-          { value: 'book', label: '📖 Livre' },
-        ]}
-        value={view}
-        onChange={setView}
-        label="Affichage du carnet"
-      />
+      {canEdit && (
+        <Segment
+          options={[
+            { value: 'write', label: '✎ Écrire' },
+            { value: 'book', label: '📖 Livre' },
+          ]}
+          value={view}
+          onChange={setView}
+          label="Affichage du carnet"
+        />
+      )}
       <div className="chips chips--inner noscroll">
         {pages.map((p, i) => (
           <Chip key={i} active={i === index} onClick={() => go(i)}>
             {daily ? `Jour ${i + 1}` : p.title || `Page ${i + 1}`}
           </Chip>
         ))}
-        {!daily && (
+        {!daily && canEdit && (
           <Chip
             className="chip--dashed"
             onClick={() => {
-              carnet.savePage(trip.id, pages.length, blankPage())
+              carnet.savePage(trip.id, nextPageIndex(nb.pages), blankPage())
               setCurrent(pages.length)
             }}
           >
@@ -109,7 +126,7 @@ export function Notebook({ trip }: { trip: Trip }) {
         )}
       </div>
 
-      {view === 'write' ? (
+      {canEdit && view === 'write' ? (
         <>
           <div className="eyebrow">{meta}</div>
           <DraftInput key={`t${index}`} className="field nb__title" placeholder="Titre de la page" value={page.title} onCommit={(title) => edit({ title })} />

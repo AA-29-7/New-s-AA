@@ -375,3 +375,13 @@ export function planExpenses(tripId: string, lines: SheetLine[], existing: Store
   })
   return { create, update, remove: [...free].map((e) => e.id), manual: existing.length - imported.length }
 }
+
+/**
+ * Payeur à enregistrer à la mise à jour : celui du classeur s'il a changé depuis le dernier import,
+ * sinon rien, pour garder une correction faite dans l'appli.
+ */
+export function payerUpdate(stored: Pick<Expense, 'id' | 'fileWho'>, line: Pick<SheetLine, 'who'>): Pick<Expense, 'who' | 'fileWho'> | Pick<Expense, 'fileWho'> {
+  // Imports d'avant `fileWho` : seules les avances avaient un payeur, inscrit dans leur identifiant.
+  const before = stored.fileWho ?? ((/-(alex|antoine)(-\d+)?$/.exec(stored.id)?.[1] as Payer | undefined) ?? 'commun')
+  return before === line.who ? { fileWho: line.who } : { who: line.who, fileWho: line.who }
+}
