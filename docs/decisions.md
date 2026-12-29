@@ -64,3 +64,193 @@
   Carnet de voyage (sera fourni). Pour la Bobine, reprise des seuls
   identifiants IMDb d'une liste existante, enrichis ensuite via l'API TMDb
   (endpoint /find). Journal et Habitudes repartent de zéro.
+
+## 2026-09-28 — Automatisation de session en lecture seule
+- Décision : hook SessionStart en lecture seule + CLAUDE.md + skills
+  /demarrer-session et /finir-session. Fusion via pull request sur GitHub.
+- Écarté : création automatique de branche, fusion et déploiement
+  automatiques.
+- Raison : deux personnes travaillent en parallèle, une erreur
+  automatique toucherait main ou les données de production.
+- Conséquences : la branche est créée après confirmation, la fin de
+  session est déclenchée à la main.
+
+## 2026-09-28 — Fusion à deux étages avec revue de code obligatoire
+- Décision : workflow de fusion à deux étages, branche perso → préprod
+  (branche unifiée de test) → main (prod). Revue de code complète via
+  /code-review, intégrée au skill /finir-session, avant toute fusion vers
+  préprod et avant toute fusion préprod → main.
+- Écarté : fusion directe branche perso → main ; skill de revue dédié au
+  projet plutôt que réutilisation de /code-review.
+- Raison : détecter les régressions et effets de bord avant qu'ils
+  n'atteignent la production, sans dupliquer un outil de revue déjà
+  disponible.
+- Conséquences : la branche préprod reste à créer (hors de ce lot) avant
+  que /finir-session puisse comparer les diffs dessus. La revue reste un
+  rapport informatif : elle n'exécute ni ne bloque aucune fusion, la
+  décision humaine finale se prend en pull request.
+
+## 2026-10-12 — Icône PWA provisoire, à remplacer
+- Décision : icône provisoire (`public/icon.svg`, « AA » sur fond vert) pour
+  ne pas bloquer le développement des modules.
+- Conséquences : à faire plus tard — remplacer par la vraie icône et ajouter
+  les versions PNG 192×192 et 512×512 dans le manifeste (`vite.config.ts`),
+  car iOS gère mal le SVG pour l'écran d'accueil.
+
+## 2026-10-26 — L'application s'appelle « Le QG »
+- Décision : le nom de l'application devient « Le QG » (anciennement « New AA's »).
+- Conséquences : documentation mise à jour (CLAUDE.md, README, skills de
+  session). Les anciennes entrées de ce journal gardent l'ancien nom, par
+  fidélité à l'historique. Le nom affiché dans l'interface (AuthGate, AppShell,
+  index.html, manifeste PWA dans vite.config.ts), le nom du paquet npm, le
+  dépôt GitHub et les noms de projets Firebase restent à renommer si voulu.
+
+## 2026-11-13 — Design du QG : charte, thèmes clair et sombre
+- Décision : la charte `docs/design/CHARTE_GRAPHIQUE.md` est la source de vérité
+  du style. Tokens CSS dans `src/shared/styles/tokens.css`, composants communs
+  dans `src/shared/ui/`. Deux thèmes disponibles partout : clair (cachemire) et
+  sombre (« cacao nuit », valeurs proposées par le prototype du Carnet), au
+  choix par appareil (clair / sombre / automatique).
+- Écarté : thème sombre limité au Carnet de voyage (la charte demande qu'il
+  s'applique à toute l'app s'il existe).
+- Conséquences : aucune couleur, aucun rayon ni espacement en dur dans les
+  composants. Police Manrope hébergée en local (paquet
+  `@fontsource-variable/manrope`), aucun CDN.
+
+## 2026-11-13 — Première livraison des écrans : données de démonstration, gardées sur l'appareil
+- Décision : l'accueil, la quête du QG, le Carnet de voyage et les Habitudes
+  sont livrés avec les données fictives des maquettes ; les actions (coches,
+  dépenses, notes) sont gardées sur l'appareil (`src/shared/lib/localStore.ts`,
+  localStorage ; photos en IndexedDB) et partagées par les deux profils de cet
+  appareil.
+- Écarté : branchement Firestore immédiat (nouvelles collections et règles de
+  sécurité à concevoir, non testable sans accès au projet Firebase).
+- Conséquences : rien n'est encore synchronisé entre les deux téléphones.
+  Le branchement sur `src/lib/data/` (Firestore) est l'étape suivante, module
+  par module. Les règles métier sont des fonctions pures testées
+  (`npm run test:unit`), réutilisables telles quelles.
+
+## 2026-11-13 — Profil choisi sur l'appareil
+- Décision : au premier lancement, chacun choisit son profil (Alex ou Antoine).
+  Le choix est mémorisé par compte sur l'appareil et fixe `data-user`
+  (couleurs `--user-*` / `--other-*`). Il se change depuis le profil.
+- Conséquences : à remplacer par une correspondance uid → personne portée par
+  le foyer (`households/{hid}`) quand les données seront synchronisées.
+
+## 2026-11-13 — Branches de design basées sur data-layer
+- Décision : les branches `qg/design`, `carnet/design` et `habitudes/design`
+  sont empilées à partir de `data-layer` (preprod + configuration Hosting),
+  puis fusionnées dans `preprod` par pull request.
+- Raison : `main` ne contient que le commit initial ; la configuration Hosting
+  nécessaire au déploiement de la préprod n'était que sur `data-layer`.
+
+## 2026-11-13 — Carnet de voyage : cartes Leaflet + OpenStreetMap
+- Décision : cartes embarquées avec Leaflet (paquet npm, chargé à la demande)
+  et les tuiles OpenStreetMap, comme dans le prototype. Routes du module sous
+  `/carnet/*` (convention du registre) plutôt que `/voyage/*`.
+- Conséquences : les tuiles demandent le réseau ; hors connexion la carte
+  reste grise mais les repères et le reste de l'écran s'affichent. Génération
+  IA dans l'app, partage en lecture et convertisseur restent « Available
+  soon… » ; « Importer depuis Claude » fonctionne par copier-coller.
+
+## 2026-11-13 — Branchement des données sur Firestore : modèle et règles
+- Décision : toutes les données des écrans passent par `src/lib/data/` (hooks
+  `useCollection` / `useRepo`). Collections ajoutées : `habitCategories`,
+  `habitGoals`, `quests`, `tripExpenses`, `tripNotes`, `tripPreps`, `userPrefs`.
+  Les coches sont un document par (habitude, personne), modifié par
+  `arrayUnion` / `arrayRemove` ; les dépenses et pages du carnet sont un
+  document chacune (pas de tableau partagé écrit par les deux).
+- Décision : l'identité Alex / Antoine vient de `households/<id>.people`
+  (uid → personne), saisi dans la console comme `members`. L'écran « Qui es-tu ? »
+  est supprimé.
+- Décision : règles resserrées — un document à propriétaire n'est modifiable ou
+  supprimable que par lui ; un document commun (`ownerId: null`) par les deux
+  membres. « Chez Antoine, lecture seule » est donc garanti par les règles et plus
+  seulement par l'interface. `userPrefs` est toujours privé.
+- Écarté : tableaux partagés écrits par les deux personnes (conflits hors
+  connexion) ; choix du profil sur l'appareil (usurpation possible).
+- Conséquences : les règles et `people` doivent être déployés / renseignés sur
+  Firebase avant d'ouvrir la préprod (sinon « Profil non configuré »).
+
+## 2026-11-13 — Données du Carnet sur Firestore : photos, carnet, préparations
+- Décision : photos dans `tripPhotos` (JPEG 1280 px, boucle de qualité pour rester
+  sous ~900 000 caractères), chargées voyage par voyage ; une page du carnet = un
+  document (`tripNotes`), le format du carnet un document `<voyage>_mode` ; une
+  préparation = un document `tripPreps` dont les étapes sont une table
+  (`steps.<id>`), pour que deux personnes modifiant deux étapes ne s'écrasent pas.
+  Préférences personnelles (offres enregistrées / écartées, accueil, filtres) :
+  `userPrefs/carnet_<uid>`, toujours privé.
+- Décision : les saisies de texte sont envoyées après 700 ms sans frappe ou à la
+  perte du focus (hook `useDraft`), pas à chaque touche.
+- Écarté : tableaux de tableaux dans les documents (refusés par Firestore :
+  repères et propositions sont stockés comme objets) ; une écriture par frappe.
+- Conséquences : `ignoreUndefinedProperties` activé. Un voyage sans dépenses
+  saisies garde l'affichage généré d'après son total ; la première dépense le
+  rend réel. Les voyages personnels de l'autre sont visibles mais en lecture seule.
+- Démo : `VITE_SEED_DEMO=true` (préprod seulement) ; chaque personne sème ses propres
+  documents, la première arrivée sème aussi les communs ; un semis ne se fait que si
+  le serveur est vide (lecture serveur, jamais le cache).
+
+## 2026-11-13 — Déploiement automatique de la préprod (GitHub Actions)
+- Décision : `.github/workflows/deploy-preprod.yml` construit et déploie le site et
+  les règles Firestore sur le projet de préprod à chaque fusion dans `preprod`
+  (ou à la main depuis l'onglet Actions). Aucun terminal ni installation locale.
+- Décision : la clé du compte de service est un secret GitHub
+  (`FIREBASE_SERVICE_ACCOUNT`), la configuration Firebase du site des variables
+  GitHub ; rien n'est commité. Le build de préprod active `VITE_SEED_DEMO`.
+- Écarté : déployer la production de la même façon (reste manuel, depuis `main`,
+  une personne à la fois) ; jeton `firebase login:ci` (déprécié).
+- Conséquences : une fusion dans `preprod` met à jour la préprod en ligne ; les
+  règles Firestore sont déployées avec le site.
+
+## 2026-12-28 — Carnet : un vrai cycle de vie des voyages, sans démonstration
+- Décision : un voyage = un document `trips` et un document `tripPreps` de même identifiant,
+  créés ensemble. Sans dates c'est une idée ; `state` = `annule` / `archive` met de côté sans
+  supprimer. « Sur place » s'ouvre depuis le voyage : 4 onglets, sans bouton central.
+- Décision : le Carnet ne sème plus de données de démonstration. Les offres de Discover
+  restent des exemples, signalés comme tels, jusqu'au lot suivant.
+- Écarté : créer un voyage au nom de l'autre (les règles l'interdisent) : « Commun » ou « Perso ».
+- Conséquences : « Commun / Perso » ne change pas après la création (dupliquer). Un voyage
+  perso de l'autre ne se gère pas. Un déploiement sans configuration Firebase échoue.
+- Décision : la préprod porte les vraies données, `VITE_SEED_DEMO` passe à `false`
+  (aucun module n'y sème de démonstration, Habitudes compris). Remplace la démo
+  prévue le 2026-11-13.
+
+## 2026-12-28 — Carnet, lots 2 à 4
+
+- **Discover** : plus d'offres fictives. Les offres viennent d'une réponse de Claude collée (collection commune
+  `tripOffers`), avec des liens de recherche pré-remplis. Aucun service payant.
+- **Dépenses** : `amount` reste en euros ; `share` = part d'Alex (0,5 si absente) ; `orig` garde le montant en
+  devise. Un taux par voyage. `settledDiff` = ce qui a déjà été remboursé, seul l'écart reste dû.
+- **Services externes appelés depuis l'appli** : frankfurter.app (taux du jour, sur demande) et Nominatim
+  d'OpenStreetMap (nom d'un lieu saisi). Seuls le code de la devise ou le nom du lieu sont envoyés.
+- **Alerte de budget** : seulement après un budget choisi.
+- **Non fait** : partage en lecture avec la famille (accès public aux données), notifications (voir `notifications.md`).
+
+## 2026-12-28 — Discover alimenté par une tâche planifiée
+
+- Une tâche Claude cherche des offres tous les 3 jours et pousse `offres.json` sur `claude/offres` ; une action
+  GitHub les importe dans la préprod, sans validation humaine. Consigne : `discover-auto-consigne.md`.
+- Offre automatique retirée après 9 jours, sauf si enregistrée ♥ ; si écartée, masquée pour les deux et la destination
+  ne revient pas. Prix sans lien : retiré. 10 ajouts au plus par passe.
+- La copie du workflow sur `claude/offres` ne suit pas les corrections faites sur `preprod` : la réaligner.
+- **Reporté à plus tard** : protéger la clé (environnement GitHub, règle sur `preprod`, import parti de `preprod`).
+  Choix : ne pas déplacer la clé et ne pas exiger d'approbation sur `preprod`.
+- « Nouvelle recherche » ouvre la page des tâches planifiées. Écarté : déclenchement depuis l'appli (clé exposée
+  ou serveur payant), écriture directe dans Firestore par la tâche (clé donnant accès à tout, Journal compris).
+- Le dépôt est public : les offres déposées sont visibles.
+- **Risque accepté** : la tâche lit des pages web et peut écrire dans le dépôt ; détournée, elle pourrait modifier un
+  workflow et atteindre la clé. La consigne le limite, sans barrière technique.
+
+## 2026-12-29 — Carnet : « Importer mon Excel »
+
+- Le classeur « Récap des budgets des voyages » (.xlsx, ou son PDF) se lit sur le téléphone, depuis « Nos voyages ».
+  Écarté : ranger les données dans le dépôt (public) ou les pousser par une action GitHub.
+- Une dépense par ligne du classeur (identifiant fixe) : réimporter met à jour sans doublon. Les dépenses saisies
+  dans l'appli restent ; « payé par » et la répartition corrigés à la main sont conservés.
+- L'année n'est pas dans le classeur : déduite de l'ordre des voyages (du plus ancien au plus récent), modifiable.
+- Payé par : compte commun, sauf les lignes « … a avancé », laissées à rembourser.
+- Quand le total écrit dans une feuille diffère de la somme des lignes, les lignes font foi et l’écart est affiché.
+- Les voyages de démonstration restés en base s'effacent depuis le même écran. Plus de ventilation inventée d'après
+  un total, ni de jauge sans budget choisi.
+- Nouvelle dépendance : `pdfjs-dist` (chargée seulement pour lire un PDF).
