@@ -1,4 +1,4 @@
-# Menu — design (à valider)
+# Menu — design (validé)
 
 ## But
 Ne plus chercher quoi manger et moins gaspiller : prévoir la semaine, en tirer la liste de courses,
@@ -8,7 +8,7 @@ garder les recettes, recevoir des idées. Utilisé par les deux, surtout en cuis
 | Approche | Pour / contre | Choix |
 |---|---|---|
 | A. Sans IA | Gratuit, rien d'exposé / aucune recette nouvelle | Base de B |
-| B. A + tâche Claude planifiée qui cherche des recettes | Idées neuves sans serveur ni clé payante / pas de réponse à la demande, liste publique | **Retenue** |
+| B. A + tâche Claude planifiée qui cherche des recettes, profil dans Drive | Idées neuves selon vos goûts, sans serveur ni clé payante / pas de réponse à la demande | **Retenue** |
 | C. IA dans l'appli | Répond à la demande / serveur et clé payante | Écartée |
 
 ## Écrans (module `src/modules/menu/`)
@@ -28,16 +28,27 @@ garder les recettes, recevoir des idées. Utilisé par les deux, surtout en cuis
 - « J'aime / j'aime pas » par recette. Les idées sont classées selon ces notes, ce qui a été cuisiné et les
   ingrédients déjà prévus dans la semaine (contre le gaspillage). Ce classement se fait sur le téléphone.
 
-## Tâche planifiée
-Même circuit que les offres du Carnet : la tâche cherche 5 à 10 recettes avec ingrédients et lien, une fois par
-semaine, les dépose dans `recettes.json` sur la branche `claude/recettes` ; une action GitHub vérifie et écrit
-dans la préprod. La tâche ne lit ni Firestore ni les notes : elle n'apprend pas. Les préférences de recherche
-sont données dans la consigne de la tâche, sur claude.ai, et ne sont pas écrites dans le dépôt. La liste
-déposée reste publique : on peut en déduire des préférences. Aucun nom ni donnée personnelle dedans.
+## Import depuis Instagram
+Aucun accès officiel aux publications enregistrées : pas d'import automatique des comptes.
+- **iPhone** : un raccourci « Ajouter à Menu » dans Partager ouvre `/menu/ajouter?lien=…` (dans Safari,
+  une connexion à faire une fois). Mode d'emploi dans `docs/menu-instagram.md`.
+- **Android** : l'appli installée apparaît dans Partager (`share_target`).
+- **Partout** : coller le lien. Coller la légende dans « Légende » permet à la tâche d'en tirer les ingrédients.
+
+## Tâche planifiée et profil (Google Drive)
+Un dossier Drive « Menu (Le QG) », partagé avec le compte de service Firebase déjà en place, contient :
+- le document « Profil Menu » : une partie écrite à la main (budget, envies), puis une partie réécrite par
+  l'action (ingrédients à éviter, plats aimés, pas aimés, souvent cuisinés, légendes à mettre au propre) ;
+- les fichiers `recettes-AAAA-MM-JJ.json` déposés par la tâche.
+
+Une fois par semaine, la tâche lit le profil, cherche 5 à 10 recettes, dépose le fichier dans le dossier,
+puis pousse un signal daté (`signal.txt`, sans autre contenu) sur la branche `claude/recettes`. Ce push lance
+une action GitHub qui importe le dernier fichier dans la préprod et réécrit le profil. Rien de personnel ne
+passe par GitHub ; l'action n'affiche que des nombres. Le profil a donc jusqu'à une semaine de retard.
 Une idée non gardée disparaît après 3 semaines. Une recette déjà vue (même lien ou même nom) n'est pas reproposée.
 
-Sécurité : même risque que pour les offres (qui peut écrire sur la branche peut modifier l'action et atteindre
-la clé), étendu à une seconde branche.
+Risques acceptés : la tâche lit des pages web, a accès à tout le Drive de son propriétaire (pas seulement au
+dossier) et peut écrire dans le dépôt, donc atteindre la clé. La consigne le limite, sans barrière technique.
 
 ## Données
 Nouvelles collections communes au foyer : `menuRecipes`, `menuMeals` (`<date>_<midi|soir>`), `menuShopping`,
@@ -48,5 +59,4 @@ Nouvelles collections communes au foyer : `menuRecipes`, `menuMeals` (`<date>_<m
 2. Idées : notes, filtre, classement, import, tâche planifiée (créée à ce moment, avec accord).
 
 ## Hors sujet pour l'instant
-Restos, suivi du budget (pas de prix saisis), photos, import direct depuis Instagram (impossible depuis les
-comptes ; on colle le lien), production.
+Restos, suivi du budget (pas de prix saisis), photos, import automatique des comptes Instagram, production.
