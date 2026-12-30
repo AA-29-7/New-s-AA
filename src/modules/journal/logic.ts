@@ -53,7 +53,7 @@ export function pagesByDate(docs: (JournalDoc & { id: string })[], uid: string):
     const m = PAGE_ID.exec(d.id)
     if (!m || m[1] !== uid) continue
     const date = m[2]!
-    pages[date] = { date, moods: d.moods ?? [], proud: d.proud ?? '', story: d.story ?? '' }
+    pages[date] = { date, moods: d.moods ?? [], proud: d.proud ?? '', story: d.story ?? '', stars: d.stars ?? 0 }
   }
   return pages
 }
@@ -136,4 +136,9 @@ export function textsLocked(confirmed: boolean, online: boolean): boolean {
 /** Jour affiché : à minuit, on ne change pas de page sous les doigts de la personne qui écrit. */
 export function shownDate(shown: string, today: string, writing: boolean): string {
   return writing ? shown : today
+}
+
+/** Toucher la dernière étoile coloriée efface la note. */
+export function toggleStars(current: number, tapped: number): number {
+  return current === tapped ? 0 : tapped
 }

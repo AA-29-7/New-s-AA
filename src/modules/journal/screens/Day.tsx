@@ -3,6 +3,7 @@ import { longDate, parseIso } from '../../../shared/lib/dates'
 import { DraftTextarea } from '../../../shared/ui'
 import { questionFor } from '../logic'
 import { MoodPicker } from '../parts/MoodPicker'
+import { ProudStars } from '../parts/ProudStars'
 import { Shell } from '../parts/Shell'
 import { Streak } from '../parts/Streak'
 import { useJournal } from '../store'
@@ -35,10 +36,13 @@ export function DayScreen({ date, back = { to: '/', label: 'Le QG' } }: { date: 
               Vérification de ta page… les textes s’ouvrent dans un instant.
             </p>
           )}
-          <label className="card journal__section">
-            <span className="journal__label">Ta fierté du jour</span>
-            <DraftTextarea className="field" readOnly={journal.locked} rows={2} value={page.proud} onCommit={(v) => journal.setText(date, 'proud', v)} />
-          </label>
+          <div className="card journal__section">
+            <label className="journal__section">
+              <span className="journal__label">Ta fierté du jour</span>
+              <DraftTextarea className="field" readOnly={journal.locked} rows={2} value={page.proud} onCommit={(v) => journal.setText(date, 'proud', v)} />
+            </label>
+            <ProudStars value={page.stars} onChange={(n) => journal.setStars(date, n)} />
+          </div>
           <div className="card journal__section">
             <label className="journal__section">
               <span className="journal__label">Ta journée</span>
