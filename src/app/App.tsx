@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { RecapEntry, RecapPage } from '../modules/recap'
+import { DecoPage } from '../shared/deco/DecoPage'
 import { DecoSync } from '../shared/deco/DecoSync'
 import { AppShell } from '../shared/components/AppShell'
 import { Home } from '../shared/components/Home'
@@ -19,6 +20,7 @@ export function App() {
     <Routes>
       <Route element={<AppShell modules={modules} />}>
         <Route index element={<Home modules={modules} extra={<RecapEntry />} />} />
+        <Route path="deco" element={<DecoPage />} />
         <Route path="quetes" element={<QuestsPage />} />
         <Route path="recap/:period" element={<RecapPage />} />
         {modules.map(({ id, component: Page }) => (
