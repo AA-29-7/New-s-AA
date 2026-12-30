@@ -25,6 +25,9 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
         <p className="meta">« Auto » suit le réglage clair ou sombre de l'appareil.</p>
       </div>
 
+      <Link to="/deco" className="btn btn--secondary btn--block" onClick={onClose}>
+        🎨 Déco du QG
+      </Link>
       <Link to="/quetes" className="btn btn--secondary btn--block" onClick={onClose}>
         🏁 Nos quêtes
       </Link>

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { AppModule } from '../../app/modules'
+import { DecoCorner } from '../deco/DecoCorner'
 import { CRYPTO, QUOTES } from '../home/content'
 import { FunFactCard } from '../home/FunFact'
 import { dayIndex, longDate } from '../lib/dates'
@@ -73,6 +74,7 @@ export function Home({ modules, extra }: { modules: AppModule[]; extra?: ReactNo
             Bonjour <span className="home__name">{nameOf(me)}</span>
           </h1>
         </div>
+        <DecoCorner />
         <button type="button" className="home__profile" onClick={openProfile} aria-label="Ouvrir mon profil">
           <Avatar person={me} />
         </button>
