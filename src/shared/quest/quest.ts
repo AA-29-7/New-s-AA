@@ -112,6 +112,12 @@ export function chooserFor(key: string): Person {
   return (d.getFullYear() * 12 + d.getMonth()) % 2 === 0 ? 'antoine' : 'alex'
 }
 
+/** Dernier jour du mois où la carte propose encore de lancer un défi. */
+export const LAUNCH_UNTIL_DAY = 7
+
+/** Passé ce jour, la carte ne reste que si un défi a été proposé dans le mois. */
+export const isQuestHidden = (q: Quest | undefined, day: number) => day > LAUNCH_UNTIL_DAY && !q
+
 /** Jours consécutifs cochés jusqu'à aujourd'hui (ou hier si aujourd'hui n'est pas encore coché). */
 export function questStreak(checks: number[], today: number): number {
   const set = new Set(checks)

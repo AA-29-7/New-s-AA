@@ -313,3 +313,15 @@ récompenses, univers (carte, animal, village).
 - À minuit, la page ne change pas tant qu'un champ a le curseur.
 - Le Journal est retiré de la sauvegarde « Télécharger mes données » : ce fichier peut être transmis. Il n'a donc
   pas encore de copie à part.
+
+## 2026-12-29 — Quête du QG : carte masquée après le 7
+- Décision : sans défi lancé, la carte disparaît après le 7 du mois, sur l’accueil et dans
+  Habitudes, et revient le 1er du mois suivant. Un défi proposé reste affiché, même refusé.
+- Écarté : garder l’invitation tout le mois.
+
+## 2026-12-30 — Bingo de janvier
+- Décision : une grille 3 × 3 commune, remplie à deux dans l'appli ; chacun coche ses cases ;
+  la première ligne gagne. Visible dans « Scores » en décembre (préparation) et en janvier 2027.
+- Écarté : une grille par personne (moins comparable) ; des points d'équipe (c'est un duel).
+- Conséquences : nouvelle collection `habitBingos` (règles et export). Une case déjà cochée
+  ne change plus de défi (règle appliquée par l'application seulement).

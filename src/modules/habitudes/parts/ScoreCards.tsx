@@ -3,6 +3,7 @@ import { PERSONS, nameOf, usePerson, type Person } from '../../../shared/person'
 import { Avatar, OwnerDots, ProgressBar, Sticker, cx } from '../../../shared/ui'
 import { LEVEL_POINTS, doneNow, duelScore, streakOf, teamLevel, teamScore } from '../logic'
 import { useHabits } from '../store'
+import { BingoCard } from './BingoCard'
 import { Streak } from './Streak'
 import type { Habit } from '../types'
 
@@ -73,6 +74,8 @@ export function ScoreCards({ onStreaks }: { onStreaks: (k: 'cur' | 'rec') => voi
         </div>
         <p className="meta">Réussite sur les habitudes perso, périodes terminées ou déjà réussies.</p>
       </section>
+
+      <BingoCard />
 
       <section className="card csec" aria-label="Séries">
         <div className="spread">

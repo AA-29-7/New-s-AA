@@ -5,6 +5,7 @@ export type MemberRole = 'member' | 'viewer'
 export const COLLECTIONS = [
   'habits',
   'habitChecks',
+  'habitBingos',
   'habitLogs',
   'habitCategories',
   'habitGoals',
