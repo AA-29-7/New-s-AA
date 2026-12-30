@@ -1,11 +1,11 @@
-# Le récap du mois
+# Le récap du mois et de l'année
 
 ## Pourquoi
 Revivre le mois à la façon d'un « wrapped » : un peu sur Alex, un peu sur Antoine,
 un peu sur les deux. Ton léger, une pointe de chambrage.
 
 ## Voulu / pas voulu
-- Dans l'appli, chaque mois.
+- Dans l'appli, chaque mois, et un grand récap en fin d'année.
 - Trois chapitres : moi, l'autre, nous deux (« moi » = le profil connecté, en premier).
 - Rien du Journal : ni textes, ni humeurs, ni série. `journalEntries` n'est jamais lu.
 - Pas de notification, pas de partage hors de l'appli, pas de Bobine (module absent).
@@ -43,6 +43,17 @@ Chapitre « nous deux » :
 Dernière carte : trois chiffres résumés, faite pour une capture d'écran.
 
 Une carte sans donnée est sautée. Un mois sans rien affiche une seule carte qui le dit.
+
+## Récap de l'année
+Mêmes trois chapitres et mêmes règles, sur l'année civile, à l'adresse `/recap/AAAA`. En plus :
+- le mois le plus réussi en habitudes, pour chacun et à deux ;
+- le duel mois par mois, et qui l'emporte sur l'année ;
+- les quêtes : combien réussies sur les quêtes lancées ;
+- les voyages : nombre, jours partis, pays, dépenses, le plus long, une photo par voyage ;
+- les plats les plus revenus de l'année.
+
+Sa carte sur l'accueil s'affiche du 29 décembre au 7 janvier, à côté de celle de décembre.
+Il reste consultable ensuite. *(choix de Claude)*
 
 ## Règles de calcul
 - Mois = dates locales du 1er au dernier jour.
