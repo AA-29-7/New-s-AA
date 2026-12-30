@@ -115,8 +115,8 @@ export function chooserFor(key: string): Person {
 /** Dernier jour du mois où la carte propose encore de lancer un défi. */
 export const LAUNCH_UNTIL_DAY = 7
 
-/** Passé ce jour, la carte ne reste que pour un défi accepté ou en attente de réponse. */
-export const isQuestHidden = (q: Quest | undefined, day: number) => day > LAUNCH_UNTIL_DAY && (!q || q.status === 'refused')
+/** Passé ce jour, la carte ne reste que si un défi a été proposé dans le mois. */
+export const isQuestHidden = (q: Quest | undefined, day: number) => day > LAUNCH_UNTIL_DAY && !q
 
 /** Jours consécutifs cochés jusqu'à aujourd'hui (ou hier si aujourd'hui n'est pas encore coché). */
 export function questStreak(checks: number[], today: number): number {

@@ -37,6 +37,10 @@ describe('bingo', () => {
       .rejects.toMatchObject({ code: 'permission-denied' })
     expect((await bingo('bob').get('2027-01_alice'))!.done).toEqual({ 0: '2027-01-02' })
   })
+  it('personne ne peut créer d’avance la fiche de l’autre', async () => {
+    await expect(bingo('bob').upsert('2027-02_alice', { done: { 0: '2027-02-01' } })).rejects.toMatchObject({ code: 'permission-denied' })
+    await expect(bingo('bob').upsert('2027-02', { done: {} })).rejects.toMatchObject({ code: 'permission-denied' })
+  })
   it('fait partie de l’export', () => {
     expect(COLLECTIONS).toContain('habitBingos')
   })

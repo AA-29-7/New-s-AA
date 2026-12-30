@@ -25,8 +25,19 @@ export const DEFAULT_CELLS: Cell[] = [
   { emoji: '😴', text: 'Au lit avant 23 h, 5 soirs' },
 ]
 
-/** Case → date où elle a été cochée ; '' = décochée. */
+/** Case → date où elle a été cochée ; '' = décochée ; '-date' = décochée, date gardée. */
 export type Done = Record<string, string>
+
+export const isDone = (value: string | undefined) => !!value && !value.startsWith('-')
+
+/**
+ * Coche ou décoche. Décochée un autre jour, la date est gardée : une fausse manœuvre
+ * ne doit pas changer le gagnant. Décochée le jour même, c'était une erreur : on oublie.
+ */
+export function toggleCell(value: string | undefined, today: string): string {
+  if (isDone(value)) return value === today ? '' : `-${value}`
+  return value ? value.slice(1) : today
+}
 
 export type Phase = 'soon' | 'on' | 'over'
 
@@ -41,7 +52,7 @@ const LINES = [
   [0, 4, 8], [2, 4, 6],
 ]
 
-const completed = (done: Done) => LINES.filter((line) => line.every((i) => !!done[i]))
+const completed = (done: Done) => LINES.filter((line) => line.every((i) => isDone(done[i])))
 
 export const lineCount = (done: Done) => completed(done).length
 

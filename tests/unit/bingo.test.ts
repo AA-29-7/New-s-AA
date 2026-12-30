@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BINGO_MONTH, DEFAULT_CELLS, bingoPhase, lineCount, winDate, winners } from '../../src/modules/habitudes/bingo'
+import { BINGO_MONTH, DEFAULT_CELLS, bingoPhase, isDone, lineCount, toggleCell, winDate, winners } from '../../src/modules/habitudes/bingo'
 
 const done = (cells: number[], date = '2027-01-05') => Object.fromEntries(cells.map((i) => [i, date]))
 
@@ -22,6 +22,17 @@ describe('bingo de janvier', () => {
   })
   it('une case décochée ne compte plus', () => {
     expect(lineCount({ 0: '2027-01-02', 1: '2027-01-02', 2: '' })).toBe(0)
+  })
+  it('décocher puis recocher un autre jour garde la date d’origine', () => {
+    const off = toggleCell('2027-01-05', '2027-01-20')
+    expect(isDone(off)).toBe(false)
+    expect(lineCount({ 0: off, 1: '2027-01-02', 2: '2027-01-02' })).toBe(0)
+    expect(toggleCell(off, '2027-01-20')).toBe('2027-01-05')
+  })
+  it('une erreur corrigée le jour même ne laisse pas de date', () => {
+    expect(toggleCell('2027-01-05', '2027-01-05')).toBe('')
+    expect(toggleCell('', '2027-01-09')).toBe('2027-01-09')
+    expect(toggleCell(undefined, '2027-01-09')).toBe('2027-01-09')
   })
   it('la première ligne complétée gagne ; même jour : les deux', () => {
     const early = { 0: '2027-01-02', 1: '2027-01-03', 2: '2027-01-09' }

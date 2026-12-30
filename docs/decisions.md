@@ -315,8 +315,8 @@ récompenses, univers (carte, animal, village).
   pas encore de copie à part.
 
 ## 2026-12-29 — Quête du QG : carte masquée après le 7
-- Décision : sans défi lancé (ou refusé), la carte disparaît après le 7 du mois, sur l’accueil et dans
-  Habitudes, et revient le 1er du mois suivant. Un défi accepté ou en attente de réponse reste affiché.
+- Décision : sans défi lancé, la carte disparaît après le 7 du mois, sur l’accueil et dans
+  Habitudes, et revient le 1er du mois suivant. Un défi proposé reste affiché, même refusé.
 - Écarté : garder l’invitation tout le mois.
 
 ## 2026-12-30 — Bingo de janvier

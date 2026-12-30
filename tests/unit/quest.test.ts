@@ -82,8 +82,8 @@ describe('carte de la quête', () => {
   it('sans défi, visible jusqu’au 7 puis masquée jusqu’au mois suivant', () => {
     expect([1, 7, 8, 31].map((day) => isQuestHidden(undefined, day))).toEqual([false, false, true, true])
   })
-  it('un défi refusé disparaît aussi après le 7', () => {
-    expect(isQuestHidden(quest({ status: 'refused' }), 8)).toBe(true)
+  it('un défi refusé reste : on peut encore revenir dessus', () => {
+    expect(isQuestHidden(quest({ status: 'refused' }), 8)).toBe(false)
   })
   it('un défi accepté ou en attente de réponse reste', () => {
     expect(isQuestHidden(quest({ status: 'accepted' }), 31)).toBe(false)

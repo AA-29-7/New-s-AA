@@ -3,7 +3,7 @@ import { useCollection, usePeople, useRepo, type BaseDoc } from '../../../lib/da
 import { isoDate } from '../../../shared/lib/dates'
 import { PERSONS, nameOf, usePerson, type Person } from '../../../shared/person'
 import { Sheet, cx, useToast } from '../../../shared/ui'
-import { BINGO_MONTH, DEFAULT_CELLS, bingoPhase, lineCount, winners, type Cell, type Done } from '../bingo'
+import { BINGO_MONTH, DEFAULT_CELLS, bingoPhase, isDone, lineCount, toggleCell, winners, type Cell, type Done } from '../bingo'
 import { EMOJIS } from '../data/demo'
 import { useHabits } from '../store'
 
@@ -21,12 +21,21 @@ export function BingoCard() {
   const { people, uidOf } = usePeople()
   const { today } = useHabits()
   const toast = useToast()
-  const { docs, loading } = useCollection<BingoDoc>('habitBingos', { eq: { month: BINGO_MONTH } })
+  const { docs, loading, error } = useCollection<BingoDoc>('habitBingos', { eq: { month: BINGO_MONTH } })
   const repo = useRepo<BingoDoc>('habitBingos')
   const [editing, setEditing] = useState(false)
   const [edit, setEdit] = useState<{ i: number; emoji: string; text: string } | null>(null)
   const phase = bingoPhase(today)
   if (phase === 'over' || loading) return null
+
+  if (error) {
+    return (
+      <section className="card csec" aria-label="Bingo de janvier">
+        <strong>Bingo de janvier</strong>
+        <p className="meta">Impossible de charger la grille. Recharge l’application.</p>
+      </section>
+    )
+  }
 
   const grid = docs.find((d) => d.ownerId == null)
   const cells = DEFAULT_CELLS.map((c, i) => grid?.cells?.[i] ?? c)
@@ -37,18 +46,26 @@ export function BingoCard() {
   }
   const won = winners(done)
 
+  const ticked = (i: number) => PERSONS.some((p) => isDone(done[p][i]))
+  const locked = () => toast('Case déjà cochée : elle ne change plus')
+
   const press = (i: number) => {
     // Avant janvier, on ne fait que préparer la grille.
     if (editing || phase === 'soon') {
       // Une case déjà cochée ne change plus de défi.
-      if (PERSONS.some((p) => done[p][i])) return toast('Case déjà cochée : elle ne change plus')
+      if (ticked(i)) return locked()
       return setEdit({ i, ...cells[i] })
     }
-    fire(repo.upsert(`${BINGO_MONTH}_${uidOf(me)}`, { month: BINGO_MONTH, done: { [i]: done[me][i] ? '' : isoDate(today) } }))
+    fire(repo.upsert(`${BINGO_MONTH}_${uidOf(me)}`, { month: BINGO_MONTH, done: { [i]: toggleCell(done[me][i], isoDate(today)) } }))
   }
 
   const save = () => {
     if (!edit || !edit.text.trim()) return
+    // L'autre a pu la cocher pendant que la feuille était ouverte.
+    if (ticked(edit.i)) {
+      setEdit(null)
+      return locked()
+    }
     fire(repo.upsert(BINGO_MONTH, { month: BINGO_MONTH, ownerId: null, cells: { [edit.i]: { emoji: edit.emoji, text: edit.text.trim() } } }))
     setEdit(null)
   }
@@ -75,16 +92,16 @@ export function BingoCard() {
           <button
             key={i}
             type="button"
-            className={cx('hbingo__cell', done[me][i] && 'is-mine')}
-            aria-pressed={!!done[me][i]}
-            aria-label={`${c.text}${PERSONS.filter((p) => done[p][i]).map((p) => `, fait par ${nameOf(p)}`).join('')}`}
+            className={cx('hbingo__cell', isDone(done[me][i]) && 'is-mine')}
+            aria-pressed={isDone(done[me][i])}
+            aria-label={`${c.text}${PERSONS.filter((p) => isDone(done[p][i])).map((p) => `, fait par ${nameOf(p)}`).join('')}`}
             onClick={() => press(i)}
           >
             <span className="hbingo__emoji">{c.emoji}</span>
             <span>{c.text}</span>
             <span className="dots" aria-hidden="true">
               {PERSONS.map((p) => (
-                <span key={p} className={cx('dot', !done[p][i] && 'dot--hollow')} data-person={p} />
+                <span key={p} className={cx('dot', !isDone(done[p][i]) && 'dot--hollow')} data-person={p} />
               ))}
             </span>
           </button>
