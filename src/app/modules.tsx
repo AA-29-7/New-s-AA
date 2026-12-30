@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import { CARNET_NAV, CarnetModule, useCarnetSummary } from '../modules/carnet'
-import { HabitsModule, HabitsTodayCard, habitsSeeder, useHabitsSummary } from '../modules/habitudes'
+import { HABITS_NAV, HabitsModule, HabitsTodayCard, habitsSeeder, useHabitsSummary } from '../modules/habitudes'
 import { JOURNAL_NAV, JournalModule, useJournalSummary } from '../modules/journal'
 import { MENU_NAV, MenuModule, useMenuSummary } from '../modules/menu'
 import type { DemoSeeder } from '../shared/seed/DemoSeed'
@@ -68,6 +68,7 @@ export const modules: AppModule[] = [
     useSummary: useHabitsSummary,
     TodayCard: HabitsTodayCard,
     seeder: habitsSeeder,
+    subnav: [...HABITS_NAV],
   },
   {
     id: 'carnet',

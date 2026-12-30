@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { isoDate, longDate } from '../../../shared/lib/dates'
 import { usePerson } from '../../../shared/person'
 import { QuestCard } from '../../../shared/quest/QuestCard'
-import { Ring, Segment } from '../../../shared/ui'
+import { Ring } from '../../../shared/ui'
 import { doneOn, headline, todayHabits } from '../logic'
 import { CategoriesSheet, DetailSheet, HabitFormSheet, StreakListSheet, type GoalLink, type StreakList } from '../parts/Sheets'
 import { useHabits } from '../store'
@@ -15,11 +16,10 @@ type Tab = 'today' | 'scores' | 'goals'
 /** Formulaire ouvert : création d'un type donné, ou modification. */
 type Form = { type: HabitType; link?: GoalLink } | { habit: Habit } | null
 
-/** Page Habitudes : Aujourd'hui, Scores, Objectifs. */
-export function HabitsPage() {
+/** Page Habitudes : Aujourd'hui, Scores, Objectifs (onglets dans la barre du bas). */
+export function HabitsPage({ tab }: { tab: Tab }) {
   const { me } = usePerson()
   const store = useHabits()
-  const [tab, setTab] = useState<Tab>('today')
   const [detail, setDetail] = useState<string | null>(null)
   const [form, setForm] = useState<Form>(null)
   const [cats, setCats] = useState(false)
@@ -32,6 +32,9 @@ export function HabitsPage() {
     <div className="page habits">
       <header className="page__head hhead">
         <div>
+          <Link to="/" className="link-btn link-btn--soft only-mobile">
+            ‹ Le QG
+          </Link>
           <div className="eyebrow">{longDate()}</div>
           <h1 className="screen-title">Habitudes</h1>
         </div>
@@ -45,17 +48,6 @@ export function HabitsPage() {
           </Ring>
         </div>
       </header>
-      <Segment<Tab>
-        options={[
-          { value: 'today', label: 'Aujourd’hui' },
-          { value: 'scores', label: 'Scores' },
-          { value: 'goals', label: 'Objectifs' },
-        ]}
-        value={tab}
-        onChange={setTab}
-        className="hseg"
-        label="Onglets"
-      />
       {store.loading && (
         <div className="grid-auto hgrid" aria-busy="true">
           {[0, 1, 2].map((i) => (
