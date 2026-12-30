@@ -16,8 +16,11 @@ export function Contribution({ apport, unit, onChange, disabled }: { apport: num
   const [text, setText] = useState(String(apport || 1))
   const n = Number(text.replace(',', '.'))
   return (
-    <div className="spread hsub__apport">
-      <span className="meta">Fait avancer l’objectif</span>
+    <div className="hsub__apport">
+      <div className="spread">
+        <span className="meta">{disabled && apport === 0 ? 'Ne fait pas avancer l’objectif' : 'Fait avancer l’objectif'}</span>
+        {!disabled && <Switch checked={apport > 0} onChange={(on) => onChange(on ? (n > 0 ? n : 1) : 0)} label="Fait avancer l’objectif" />}
+      </div>
       {apport > 0 && (
         <label className="meta">
           +{' '}
@@ -38,7 +41,6 @@ export function Contribution({ apport, unit, onChange, disabled }: { apport: num
           {unit} par coche
         </label>
       )}
-      {!disabled && <Switch checked={apport > 0} onChange={(on) => onChange(on ? (n > 0 ? n : 1) : 0)} label="Fait avancer l’objectif" />}
     </div>
   )
 }
