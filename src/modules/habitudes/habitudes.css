@@ -41,9 +41,6 @@
   text-align: right;
   color: var(--color-ink-soft);
 }
-.hseg {
-  max-width: 460px;
-}
 .hseg-goals {
   max-width: 360px;
 }
