@@ -99,10 +99,33 @@ export function streaks(list: Period[]): { current: number; best: number } {
 
 export const streakOf = (h: Habit, c: DayChecks, today: Date) => streaks(periods(h, c, today))
 
+/** 0,7 + 0,7 + 0,7 doit bien donner 2,1. */
+const round = (n: number) => Math.round(n * 1000) / 1000
+
 /** Avancement d'un compteur pour une personne. */
-export const progressOf = (c: DayChecks, p: Person) =>
-  // Arrondi : 0,7 + 0,7 + 0,7 doit bien donner 2,1.
-  Math.round(Object.values(c).reduce((n, day) => n + (day[p] ?? 0), 0) * 1000) / 1000
+export const progressOf = (c: DayChecks, p: Person) => round(Object.values(c).reduce((n, day) => n + (day[p] ?? 0), 0))
+
+/**
+ * Coches lues par les écrans : au compteur d'un objectif s'ajoute, pour chaque jour
+ * où une habitude liée est faite, son apport. Rien n'est écrit : tout se recalcule.
+ */
+export function withGoalProgress(habits: Habit[], history: History): History {
+  const out: History = { ...history }
+  for (const h of habits) {
+    if (!h.objectifId || !h.apport || h.type === 'goal') continue
+    // Un objectif archivé n'avance plus, même si l'habitude liée continue.
+    const end = habits.find((x) => x.id === h.objectifId)?.archivedAt
+    const goal: DayChecks = { ...(out[h.objectifId] ?? {}) }
+    const checks = history[h.id] ?? {}
+    for (const iso of Object.keys(checks).filter((d) => !end || d < end)) {
+      for (const p of doers(h)) {
+        if (doneOn(h, checks, iso, p)) goal[iso] = { ...goal[iso], [p]: round((goal[iso]?.[p] ?? 0) + h.apport) }
+      }
+    }
+    out[h.objectifId] = goal
+  }
+  return out
+}
 
 /** Faite à ce jour : la coche du jour, la cible de la semaine (weekly) ou du compteur (goal). */
 export function doneNow(h: Habit, c: DayChecks, iso: string, p: Person): boolean {

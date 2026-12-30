@@ -41,9 +41,6 @@
   text-align: right;
   color: var(--color-ink-soft);
 }
-.hseg {
-  max-width: 460px;
-}
 .hseg-goals {
   max-width: 360px;
 }
@@ -582,4 +579,33 @@ button.hgoal__head {
 }
 .hbingo__emoji {
   font-size: 22px;
+}
+
+/* ---------- Sous-objectifs ---------- */
+.hsub__name {
+  padding: 0;
+  text-align: left;
+}
+.hsub__apport {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.hsub__num {
+  width: 72px;
+}
+.hsub__add {
+  display: flex;
+  gap: var(--space-2);
+}
+.hsub__add .field {
+  flex: 1;
+  min-width: 0;
+}
+/* « + 5 km par coche » sur une seule ligne. */
+.hsub__apport label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-1h);
 }

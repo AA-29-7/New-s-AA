@@ -7,6 +7,7 @@ import { canCheck, doneNow, periods, progressOf, streakOf, streaks, type Status 
 import { useHabits, type HabitInput } from '../store'
 import type { Habit, HabitType } from '../types'
 import { Streak } from './Streak'
+import { Contribution, SubGoals } from './SubGoals'
 
 const DAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 const DAY_NAMES = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
@@ -56,7 +57,19 @@ function History({ habit: h }: { habit: Habit }) {
 }
 
 /** Fiche d'une habitude. */
-export function DetailSheet({ habitId, onClose, onEdit }: { habitId: string | null; onClose: () => void; onEdit: (h: Habit) => void }) {
+export function DetailSheet({
+  habitId,
+  onClose,
+  onEdit,
+  onOpen,
+  onProgram,
+}: {
+  habitId: string | null
+  onClose: () => void
+  onEdit: (h: Habit) => void
+  onOpen: (id: string) => void
+  onProgram: (link: GoalLink) => void
+}) {
   const { me, other } = usePerson()
   const store = useHabits()
   const toast = useToast()
@@ -123,6 +136,7 @@ export function DetailSheet({ habitId, onClose, onEdit }: { habitId: string | nu
           <p className="meta">Commune : réussie seulement si vous la faites tous les deux.</p>
         </>
       )}
+      {h.type === 'goal' && <SubGoals goal={h} onOpen={onOpen} onProgram={(name, stepId) => onProgram({ goal: h, name, stepId })} />}
       {!editable && <p className="inset">Habitude d'{nameOf(other)} : visible, mais seul {nameOf(other)} peut la cocher.</p>}
       {editable && (
         <>
@@ -262,8 +276,27 @@ export function CategoriesSheet({ open, onClose }: { open: boolean; onClose: () 
   )
 }
 
+/** Habitude en cours de création pour un objectif (depuis un sous-objectif ou non). */
+export interface GoalLink {
+  goal: Habit
+  name: string
+  stepId?: string
+}
+
 /** Création ou modification d'une habitude (type et appartenance figés après la création). */
-export function HabitFormSheet({ open, onClose, habit, initialType = 'daily' }: { open: boolean; onClose: () => void; habit?: Habit; initialType?: HabitType }) {
+export function HabitFormSheet({
+  open,
+  onClose,
+  habit,
+  initialType = 'daily',
+  link,
+}: {
+  open: boolean
+  onClose: () => void
+  habit?: Habit
+  initialType?: HabitType
+  link?: GoalLink
+}) {
   const { me, other } = usePerson()
   const store = useHabits()
   const toast = useToast()
@@ -279,6 +312,7 @@ export function HabitFormSheet({ open, onClose, habit, initialType = 'daily' }: 
   const [deadline, setDeadline] = useState('')
   const [reminder, setReminder] = useState(false)
   const [newCat, setNewCat] = useState(false)
+  const [apport, setApport] = useState(0)
   const cat = store.categories.find((c) => c.id === categoryId)
   const cible = Number(target.replace(',', '.'))
   const targetOk = type === 'daily' || (type === 'weekly' ? Number.isInteger(cible) && cible >= 1 && cible <= 7 : cible > 0)
@@ -287,10 +321,11 @@ export function HabitFormSheet({ open, onClose, habit, initialType = 'daily' }: 
   useEffect(() => {
     if (!open) return
     setType(habit?.type ?? initialType)
-    setName(habit?.nom ?? '')
+    setName(habit?.nom ?? link?.name ?? '')
+    setApport(0)
     setEmoji(habit?.emoji ?? '🧘')
     setColor(habit?.color ?? 'sage')
-    setShared(habit?.owner === 'both' ? 'both' : 'me')
+    setShared((habit ?? link?.goal)?.owner === 'both' ? 'both' : 'me')
     setCategoryId(habit?.categoryId ?? '')
     setTarget(habit?.cible != null ? String(habit.cible) : (habit?.type ?? initialType) === 'weekly' ? '3' : '')
     setUnit(habit?.unite ?? '')
@@ -314,8 +349,15 @@ export function HabitFormSheet({ open, onClose, habit, initialType = 'daily' }: 
       joursSouhaites: type === 'weekly' ? days : undefined,
       echeance: type === 'goal' ? deadline : undefined,
     }
+    if (link) {
+      input.objectifId = link.goal.id
+      input.apport = apport
+    }
     if (habit) store.updateHabit(habit.id, input)
     else store.createHabit(input)
+    // L'étape devenue habitude quitte la liste.
+    const step = link?.stepId ? link.goal.etapes?.[link.stepId] : undefined
+    if (link?.stepId && step) store.setStep(link.goal, link.stepId, { ...step, retire: true })
     toast(habit ? 'Habitude modifiée' : `« ${input.nom} » ajoutée`)
     onClose()
   }
@@ -333,7 +375,7 @@ export function HabitFormSheet({ open, onClose, habit, initialType = 'daily' }: 
           <>
             <div className="eyebrow">Type</div>
             <div className="chips chips--wrap">
-              {(Object.keys(TYPE_LABEL) as HabitType[]).map((t) => (
+              {(Object.keys(TYPE_LABEL) as HabitType[]).filter((t) => !link || t !== 'goal').map((t) => (
                 <Chip
                   key={t}
                   className="chip--sunken"
@@ -394,7 +436,13 @@ export function HabitFormSheet({ open, onClose, habit, initialType = 'daily' }: 
             <input className="field" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
           </label>
         )}
-        {!habit && (
+        {link && (
+          <>
+            <p className="meta">Sous-objectif de « {link.goal.nom} ».</p>
+            <Contribution apport={apport} unit={link.goal.unite ?? ''} onChange={setApport} />
+          </>
+        )}
+        {!habit && !link && (
           <>
             <Segment
               options={[
