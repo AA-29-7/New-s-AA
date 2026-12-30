@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { usePerson } from '../../../shared/person'
 import { Sheet, Sticker, cx, useOnline, useToast } from '../../../shared/ui'
-import { balanceText, eur, onsiteDocuments, onsiteProgram, onsiteTrip, pageAt, totalOf } from '../logic'
+import { balanceText, eur, onsiteDocuments, onsiteProgram, onsitePage, onsiteTrip, totalOf } from '../logic'
 import { BASE, ScreenHead } from '../parts/common'
 import { ExpenseRow } from '../parts/ExpenseRow'
 import { ExpenseSheet } from '../parts/ExpenseSheet'
@@ -49,16 +49,19 @@ function Onsite({ trip }: { trip: Trip }) {
   const expenses = carnet.expensesOf(trip)
   const photos = useTripPhotos(trip).photos
   const nb = carnet.notebookOf(trip.id)
-  const pageIndex = Math.max(0, (day ?? 1) - 1)
+  const today = onsitePage(nb, day ?? 1)
   const [note, setNote] = useState('')
 
   const openSouv = () => {
-    setNote(pageAt(nb.pages, pageIndex)?.text ?? '')
+    setNote(today.page?.text ?? '')
     setSouv(true)
   }
   const saveNote = () => {
-    if (!nb.mode) carnet.setNotebookMode(trip.id, 'daily')
-    carnet.savePage(trip.id, pageIndex, { text: note }, pageAt(nb.pages, pageIndex))
+    // Rien à écrire : on ne crée pas de page vide.
+    if (!note.trim() && !today.page) return setSouv(false)
+    if (!nb.mode && today.daily) carnet.setNotebookMode(trip.id, 'daily')
+    const fresh = !today.daily && !today.page ? { day: day ?? 1, title: `Jour ${day ?? 1}` } : {}
+    carnet.savePage(trip.id, today.index, { ...fresh, text: note }, today.page)
     toast(online ? 'Note du jour enregistrée' : 'Note gardée · en attente d’envoi')
     setSouv(false)
   }

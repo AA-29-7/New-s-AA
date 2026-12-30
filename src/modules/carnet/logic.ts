@@ -1,8 +1,9 @@
 import { daysBetween, parseIso } from '../../shared/lib/dates'
 import { CATEGORIES } from './data/demo'
 import { outstanding, owes } from './money'
-import type { CatId, Expense, Offer, PrepTrip, Step, Trip, StepId, Activity } from './types'
+import type { CatId, Expense, Notebook, NotebookPage, Offer, PrepTrip, Step, Trip, StepId, Activity } from './types'
 import type { Owner, Person } from '../../shared/person'
+import { PERSONS, nameOf } from '../../shared/people'
 
 /**
  * Règles métier du Carnet de voyage : fonctions pures, testées dans tests/unit.
@@ -441,3 +442,38 @@ export function withDates(step: Step, trip: Trip): Step {
 export const pageAt = <T extends { index?: number }>(pages: T[], index: number): T | undefined => pages.find((p) => p.index === index)
 /** Numéro libre après la dernière page écrite : n'écrase jamais une page. */
 export const nextPageIndex = (pages: { index?: number }[]) => pages.reduce((next, p) => Math.max(next, (p.index ?? -1) + 1), 0)
+
+/* ---------- Souvenir préféré ---------- */
+type Remembered = Pick<Trip, 'owner' | 'memory' | 'memories'>
+
+/** Qui a répondu, et ce qui peut se lire : sur un voyage commun, rien avant la réponse des deux. */
+export function souvenirs(trip: Remembered) {
+  const answers = PERSONS.flatMap((who) => {
+    const text = trip.memories?.[who]?.trim()
+    return text ? [{ who, text }] : []
+  })
+  const expected = trip.owner === 'both' ? PERSONS.length : 1
+  return { answered: answers.map((a) => a.who), shown: answers.length >= expected ? answers : [] }
+}
+
+/** Le souvenir en une ligne pour les listes ; vide tant qu'il n'y a rien à montrer. */
+export function memoryLine(trip: Remembered): string {
+  const { shown } = souvenirs(trip)
+  if (shown.length === 0) return trip.memory
+  return shown.length === 1 ? shown[0].text : shown.map((s) => `${nameOf(s.who)} : ${s.text}`).join(' · ')
+}
+
+/** Le souvenir se demande une fois parti, à qui gère le voyage. */
+export const canRemember = (t: Trip, me: Person, today = new Date()) =>
+  !t.state && !isIdea(t) && canManage(t, me) && daysBetween(parseIso(t.start), today) >= 0
+
+/** « Régénérer » ne sert que s'il reste une autre proposition pour une ligne non gardée. */
+export const canRegenerate = (step: Step) => step.kind === 'lines' && (step.proposals[step.selected] ?? []).some((l) => !l.locked && l.alts.length > 0)
+
+/** La page où écrire la note du jour. Hors carnet par jour, elle ne réutilise jamais une page écrite à la main. */
+export function onsitePage(nb: Notebook, day: number): { daily: boolean; index: number; page: NotebookPage | undefined } {
+  const daily = nb.mode === 'daily' || (!nb.mode && nb.pages.length === 0)
+  if (daily) return { daily, index: day - 1, page: pageAt(nb.pages, day - 1) }
+  const page = nb.pages.find((p) => p.day === day)
+  return { daily, index: page?.index ?? nextPageIndex(nb.pages), page }
+}

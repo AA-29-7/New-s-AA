@@ -469,6 +469,10 @@
   align-items: flex-start;
   gap: var(--space-3);
 }
+.souvenir__body {
+  flex: 1;
+  min-width: 0;
+}
 .balance {
   display: flex;
   align-items: center;

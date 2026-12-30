@@ -340,3 +340,9 @@ récompenses, univers (carte, animal, village).
 - Journal exclu : ni textes, ni humeurs, ni série.
 - Écarté : récap figé en base (déclencheur nécessaire) ; fabriqué à la main depuis l'export.
 - Conséquences : corriger une donnée ancienne change le récap de ce mois.
+
+## 2026-12-30 — Carnet : souvenir préféré à deux, note du jour
+- Décision : sur un voyage commun, chacun écrit son souvenir préféré ; les deux se révèlent quand les deux ont répondu
+  (gamification). Demandé à partir du départ. Masquage fait par l'appli seulement.
+- Décision : dans un carnet libre, la note prise sur place a sa propre page « Jour n ».
+- « Régénérer » n'est affiché que s'il y a une autre proposition ; sinon « Importer depuis Claude ».
