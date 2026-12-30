@@ -31,12 +31,14 @@ Chapitre d'une personne (le mien puis celui de l'autre) :
 - habitudes perso : part réussie, plus longue série dans le mois, habitude la plus tenue,
   celle qui a le plus souffert ; points gagnés ;
 - quête : jours cochés ;
+- bingo, s'il y a une grille ce mois-là : cases cochées et lignes complètes ;
 - voyages perso du mois, s'il y en a.
 
 Chapitre « nous deux » :
 - habitudes communes : réussites et points d'équipe ;
 - duel : comparaison des parts réussies ;
 - quête du mois : thème et résultat ;
+- bingo : la grille avec les cases de chacun, et qui a fait la première ligne ;
 - voyages communs : destinations, jours partis, dépenses, une ou deux photos ;
 - menu : repas prévus, plat le plus revenu.
 
@@ -49,6 +51,7 @@ Mêmes trois chapitres et mêmes règles, sur l'année civile, à l'adresse `/re
 - le mois le plus réussi en habitudes, pour chacun et à deux ;
 - le duel mois par mois, et qui l'emporte sur l'année ;
 - les quêtes : combien réussies sur les quêtes lancées ;
+- les bingos de l'année : cases et lignes de chacun, premières lignes gagnées ;
 - les voyages : nombre, jours partis, pays, dépenses, le plus long, une photo par voyage ;
 - les plats les plus revenus de l'année.
 
@@ -62,6 +65,8 @@ Il reste consultable ensuite. *(choix de Claude)*
 - Voyages : ceux qui touchent le mois, hors annulés. Jours = jours dans le mois.
   Dépenses du voyage entier, comptées au mois du départ.
 - Photos : chargées seulement pour les voyages du mois (elles sont lourdes).
+- Bingo : règles de `habitudes/bingo.ts`. Aujourd'hui seul janvier 2027 a une grille : les autres
+  mois n'ont pas de carte bingo, et le récap ne crée aucune grille.
 - Menu : les votes n'ont pas de date, ils ne servent donc pas au récap mensuel.
   Le menu est commun : rien par personne.
 
