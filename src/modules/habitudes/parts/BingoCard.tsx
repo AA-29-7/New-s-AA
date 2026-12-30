@@ -3,11 +3,11 @@ import { useCollection, usePeople, useRepo, type BaseDoc } from '../../../lib/da
 import { isoDate } from '../../../shared/lib/dates'
 import { PERSONS, nameOf, usePerson, type Person } from '../../../shared/person'
 import { Sheet, cx, useToast } from '../../../shared/ui'
-import { BINGO_MONTH, DEFAULT_CELLS, bingoPhase, isDone, lineCount, toggleCell, winners, type Cell, type Done } from '../bingo'
+import { bingoView, cellsFor, isDone, lineCount, toggleCell, winners, type Cell, type Done } from '../bingo'
 import { EMOJIS } from '../data/demo'
 import { useHabits } from '../store'
 
-/** `habitBingos/2027-01` : la grille (commune). `habitBingos/2027-01_<uid>` : les cases cochées par une personne. */
+/** `habitBingos/<mois>` : la grille (commune). `habitBingos/<mois>_<uid>` : les cases cochées par une personne. */
 interface BingoDoc extends BaseDoc {
   month: string
   cells?: Record<string, Cell>
@@ -21,26 +21,31 @@ export function BingoCard() {
   const { people, uidOf } = usePeople()
   const { today } = useHabits()
   const toast = useToast()
-  const { docs, loading, error } = useCollection<BingoDoc>('habitBingos', { eq: { month: BINGO_MONTH } })
+  const { docs, loading, error } = useCollection<BingoDoc>('habitBingos')
   const repo = useRepo<BingoDoc>('habitBingos')
   const [editing, setEditing] = useState(false)
   const [edit, setEdit] = useState<{ i: number; emoji: string; text: string } | null>(null)
-  const phase = bingoPhase(today)
-  if (phase === 'over' || loading) return null
+  const [preparing, setPreparing] = useState(false)
+  const view = bingoView(today)
+  const month = preparing && view.next ? view.next : view.month
+  /** Grille pas encore ouverte : toucher une case change son défi. */
+  const soon = view.soon || month !== view.month
+  const name = (m: string) => new Date(`${m}-01T12:00`).toLocaleDateString('fr-FR', { month: 'long' })
+  const title = `Bingo ${/^[aeiouéà]/.test(name(month)) ? 'd’' : 'de '}${name(month)}`
+  if (loading) return null
 
   if (error) {
     return (
-      <section className="card csec" aria-label="Bingo de janvier">
-        <strong>Bingo de janvier</strong>
+      <section className="card csec" aria-label={title}>
+        <strong>{title}</strong>
         <p className="meta">Impossible de charger la grille. Recharge l’application.</p>
       </section>
     )
   }
 
-  const grid = docs.find((d) => d.ownerId == null)
-  const cells = DEFAULT_CELLS.map((c, i) => grid?.cells?.[i] ?? c)
+  const cells = cellsFor(month, docs.filter((d) => d.ownerId == null))
   const done: Record<Person, Done> = { alex: {}, antoine: {} }
-  for (const d of docs) {
+  for (const d of docs.filter((x) => x.month === month)) {
     const person = d.ownerId ? people[d.ownerId] : undefined
     if (person) done[person] = d.done ?? {}
   }
@@ -51,12 +56,12 @@ export function BingoCard() {
 
   const press = (i: number) => {
     // Avant janvier, on ne fait que préparer la grille.
-    if (editing || phase === 'soon') {
+    if (editing || soon) {
       // Une case déjà cochée ne change plus de défi.
       if (ticked(i)) return locked()
       return setEdit({ i, ...cells[i] })
     }
-    fire(repo.upsert(`${BINGO_MONTH}_${uidOf(me)}`, { month: BINGO_MONTH, done: { [i]: toggleCell(done[me][i], isoDate(today)) } }))
+    fire(repo.upsert(`${month}_${uidOf(me)}`, { month, done: { [i]: toggleCell(done[me][i], isoDate(today)) } }))
   }
 
   const save = () => {
@@ -66,23 +71,23 @@ export function BingoCard() {
       setEdit(null)
       return locked()
     }
-    fire(repo.upsert(BINGO_MONTH, { month: BINGO_MONTH, ownerId: null, cells: { [edit.i]: { emoji: edit.emoji, text: edit.text.trim() } } }))
+    fire(repo.upsert(month, { month, ownerId: null, cells: { [edit.i]: { emoji: edit.emoji, text: edit.text.trim() } } }))
     setEdit(null)
   }
 
   return (
-    <section className="card csec" aria-label="Bingo de janvier">
+    <section className="card csec" aria-label={title}>
       <div className="spread">
-        <strong>Bingo de janvier</strong>
-        {phase === 'on' && (
+        <strong>{title}</strong>
+        {!soon && (
           <button type="button" className="link-btn" onClick={() => setEditing((e) => !e)}>
             {editing ? 'Terminé' : 'Modifier la grille'}
           </button>
         )}
       </div>
       <p className="meta">
-        {phase === 'soon'
-          ? 'Commence le 1er janvier. Touche une case pour la changer : vous la remplissez à deux.'
+        {soon
+          ? `Commence le 1er ${name(month)}. Touche une case pour la changer : vous la remplissez à deux.`
           : editing
             ? 'Touche une case pour changer son défi.'
             : 'Touche une case quand tu l’as réussie. Trois alignées : bingo !'}
@@ -107,11 +112,23 @@ export function BingoCard() {
           </button>
         ))}
       </div>
-      {phase === 'on' && (
+      {!soon && (
         <p className="meta">
           {won.length === 0 ? 'Pas encore de ligne complète.' : `🏆 Première ligne : ${won.map(nameOf).join(' et ')}.`}{' '}
           {PERSONS.map((p) => `${nameOf(p)} : ${lineCount(done[p]) === 8 ? 'grand chelem !' : `${lineCount(done[p])} ligne(s)`}`).join(' · ')}
         </p>
+      )}
+      {view.next && (
+        <button
+          type="button"
+          className="btn btn--secondary btn--block"
+          onClick={() => {
+            setPreparing((v) => !v)
+            setEditing(false)
+          }}
+        >
+          {preparing ? `Revenir à ${name(view.month)}` : `Préparer ${name(view.next)}`}
+        </button>
       )}
       <Sheet open={edit !== null} onClose={() => setEdit(null)} title="Changer la case" closeLabel="Annuler">
         {edit && (

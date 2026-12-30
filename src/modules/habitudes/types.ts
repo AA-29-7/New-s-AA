@@ -10,6 +10,15 @@ export interface Category {
   color: StickerColor
 }
 
+/** Sous-objectif à faire une fois. */
+export interface Step {
+  nom: string
+  /** Date à laquelle il a été coché ; '' = à faire. */
+  fait: string
+  /** Retiré de la liste (supprimé, ou devenu une habitude). */
+  retire?: boolean
+}
+
 export interface Habit {
   id: string
   type: HabitType
@@ -27,6 +36,12 @@ export interface Habit {
   /** goal : date visée, 'YYYY-MM-DD'. */
   echeance?: string
   reminder: boolean
+  /** goal : étapes à faire une fois, par identifiant. */
+  etapes?: Record<string, Step>
+  /** Habitude programmée pour un objectif. */
+  objectifId?: string
+  /** Ce que chaque coche ajoute au compteur de l'objectif ; 0 = rien. */
+  apport?: number
   /** Dates locales 'YYYY-MM-DD'. */
   createdAt: string
   archivedAt?: string

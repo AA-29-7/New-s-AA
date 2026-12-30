@@ -22,10 +22,12 @@ export function QuantitySheet({ habit: h, day, onClose }: { habit: Habit; day: s
   const save = (sign: 1 | -1) => {
     if (!ok) return
     if (goal) {
-      // On ne retire jamais plus que ce qui a été compté.
-      const delta = Math.max(sign * n, -progressOf(checks, me))
-      store.addProgress(h, delta)
-      toast(delta >= 0 ? 'Avancement ajouté' : 'Avancement corrigé')
+      // On ne retire jamais plus que ce qui a été saisi à la main.
+      const delta = Math.max(sign * n, -progressOf(store.manual[h.id] ?? {}, me))
+      if (delta !== 0) store.addProgress(h, delta)
+      // Le reste vient des habitudes liées : il se corrige en les décochant.
+      if (sign < 0 && -delta < n) toast(`${delta ? `${-delta} retiré. ` : ''}Le reste vient des habitudes liées : décoche-les.`)
+      else toast(sign > 0 ? 'Avancement ajouté' : 'Avancement corrigé')
     } else store.setValue(h, day, n)
     onClose()
   }

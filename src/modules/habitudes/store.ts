@@ -6,8 +6,8 @@ import { isoDate } from '../../shared/lib/dates'
 import { PERSONS, usePerson, type Owner, type Person } from '../../shared/person'
 import type { DemoSeeder } from '../../shared/seed/DemoSeed'
 import { DEMO_CATEGORIES, DEMO_HABITS, seedHistory } from './data/demo'
-import { canCheckDate, doers, doneOn, valueOn } from './logic'
-import type { Category, Habit, History } from './types'
+import { canCheckDate, doers, doneOn, valueOn, withGoalProgress } from './logic'
+import type { Category, Habit, History, Step } from './types'
 
 /** `habits/<id>` : le propriétaire est porté par `ownerId` (null = commune). */
 type HabitDoc = Omit<Habit, 'id' | 'owner'> & BaseDoc
@@ -73,6 +73,9 @@ export function useHabitsData() {
     return { history, pending }
   }, [checkDocs.docs, people])
 
+  // `history` porte les coches telles qu'écrites ; les écrans lisent `shown`.
+  const shown = useMemo(() => withGoalProgress(allHabits, history), [allHabits, history])
+
   const loading = habitDocs.loading || categoryDocs.loading || checkDocs.loading
 
   return useMemo(() => {
@@ -91,7 +94,9 @@ export function useHabitsData() {
       habits,
       allHabits,
       categories,
-      history,
+      history: shown,
+      /** Sans l'apport des habitudes liées. */
+      manual: history,
       mode,
       today,
       loading,
@@ -109,6 +114,9 @@ export function useHabitsData() {
         const iso = isoDate(today)
         setValue(h, iso, valueOn(history[h.id] ?? {}, iso, me) + delta)
       },
+      /** Ajoute, coche ou retire un sous-objectif (chaque étape est écrite à part). */
+      setStep: (goal: Habit, stepId: string, step: Step) => fire(habitsRepo.update(goal.id, { etapes: { [stepId]: step } })),
+      newStepId: () => newId('e'),
       createHabit: (input: HabitInput) => {
         fire(habitsRepo.upsert(newId('h'), { ...fields(input), createdAt: isoDate(today), ownerId: input.owner === 'both' ? null : uidOf(input.owner) }))
       },
@@ -125,7 +133,7 @@ export function useHabitsData() {
       },
       setMode: (m: Mode) => setMode(m),
     }
-  }, [habits, allHabits, categories, history, mode, today, loading, me, pending, uidOf, habitsRepo, categoriesRepo, checksRepo, setMode])
+  }, [habits, allHabits, categories, history, shown, mode, today, loading, me, pending, uidOf, habitsRepo, categoriesRepo, checksRepo, setMode])
 }
 
 export type HabitsStore = ReturnType<typeof useHabitsData>

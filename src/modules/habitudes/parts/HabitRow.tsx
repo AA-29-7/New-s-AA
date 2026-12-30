@@ -37,6 +37,8 @@ export function HabitRow({ habit: h, day, first, onOpen, compact }: { habit: Hab
     meta.push(`${weekCount(checks, weekStart(date), who)} / ${h.cible} cette semaine`)
     if (h.joursSouhaites?.[weekday(date)]) meta.push('jour souhaité')
   }
+  const goal = h.objectifId ? store.habits.find((x) => x.id === h.objectifId) : undefined
+  if (goal) meta.push(`🎯 ${goal.nom}`)
   const quantity = `${valueOn(checks, day, who)} / ${h.cible} ${h.unite ?? ''}`
 
   return (
