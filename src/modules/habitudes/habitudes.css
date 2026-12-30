@@ -554,3 +554,32 @@ button.hgoal__head {
 }
 .hgoal__line[data-person='alex'] .progress__fill { background: var(--alex-base); }
 .hgoal__line[data-person='antoine'] .progress__fill { background: var(--antoine-base); }
+
+/* ---------- Bingo ---------- */
+.hbingo {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1h);
+}
+.hbingo__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-height: 108px;
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius-field);
+  background: var(--color-chip);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.hbingo__cell.is-mine {
+  background: var(--user-tint);
+}
+.hbingo__emoji {
+  font-size: 22px;
+}
