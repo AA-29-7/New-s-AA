@@ -104,6 +104,26 @@ export const progressOf = (c: DayChecks, p: Person) =>
   // Arrondi : 0,7 + 0,7 + 0,7 doit bien donner 2,1.
   Math.round(Object.values(c).reduce((n, day) => n + (day[p] ?? 0), 0) * 1000) / 1000
 
+/**
+ * Coches lues par les écrans : au compteur d'un objectif s'ajoute, pour chaque jour
+ * où une habitude liée est faite, son apport. Rien n'est écrit : tout se recalcule.
+ */
+export function withGoalProgress(habits: Habit[], history: History): History {
+  const out: History = { ...history }
+  for (const h of habits) {
+    if (!h.objectifId || !h.apport || h.type === 'goal') continue
+    const goal: DayChecks = { ...(out[h.objectifId] ?? {}) }
+    const checks = history[h.id] ?? {}
+    for (const iso of Object.keys(checks)) {
+      for (const p of doers(h)) {
+        if (doneOn(h, checks, iso, p)) goal[iso] = { ...goal[iso], [p]: (goal[iso]?.[p] ?? 0) + h.apport }
+      }
+    }
+    out[h.objectifId] = goal
+  }
+  return out
+}
+
 /** Faite à ce jour : la coche du jour, la cible de la semaine (weekly) ou du compteur (goal). */
 export function doneNow(h: Habit, c: DayChecks, iso: string, p: Person): boolean {
   if (h.type === 'weekly') return weekCount(c, weekStart(parseIso(iso)), p) >= (h.cible ?? 1)

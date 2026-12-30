@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, isoDate, parseIso } from '../../src/shared/lib/dates'
 import {
-  canCheckDate, doneNow, duelScore, headline, level, periods, points, progressOf, ratioOn, streaks, teamLevel, teamScore, todayHabits,
+  canCheckDate, doneNow, duelScore, headline, level, periods, points, progressOf, ratioOn, streaks, teamLevel, teamScore, withGoalProgress, todayHabits,
 } from '../../src/modules/habitudes/logic'
 import type { DayChecks, Habit } from '../../src/modules/habitudes/types'
 import type { Person } from '../../src/shared/people'
@@ -170,5 +170,39 @@ describe('jour', () => {
     expect(ratioOn(habits, { a: run('2026-11-12', '2026-11-12') }, 'alex', at('2026-11-12'))).toBe(0.5)
     expect([level(null), level(0.3), level(0.7), level(1)]).toEqual([0, 1, 2, 3])
     expect([headline(3), headline(1), headline(0)]).toEqual(['Encore 3 à cocher', 'Plus qu’une habitude', 'Journée bouclée, bravo'])
+  })
+})
+
+describe('sous-objectifs : habitudes liées à un objectif', () => {
+  const goal = h({ id: 'g', type: 'goal', cible: 21 })
+  const linked = h({ id: 'run', objectifId: 'g', apport: 5 })
+  const free = h({ id: 'stretch', objectifId: 'g', apport: 0 })
+  const history = {
+    g: run('2026-11-01', '2026-11-01', ['alex'], 2),
+    run: run('2026-11-01', '2026-11-02'),
+    stretch: run('2026-11-01', '2026-11-05'),
+  }
+  const total = (habits: (typeof goal)[]) => progressOf(withGoalProgress(habits, history).g ?? {}, 'alex')
+
+  it('chaque coche d’une habitude qui fait avancer ajoute son apport', () => {
+    expect(total([goal, linked, free])).toBe(12)
+  })
+  it('sans toucher à la saisie manuelle, ni aux autres habitudes', () => {
+    const out = withGoalProgress([goal, linked], history)
+    expect(history.g['2026-11-01']).toEqual({ alex: 2 })
+    expect(out.run).toBe(history.run)
+  })
+  it('une habitude archivée garde ce qu’elle a apporté', () => {
+    expect(total([goal, { ...linked, archivedAt: '2026-11-03' }])).toBe(12)
+  })
+  it('une quantité ne compte que les jours où elle est atteinte', () => {
+    const q = h({ id: 'run', type: 'quantity', cible: 8, objectifId: 'g', apport: 1 })
+    expect(total([goal, q])).toBe(2)
+  })
+  it('objectif commun : chacun fait avancer son compteur', () => {
+    const g2 = h({ id: 'g', type: 'goal', cible: 10, owner: 'both' })
+    const l2 = h({ id: 'run', owner: 'both', objectifId: 'g', apport: 3 })
+    const out = withGoalProgress([g2, l2], { run: run('2026-11-01', '2026-11-01', ['antoine']) })
+    expect([progressOf(out.g ?? {}, 'alex'), progressOf(out.g ?? {}, 'antoine')]).toEqual([0, 3])
   })
 })

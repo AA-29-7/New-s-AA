@@ -325,3 +325,11 @@ récompenses, univers (carte, animal, village).
 - Écarté : une grille par personne (moins comparable) ; des points d'équipe (c'est un duel).
 - Conséquences : nouvelle collection `habitBingos` (règles et export). Une case déjà cochée
   ne change plus de défi (règle appliquée par l'application seulement).
+
+## 2026-12-30 — Bingo mensuel et sous-objectifs
+- Décision : une grille de bingo par mois à partir de janvier 2027, qui reprend les défis du
+  précédent ; la suivante se prépare les 5 derniers jours.
+- Décision : un objectif a des sous-objectifs : étapes à faire une fois (sans points) ou habitudes
+  programmées. Chaque habitude liée a son réglage « fait avancer l'objectif » (+ combien par coche).
+- Écarté : avancement automatique imposé, ou jamais.
+- Conséquences : le compteur est recalculé depuis les coches ; changer le réglage recalcule le passé.

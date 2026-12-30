@@ -4,6 +4,7 @@ import { nameOf, usePerson } from '../../../shared/person'
 import { ProgressBar, Segment, Sticker } from '../../../shared/ui'
 import { canCheck, doers, goalReached, progressOf } from '../logic'
 import { QuantitySheet } from '../parts/QuantitySheet'
+import { liveSteps } from '../parts/SubGoals'
 import { useHabits } from '../store'
 import type { Habit } from '../types'
 
@@ -32,6 +33,9 @@ export function GoalsTab({ onOpen, onNew }: { onOpen: (id: string) => void; onNe
       <div className="grid-auto hgrid">
         {goals.map((g) => {
           const checks = store.history[g.id] ?? {}
+          const steps = liveSteps(g)
+          const programmed = store.habits.filter((h) => h.objectifId === g.id).length
+          const done = steps.filter(([, s]) => s.fait).length
           return (
             <article key={g.id} className="card hgoal" data-person={g.owner}>
               <button type="button" className="hgoal__head" onClick={() => onOpen(g.id)}>
@@ -62,6 +66,13 @@ export function GoalsTab({ onOpen, onNew }: { onOpen: (id: string) => void; onNe
                   </div>
                 )
               })}
+              <button type="button" className="link-btn" onClick={() => onOpen(g.id)}>
+                {steps.length + programmed === 0
+                  ? '+ Sous-objectifs'
+                  : [steps.length ? `Étapes ${done} / ${steps.length}` : '', programmed ? `${programmed} programmé${programmed > 1 ? 's' : ''}` : '']
+                      .filter(Boolean)
+                      .join(' · ')}
+              </button>
               {canCheck(g, me) && (
                 <button type="button" className="btn btn--secondary btn--block" onClick={() => setEntry(g)}>
                   + Avancer

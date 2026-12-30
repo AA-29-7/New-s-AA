@@ -22,8 +22,8 @@ export function QuantitySheet({ habit: h, day, onClose }: { habit: Habit; day: s
   const save = (sign: 1 | -1) => {
     if (!ok) return
     if (goal) {
-      // On ne retire jamais plus que ce qui a été compté.
-      const delta = Math.max(sign * n, -progressOf(checks, me))
+      // On ne retire jamais plus que ce qui a été saisi à la main.
+      const delta = Math.max(sign * n, -progressOf(store.manual[h.id] ?? {}, me))
       store.addProgress(h, delta)
       toast(delta >= 0 ? 'Avancement ajouté' : 'Avancement corrigé')
     } else store.setValue(h, day, n)

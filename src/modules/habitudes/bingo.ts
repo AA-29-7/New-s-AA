@@ -2,10 +2,12 @@ import { isoDate } from '../../shared/lib/dates'
 import { PERSONS, type Person } from '../../shared/people'
 
 /**
- * Bingo de janvier : une grille 3 × 3 commune, chacun coche ses cases.
+ * Bingo du mois : une grille 3 × 3 commune, chacun coche ses cases.
  * Règles pures, testées dans tests/unit/bingo.test.ts.
  */
-export const BINGO_MONTH = '2027-01'
+export const FIRST_MONTH = '2027-01'
+/** Nombre de jours, en fin de mois, pendant lesquels on prépare la grille suivante. */
+export const PREPARE_DAYS = 5
 
 export interface Cell {
   emoji: string
@@ -39,11 +41,27 @@ export function toggleCell(value: string | undefined, today: string): string {
   return value ? value.slice(1) : today
 }
 
-export type Phase = 'soon' | 'on' | 'over'
+export interface BingoView {
+  /** Mois affiché, 'YYYY-MM'. */
+  month: string
+  /** Pas encore commencé : on ne fait que préparer. */
+  soon: boolean
+  /** Mois suivant, quand il est temps de préparer sa grille. */
+  next: string | null
+}
 
-export function bingoPhase(today: Date): Phase {
-  const month = isoDate(today).slice(0, 7)
-  return month < BINGO_MONTH ? 'soon' : month === BINGO_MONTH ? 'on' : 'over'
+export function bingoView(today: Date): BingoView {
+  const now = isoDate(today).slice(0, 7)
+  if (now < FIRST_MONTH) return { month: FIRST_MONTH, soon: true, next: null }
+  const following = isoDate(new Date(today.getFullYear(), today.getMonth() + 1, 1)).slice(0, 7)
+  const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()
+  return { month: now, soon: false, next: today.getDate() > lastDay - PREPARE_DAYS ? following : null }
+}
+
+/** Cases d'un mois : les propositions, puis les changements de chaque mois jusqu'à celui-ci. */
+export function cellsFor(month: string, grids: { month: string; cells?: Record<string, Cell> }[]): Cell[] {
+  const past = grids.filter((g) => g.month <= month).sort((a, b) => a.month.localeCompare(b.month))
+  return DEFAULT_CELLS.map((c, i) => past.reduce((cell, g) => g.cells?.[i] ?? cell, c))
 }
 
 const LINES = [

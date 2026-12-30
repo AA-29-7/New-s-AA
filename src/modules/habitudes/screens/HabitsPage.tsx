@@ -4,7 +4,7 @@ import { usePerson } from '../../../shared/person'
 import { QuestCard } from '../../../shared/quest/QuestCard'
 import { Ring, Segment } from '../../../shared/ui'
 import { doneOn, headline, todayHabits } from '../logic'
-import { CategoriesSheet, DetailSheet, HabitFormSheet, StreakListSheet, type StreakList } from '../parts/Sheets'
+import { CategoriesSheet, DetailSheet, HabitFormSheet, StreakListSheet, type GoalLink, type StreakList } from '../parts/Sheets'
 import { useHabits } from '../store'
 import { GoalsTab } from './GoalsTab'
 import { ScoresTab } from './ScoresTab'
@@ -13,7 +13,7 @@ import type { Habit, HabitType } from '../types'
 
 type Tab = 'today' | 'scores' | 'goals'
 /** Formulaire ouvert : création d'un type donné, ou modification. */
-type Form = { type: HabitType } | { habit: Habit } | null
+type Form = { type: HabitType; link?: GoalLink } | { habit: Habit } | null
 
 /** Page Habitudes : Aujourd'hui, Scores, Objectifs. */
 export function HabitsPage() {
@@ -85,12 +85,18 @@ export function HabitsPage() {
           setDetail(null)
           setForm({ habit })
         }}
+        onOpen={setDetail}
+        onProgram={(link) => {
+          setDetail(null)
+          setForm({ type: 'daily', link })
+        }}
       />
       <HabitFormSheet
         open={form !== null}
         onClose={() => setForm(null)}
         habit={form && 'habit' in form ? form.habit : undefined}
         initialType={form && 'type' in form ? form.type : undefined}
+        link={form && 'type' in form ? form.link : undefined}
       />
       <CategoriesSheet open={cats} onClose={() => setCats(false)} />
       <StreakListSheet list={streaks} onClose={() => setStreaks(null)} />
