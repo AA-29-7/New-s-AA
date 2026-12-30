@@ -464,6 +464,7 @@
 }
 .emojigrid__item {
   height: 40px;
+  text-align: center;
   border-radius: var(--radius-sm);
   font-size: 20px;
 }
@@ -476,6 +477,7 @@
 }
 .hdays__d {
   flex: 1;
+  text-align: center;
   height: 40px;
   border-radius: 50%;
   max-width: 44px;
