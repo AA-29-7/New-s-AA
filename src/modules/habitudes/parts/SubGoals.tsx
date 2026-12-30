@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { isoDate } from '../../../shared/lib/dates'
 import { usePerson } from '../../../shared/person'
 import { CheckCircle, Sticker, Switch, cx } from '../../../shared/ui'
@@ -15,6 +15,14 @@ export const liveSteps = (goal: Habit) =>
 export function Contribution({ apport, unit, onChange, disabled }: { apport: number; unit: string; onChange: (n: number) => void; disabled?: boolean }) {
   const [text, setText] = useState(String(apport || 1))
   const n = Number(text.replace(',', '.'))
+  // La valeur a pu changer sur l'autre téléphone.
+  useEffect(() => setText(String(apport || 1)), [apport])
+  /** Enregistré en quittant le champ : taper « 25 » ne passe pas par « 2 ». */
+  const commit = () => {
+    if (n > 0) {
+      if (n !== apport) onChange(n)
+    } else setText(String(apport || 1))
+  }
   return (
     <div className="hsub__apport">
       <div className="spread">
@@ -32,11 +40,9 @@ export function Contribution({ apport, unit, onChange, disabled }: { apport: num
             disabled={disabled}
             aria-label="Avancement par coche"
             value={text}
-            onChange={(e) => {
-              setText(e.target.value)
-              const v = Number(e.target.value.replace(',', '.'))
-              if (v > 0) onChange(v)
-            }}
+            onChange={(e) => setText(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => e.key === 'Enter' && commit()}
           />{' '}
           {unit} par coche
         </label>
@@ -52,7 +58,8 @@ export function SubGoals({ goal, onOpen, onProgram }: { goal: Habit; onOpen: (id
   const [name, setName] = useState('')
   const editable = canCheck(goal, me)
   const steps = liveSteps(goal)
-  const linked = store.habits.filter((h) => h.objectifId === goal.id)
+  // Archivées comprises : ce qu'elles ont apporté reste dans le compteur.
+  const linked = store.allHabits.filter((h) => h.objectifId === goal.id)
   const set = (id: string, step: Step) => store.setStep(goal, id, step)
 
   const add = () => {
@@ -69,11 +76,17 @@ export function SubGoals({ goal, onOpen, onProgram }: { goal: Habit; onOpen: (id
           <div key={h.id} className={cx('row hsub', i === 0 && 'row--first')}>
             <Sticker emoji={h.emoji} color={store.colorOf(h)} size={34} />
             <div className="row__body">
-              <button type="button" className="link-btn hsub__name" onClick={() => onOpen(h.id)}>
-                {h.nom}
-              </button>
-              <span className="meta hblock">Programmé dans « Aujourd’hui »</span>
-              <Contribution apport={h.apport ?? 0} unit={goal.unite ?? ''} disabled={!editable} onChange={(apport) => store.updateHabit(h.id, { apport })} />
+              {h.archivedAt ? (
+                <strong>{h.nom}</strong>
+              ) : (
+                <button type="button" className="link-btn hsub__name" onClick={() => onOpen(h.id)}>
+                  {h.nom}
+                </button>
+              )}
+              <span className="meta hblock">{h.archivedAt ? 'Archivée : ce qu’elle a apporté reste compté' : 'Programmé dans « Aujourd’hui »'}</span>
+              {!h.archivedAt && (
+                <Contribution apport={h.apport ?? 0} unit={goal.unite ?? ''} disabled={!editable} onChange={(apport) => store.updateHabit(h.id, { apport })} />
+              )}
             </div>
           </div>
         ))}

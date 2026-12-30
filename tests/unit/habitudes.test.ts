@@ -192,6 +192,16 @@ describe('sous-objectifs : habitudes liées à un objectif', () => {
     expect(history.g['2026-11-01']).toEqual({ alex: 2 })
     expect(out.run).toBe(history.run)
   })
+  it('un objectif archivé n’avance plus', () => {
+    expect(total([{ ...goal, archivedAt: '2026-11-02' }, linked])).toBe(7)
+  })
+  it('les décimales du jour sont arrondies', () => {
+    const out = withGoalProgress([goal, { ...linked, apport: 0.1 }, { ...free, apport: 0.2 }], {
+      run: run('2026-11-01', '2026-11-01'),
+      stretch: run('2026-11-01', '2026-11-01'),
+    })
+    expect(out.g?.['2026-11-01']).toEqual({ alex: 0.3 })
+  })
   it('une habitude archivée garde ce qu’elle a apporté', () => {
     expect(total([goal, { ...linked, archivedAt: '2026-11-03' }])).toBe(12)
   })
