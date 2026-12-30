@@ -2,6 +2,7 @@ import type { Owner } from '../../shared/people'
 import { totalOf, tripDays } from '../carnet/logic'
 import type { Expense, Trip } from '../carnet/types'
 import { fold } from '../menu/logic'
+import type { WithId } from '../../lib/data'
 import type { Meal, Recipe } from '../menu/types'
 import { until, type Period } from './period'
 
@@ -38,7 +39,7 @@ export function outingsOf(trips: Trip[], expensesOf: (t: Trip) => Expense[], own
   }
 }
 
-export function mealsOf(meals: Pick<Meal, 'date' | 'recipeId' | 'text'>[], recipes: Pick<Recipe, 'id' | 'name'>[], period: Period, today: Date) {
+export function mealsOf(meals: Pick<Meal, 'date' | 'recipeId' | 'text'>[], recipes: Pick<WithId<Recipe>, 'id' | 'name'>[], period: Period, today: Date) {
   const last = until(period, today)
   const list = meals.filter((m) => m.date >= period.from && m.date <= last)
   const dishes = new Map<string, { name: string; times: number }>()

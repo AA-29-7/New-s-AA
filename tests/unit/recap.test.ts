@@ -155,6 +155,10 @@ describe('cartes', () => {
     expect(intro('2027-01-30')).toContain('jusqu’ici')
     expect(intro('2027-02-05')).not.toContain('jusqu’ici')
   })
+  it('accorde une seule réussite au singulier', () => {
+    const one = input({ habits: [habit({ owner: 'both' })], history: { h: { '2027-01-01': { alex: 1, antoine: 1 } } } })
+    expect(buildCards(one, 'alex', P('2027-01'), day('2027-02-05')).find((c) => c.id === 'nous-habits')?.text).toMatch(/^1 réussite sur /)
+  })
   it('année : meilleur mois', () => {
     expect(ids(full, 'alex', '2027', '2027-12-31')).toContain('moi-best-month')
   })

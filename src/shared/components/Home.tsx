@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { AppModule } from '../../app/modules'
 import { CRYPTO, QUOTES } from '../home/content'
@@ -56,7 +57,7 @@ function ModuleTile({ module: m }: { module: AppModule }) {
   )
 }
 
-export function Home({ modules }: { modules: AppModule[] }) {
+export function Home({ modules, extra }: { modules: AppModule[]; extra?: ReactNode }) {
   const { me } = usePerson()
   const { openProfile } = useShell()
   const online = useOnline()
@@ -86,6 +87,7 @@ export function Home({ modules }: { modules: AppModule[] }) {
       )}
       <div className="grid-auto">
         <div className="stack">
+          {extra}
           <QuestCard />
           {today.map((m) => {
             const Card = m.TodayCard!

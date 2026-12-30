@@ -6,6 +6,7 @@ import { eur } from '../carnet/logic'
 import type { Expense, Trip } from '../carnet/types'
 import type { Cell, Done } from '../habitudes/bingo'
 import type { Habit, History } from '../habitudes/types'
+import type { WithId } from '../../lib/data'
 import type { Meal, Recipe } from '../menu/types'
 import { bingoOf, bingosOfYear, questOf, questsOfYear, type BingoSheet } from './games'
 import { duel, monthsOf, personHabits, teamHabits } from './habits'
@@ -19,7 +20,7 @@ export interface RecapInput {
   trips: Trip[]
   expensesOf: (t: Trip) => Expense[]
   meals: Pick<Meal, 'date' | 'recipeId' | 'text'>[]
-  recipes: Pick<Recipe, 'id' | 'name'>[]
+  recipes: Pick<WithId<Recipe>, 'id' | 'name'>[]
   quests: QuestBook
   bingos: BingoSheet[]
 }
@@ -27,7 +28,7 @@ export interface RecapInput {
 export type Visual =
   | { type: 'list'; rows: { label: string; value: string }[] }
   | { type: 'bingo'; cells: Cell[]; done: Record<Person, Done> }
-  | { type: 'photos'; trips: { id: string; name: string }[]; perTrip: number }
+  | { type: 'photos'; trips: { id: string; name: string; cover?: string | null }[]; perTrip: number }
 
 export interface Card {
   id: string
@@ -127,7 +128,7 @@ function sharedCards(input: RecapInput, period: Period, today: Date): Card[] {
 
   const team = teamHabits(input.habits, input.history, period, today)
   if (team.counted || team.points) {
-    add('habits', { emoji: '🤝', color: 'sage', title: 'Vos habitudes à deux', big: `${team.points} pts`, text: `${team.done} réussites sur ${team.counted}.` })
+    add('habits', { emoji: '🤝', color: 'sage', title: 'Vos habitudes à deux', big: `${team.points} pts`, text: `${s(team.done, 'réussite')} sur ${team.counted}.` })
   }
   if (year) {
     const best = bestMonth(period, today, (m) => teamHabits(input.habits, input.history, m, today).rate)
@@ -202,7 +203,7 @@ function sharedCards(input: RecapInput, period: Period, today: Date): Card[] {
       title: 'Partis à deux',
       big: s(trips.days, 'jour'),
       text: facts.join(' · '),
-      visual: { type: 'photos', trips: (year ? trips.list : trips.list.slice(0, 2)).map((o) => ({ id: o.trip.id, name: o.trip.name })), perTrip: 1 },
+      visual: { type: 'photos', trips: (year ? trips.list : trips.list.slice(0, 2)).map((o) => ({ id: o.trip.id, name: o.trip.name, cover: o.trip.cover })), perTrip: 1 },
     })
   }
 

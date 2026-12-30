@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { RecapEntry, RecapPage } from '../modules/recap'
 import { AppShell } from '../shared/components/AppShell'
 import { Home } from '../shared/components/Home'
 import { QuestsPage } from '../shared/quest/QuestsPage'
@@ -15,8 +16,9 @@ export function App() {
     <DemoSeed seeders={seeders} />
     <Routes>
       <Route element={<AppShell modules={modules} />}>
-        <Route index element={<Home modules={modules} />} />
+        <Route index element={<Home modules={modules} extra={<RecapEntry />} />} />
         <Route path="quetes" element={<QuestsPage />} />
+        <Route path="recap/:period" element={<RecapPage />} />
         {modules.map(({ id, component: Page }) => (
           <Route key={id} path={`${id}/*`} element={<Page />} />
         ))}

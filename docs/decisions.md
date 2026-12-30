@@ -333,3 +333,10 @@ récompenses, univers (carte, animal, village).
   programmées. Chaque habitude liée a son réglage « fait avancer l'objectif » (+ combien par coche).
 - Écarté : avancement automatique imposé, ou jamais.
 - Conséquences : le compteur est recalculé depuis les coches ; changer le réglage recalcule le passé.
+
+## 2026-12-30 — Récap du mois et de l'année
+- Décision : cartes plein écran (moi, l'autre, nous deux), recalculées à l'ouverture ; rien n'est stocké.
+  Carte sur l'accueil des 3 derniers jours du mois au 7 suivant ; celle de l'année du 29 décembre au 7 janvier.
+- Journal exclu : ni textes, ni humeurs, ni série.
+- Écarté : récap figé en base (déclencheur nécessaire) ; fabriqué à la main depuis l'export.
+- Conséquences : corriger une donnée ancienne change le récap de ce mois.
