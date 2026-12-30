@@ -1,11 +1,11 @@
 import { toggleStars } from '../logic'
 
-const LEVELS = ['facile à trouver', 'il a fallu chercher', 'vraiment difficile à trouver']
+const LEVELS = ['vraiment difficile à trouver', 'il a fallu chercher', 'facile à trouver']
 
-/** Trois étoiles à colorier selon la difficulté à trouver sa fierté ; pleine ou vide, pas la couleur seule. */
+/** Trois étoiles à colorier selon la facilité à trouver sa fierté (3 : facile) ; pleine ou vide, pas la couleur seule. */
 export function ProudStars({ value, onChange }: { value: number; onChange: (stars: number) => void }) {
   return (
-    <div className="journal__stars" role="group" aria-label="Difficulté à la trouver">
+    <div className="journal__stars" role="group" aria-label="Facilité à la trouver">
       {LEVELS.map((label, i) => (
         <button
           key={label}
@@ -18,7 +18,7 @@ export function ProudStars({ value, onChange }: { value: number; onChange: (star
           {i < value ? '★' : '☆'}
         </button>
       ))}
-      <span className="meta">{LEVELS[value - 1] ?? 'Difficile à trouver ?'}</span>
+      <span className="meta">{LEVELS[value - 1] ?? 'Facile à trouver ?'}</span>
     </div>
   )
 }
