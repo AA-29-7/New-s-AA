@@ -13,6 +13,9 @@ export function journalWrites(repo: JournalRepo, uid: string) {
     async setText(date: string, field: 'proud' | 'story', value: string) {
       await repo.upsert(pageId(date), { date, [field]: value, ...PRIVATE })
     },
+    async setStars(date: string, stars: number) {
+      await repo.upsert(pageId(date), { date, stars, ...PRIVATE })
+    },
     /** Les deux écritures partent ensemble : hors connexion, attendre la première bloquerait la seconde. */
     async toggleMood(date: string, moodId: string, on: boolean) {
       await Promise.all([
