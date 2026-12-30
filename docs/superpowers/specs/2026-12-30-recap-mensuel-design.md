@@ -1,0 +1,62 @@
+# Le récap du mois
+
+## Pourquoi
+Revivre le mois à la façon d'un « wrapped » : un peu sur Alex, un peu sur Antoine,
+un peu sur les deux. Ton léger, une pointe de chambrage.
+
+## Voulu / pas voulu
+- Dans l'appli, chaque mois.
+- Trois chapitres : moi, l'autre, nous deux (« moi » = le profil connecté, en premier).
+- Rien du Journal : ni textes, ni humeurs, ni série. `journalEntries` n'est jamais lu.
+- Pas de notification, pas de partage hors de l'appli, pas de Bobine (module absent).
+- Aucune donnée écrite ni modifiée. Aucun fichier des autres modules modifié.
+
+## Façons de faire
+- **Calculé à l'ouverture (retenu)** : rien à programmer ni à stocker, consultable après coup.
+  Contrepartie : corriger une donnée ancienne change le récap de ce mois.
+- Figé en base le dernier jour : stable, mais demande un déclencheur (serveur payant ou tâche).
+- Fabriqué à la main depuis l'export : rapide une fois, à refaire chaque mois. Écarté par choix.
+
+## Écran
+- Cartes plein écran, une idée par carte : un gros chiffre, une phrase. Toucher pour avancer,
+  retour et fermeture toujours possibles. Charte de l'appli, clair et sombre.
+- Adresse `/recap/AAAA-MM`. Code dans `src/modules/recap/`, qui réutilise les règles
+  de calcul des autres modules sans les modifier.
+- Ouverture par une carte sur l'accueil, des 3 derniers jours du mois au 7 du mois suivant.
+  Depuis le récap, flèches vers les mois précédents. *(choix de Claude)*
+- Avant la fin du mois, le titre dit « jusqu'ici ». *(choix de Claude)*
+
+## Contenu
+Chapitre d'une personne (le mien puis celui de l'autre) :
+- habitudes perso : part réussie, plus longue série dans le mois, habitude la plus tenue,
+  celle qui a le plus souffert ; points gagnés ;
+- quête : jours cochés ;
+- voyages perso du mois, s'il y en a.
+
+Chapitre « nous deux » :
+- habitudes communes : réussites et points d'équipe ;
+- duel : comparaison des parts réussies ;
+- quête du mois : thème et résultat ;
+- voyages communs : destinations, jours partis, dépenses, une ou deux photos ;
+- menu : repas prévus, plat le plus revenu.
+
+Dernière carte : trois chiffres résumés, faite pour une capture d'écran.
+
+Une carte sans donnée est sautée. Un mois sans rien affiche une seule carte qui le dit.
+
+## Règles de calcul
+- Mois = dates locales du 1er au dernier jour.
+- Habitudes : périodes dont la fin tombe dans le mois, calculées depuis la création
+  (jokers justes) ; archivées comprises. Objectifs : progression ajoutée dans le mois.
+- Voyages : ceux qui touchent le mois, hors annulés. Jours = jours dans le mois.
+  Dépenses du voyage entier, comptées au mois du départ.
+- Photos : chargées seulement pour les voyages du mois (elles sont lourdes).
+- Menu : les votes n'ont pas de date, ils ne servent donc pas au récap mensuel.
+  Le menu est commun : rien par personne.
+
+## Vérification
+Calculs en fonctions pures, testés dans `tests/unit/recap.test.ts`, dont : mois vide,
+voyage à cheval sur deux mois, habitude créée ou archivée en cours de mois.
+
+## Laissé à la construction
+Ordre fin des cartes, phrases, animations, choix des photos.
