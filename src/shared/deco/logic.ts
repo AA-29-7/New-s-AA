@@ -1,5 +1,5 @@
 /** Règles de la Déco du QG : contraste, nuances, calendrier, choix courant. Fonctions pures. */
-import type { Person } from '../people'
+import { otherOf, type Person } from '../people'
 import { addDays } from '../lib/dates'
 import type { Theme } from '../theme'
 import { BACKGROUNDS, DEFAULT_COLOR, SURFACE, type Bg, type Swatch } from './palette'
@@ -87,4 +87,24 @@ export function colorOf(deco: Deco | undefined, person: Person): string {
 export function bgOf(deco: Deco | undefined, today: Date): Bg {
   const id = deco?.auto ? autoBg(today) : deco?.bg
   return BACKGROUNDS.find((b) => b.id === id) ?? BACKGROUNDS[0]
+}
+
+/** Variables CSS à poser sur <html>. Vide sans choix : les tokens d'origine s'appliquent. */
+export function cssVars({ me, mine, theirs, theme, today }: { me: Person; mine?: Deco; theirs?: Deco; theme: Theme; today: Date }) {
+  const vars: Record<string, string> = {}
+  for (const [person, deco] of [[me, mine], [otherOf(me), theirs]] as const) {
+    const color = colorOf(deco, person)
+    if (color === DEFAULT_COLOR[person]) continue
+    const shades = personShades(color, theme)
+    vars[`--${person}-base`] = shades.base
+    vars[`--${person}-tint`] = shades.tint
+    vars[`--${person}-ink`] = shades.ink
+  }
+  // En sombre, le fond reste celui du thème.
+  const chosen = bgOf(mine, today)
+  if (theme === 'light' && chosen !== BACKGROUNDS[0]) {
+    vars['--color-bg-top'] = chosen.top
+    vars['--color-bg-bottom'] = chosen.bottom
+  }
+  return vars
 }

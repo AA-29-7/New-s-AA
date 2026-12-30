@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ASSORTED, BACKGROUNDS, DEFAULT_COLOR, SURPRISES } from '../../src/shared/deco/palette'
-import { autoBg, bgOf, colorOf, contrast, easter, offered, personShades } from '../../src/shared/deco/logic'
+import { autoBg, bgOf, colorOf, contrast, cssVars, easter, offered, personShades } from '../../src/shared/deco/logic'
 import { isoDate } from '../../src/shared/lib/dates'
 
 const day = (y: number, m: number, d: number) => new Date(y, m - 1, d)
@@ -49,5 +49,28 @@ describe('choix', () => {
   })
   it('l’automatique l’emporte sur le choix manuel', () => {
     expect(bgOf({ bg: 'sauge', auto: true }, day(2026, 12, 10)).id).toBe('noel')
+  })
+})
+
+describe('variables posées', () => {
+  const today = day(2027, 6, 1)
+  const base = { me: 'alex', theme: 'light', today } as const
+  it('sans choix, rien n’est posé', () => {
+    expect(cssVars(base)).toEqual({})
+  })
+  it('choisir la couleur d’origine ne pose rien', () => {
+    expect(cssVars({ ...base, mine: { color: '#b8434f' } })).toEqual({})
+  })
+  it('applique la couleur de chacun', () => {
+    const vars = cssVars({ ...base, theirs: { color: '#2f4a70' } })
+    expect(Object.keys(vars).sort()).toEqual(['--antoine-base', '--antoine-ink', '--antoine-tint'])
+    expect(vars['--antoine-base']).toBe('#2f4a70')
+  })
+  it('ne pose le fond qu’en clair', () => {
+    expect(cssVars({ ...base, mine: { bg: 'sauge' } })).toEqual({ '--color-bg-top': '#e3e6d8', '--color-bg-bottom': '#e3e6d8' })
+    expect(cssVars({ ...base, theme: 'dark', mine: { bg: 'sauge' } })).toEqual({})
+  })
+  it('n’applique pas le fond de l’autre', () => {
+    expect(cssVars({ ...base, theirs: { bg: 'sauge' } })).toEqual({})
   })
 })

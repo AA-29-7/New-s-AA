@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { RecapEntry, RecapPage } from '../modules/recap'
+import { DecoSync } from '../shared/deco/DecoSync'
 import { AppShell } from '../shared/components/AppShell'
 import { Home } from '../shared/components/Home'
 import { QuestsPage } from '../shared/quest/QuestsPage'
@@ -14,6 +15,7 @@ export function App() {
   return (
     <>
     <DemoSeed seeders={seeders} />
+    <DecoSync />
     <Routes>
       <Route element={<AppShell modules={modules} />}>
         <Route index element={<Home modules={modules} extra={<RecapEntry />} />} />
