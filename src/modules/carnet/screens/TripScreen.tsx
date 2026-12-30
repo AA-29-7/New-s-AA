@@ -12,6 +12,7 @@ import { ExpenseSheet } from '../parts/ExpenseSheet'
 import { ImportSheet } from '../parts/ImportSheet'
 import { Preparation } from '../parts/Preparation'
 import { Notebook } from '../parts/Notebook'
+import { Keepsake } from '../parts/Keepsake'
 import { Photos } from '../parts/Photos'
 import { TripActions } from '../parts/TripActions'
 import { TripCover } from '../parts/Photos'
@@ -234,6 +235,8 @@ export function TripScreen() {
             <Photos trip={trip} canEdit={canEdit} />
             <hr className="sep" />
             <Notebook trip={trip} canEdit={canEdit} />
+            <hr className="sep" />
+            <Keepsake key={trip.id} trip={trip} />
           </section>
         )}
       </div>

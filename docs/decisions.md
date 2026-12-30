@@ -346,3 +346,10 @@ récompenses, univers (carte, animal, village).
   (gamification). Demandé à partir du départ. Masquage fait par l'appli seulement.
 - Décision : dans un carnet libre, la note prise sur place a sa propre page « Jour n ».
 - « Régénérer » n'est affiché que s'il y a une autre proposition ; sinon « Importer depuis Claude ».
+
+## 2026-12-30 — Carnet : vidéo et affiche du voyage
+- Décision : les deux sont dessinées sur un canvas, sur le téléphone (vidéo verticale enregistrée par le navigateur, MP4
+  sinon WebM ; affiche A4 en PNG), dans un style carnet collé inspiré d'un document fourni, aux couleurs de la charte.
+- Décision : débloquées au retour, une fois les souvenirs écrits (les deux sur un voyage commun) et une photo ajoutée.
+- Écarté : récap plein écran sans fichier ; service vidéo en ligne (coût, photos envoyées à un tiers).
+- Limites : pas de musique ; l'écran doit rester allumé pendant la création (la durée de la vidéo).

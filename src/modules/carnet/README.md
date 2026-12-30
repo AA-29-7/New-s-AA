@@ -18,6 +18,7 @@ Préparer, vivre et garder en mémoire les voyages. Spécification :
   `imageResize.ts` : photos redimensionnées à 1280 px max en JPEG, < 1 Mo, stockées dans `tripPhotos`.
 - `sheet.ts` / `sheetFile.ts` : « Importer mon Excel » (.xlsx ou son PDF), testés dans `tests/unit/sheet.test.ts`
   avec des données inventées ; `demoCleanup.ts` repère les anciens voyages fictifs à effacer.
+- `keepsake.ts` (contenu et déroulé, testé) / `keepsakeDraw.ts` (dessin) : vidéo et affiche d'un voyage terminé.
 - `data/demo.ts` : catégories et valeurs par défaut ; les voyages fictifs ne servent plus qu'au nettoyage et aux tests.
 
 À faire : génération IA dans l'app,
