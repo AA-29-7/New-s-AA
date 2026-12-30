@@ -165,3 +165,19 @@
   border-style: dashed;
   opacity: 0.6;
 }
+.journal__stars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.journal__star {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font-size: 30px;
+  line-height: 1;
+  color: var(--journal-ink-soft);
+}
+.journal__star[aria-pressed='true'] {
+  color: var(--color-quest-stripe);
+  -webkit-text-stroke: 1px var(--color-streak-ink);
+}

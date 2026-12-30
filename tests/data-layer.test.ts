@@ -333,9 +333,10 @@ describe('journal', () => {
     const w = journalWrites(journalOf(ALICE), ALICE)
     await w.toggleMood('2026-12-29', 'serein', true)
     await w.setText('2026-12-29', 'proud', 'osé dire non')
+    await w.setStars('2026-12-29', 3)
     await w.toggleMood('2026-12-29', 'fier', true)
     expect(await journalOf(ALICE).get(`${ALICE}_2026-12-29`)).toMatchObject({
-      date: '2026-12-29', moods: ['serein', 'fier'], proud: 'osé dire non', visibility: 'private', ownerId: ALICE,
+      date: '2026-12-29', moods: ['serein', 'fier'], proud: 'osé dire non', stars: 3, visibility: 'private', ownerId: ALICE,
     })
   })
   it('l’autre ne voit ni la page ni les humeurs', async () => {

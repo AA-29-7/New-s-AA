@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BASE_MOODS, QUESTIONS, allMoods, dayFromParam, isWritten, monthGrid, newMood, pagesByDate, questionFor, shownDate, streak, textsLocked } from '../../src/modules/journal/logic'
+import { BASE_MOODS, QUESTIONS, allMoods, dayFromParam, isWritten, monthGrid, newMood, pagesByDate, questionFor, shownDate, streak, textsLocked, toggleStars } from '../../src/modules/journal/logic'
 
 const doc = (id: string, extra = {}) => ({ id, hid: 'foyer', ownerId: 'u', visibility: 'private' as const, ...extra })
 
@@ -7,7 +7,7 @@ describe('pages', () => {
   it('lit la date dans l’identifiant et ignore le document des humeurs', () => {
     const pages = pagesByDate([doc('u_2026-12-29', { moods: ['serein'] }), doc('u_humeurs', { custom: {} })], 'u')
     expect(Object.keys(pages)).toEqual(['2026-12-29'])
-    expect(pages['2026-12-29']).toEqual({ date: '2026-12-29', moods: ['serein'], proud: '', story: '' })
+    expect(pages['2026-12-29']).toEqual({ date: '2026-12-29', moods: ['serein'], proud: '', story: '', stars: 0 })
   })
   it('une page vidée ne compte pas', () => {
     expect(isWritten({ date: 'd', moods: [], proud: '  ', story: '' })).toBe(false)
@@ -66,4 +66,10 @@ describe('ne rien écraser', () => {
 describe('minuit', () => {
   it('garde le jour affiché pendant qu’on écrit', () => expect(shownDate('2026-12-29', '2026-12-30', true)).toBe('2026-12-29'))
   it('passe au nouveau jour ensuite', () => expect(shownDate('2026-12-29', '2026-12-30', false)).toBe('2026-12-30'))
+})
+
+describe('étoiles de la fierté', () => {
+  it('toucher une étoile colorie jusqu’à elle', () => expect(toggleStars(0, 2)).toBe(2))
+  it('retoucher la même les efface', () => expect(toggleStars(2, 2)).toBe(0))
+  it('sans note : zéro', () => expect(pagesByDate([doc('u_2026-12-30')], 'u')['2026-12-30']?.stars).toBe(0))
 })

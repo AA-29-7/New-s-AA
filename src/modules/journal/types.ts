@@ -16,6 +16,8 @@ export interface JournalDoc extends BaseDoc {
   date?: string
   moods?: string[]
   proud?: string
+  /** Facilité à trouver sa fierté : 1 (difficile) à 3 (facile), 0 ou absent = non noté. */
+  stars?: number
   story?: string
   custom?: Record<string, CustomMood>
 }
@@ -25,4 +27,5 @@ export interface DayPage {
   moods: string[]
   proud: string
   story: string
+  stars: number
 }

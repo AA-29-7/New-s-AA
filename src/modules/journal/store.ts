@@ -30,9 +30,12 @@ export function useJournal() {
       locked,
       pages,
       moods,
-      page: (date: string): DayPage => pages[date] ?? { date, moods: [], proud: '', story: '' },
+      page: (date: string): DayPage => pages[date] ?? { date, moods: [], proud: '', story: '', stars: 0 },
       setText(date: string, field: 'proud' | 'story', value: string) {
         fire(writes.setText(date, field, value))
+      },
+      setStars(date: string, stars: number) {
+        fire(writes.setStars(date, stars))
       },
       toggleMood(date: string, moodId: string, on: boolean) {
         fire(writes.toggleMood(date, moodId, on))
