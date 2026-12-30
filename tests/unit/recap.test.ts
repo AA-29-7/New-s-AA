@@ -3,6 +3,9 @@ import { available, entriesFor, parsePeriod, shift, until } from '../../src/modu
 import { duel, monthsOf, personHabits } from '../../src/modules/recap/habits'
 import { bingoOf, bingosOfYear, questOf, questsOfYear, type BingoSheet } from '../../src/modules/recap/games'
 import type { Quest } from '../../src/shared/quest/quest'
+import { mealsOf, outingsOf } from '../../src/modules/recap/outings'
+import { newTrip } from '../../src/modules/carnet/logic'
+import type { Expense, Trip } from '../../src/modules/carnet/types'
 import type { Habit } from '../../src/modules/habitudes/types'
 import type { Person } from '../../src/shared/people'
 import { parseIso } from '../../src/shared/lib/dates'
@@ -97,5 +100,31 @@ describe('quête et bingo', () => {
   it('année : total des mois', () => {
     const r = bingosOfYear('2027', [sheet('alex', [0, 1, 2]), sheet('alex', [4], '2027-02')])
     expect(r).toMatchObject({ count: { alex: 4, antoine: 0 }, lines: { alex: 1, antoine: 0 }, firsts: { alex: 1, antoine: 0 } })
+  })
+})
+
+const trip = (start: string, end: string, over: Partial<Trip> = {}): Trip =>
+  ({ ...newTrip('v', 'Rome', 'both', start, end, 'Italie'), ...over })
+const spend = () => [{ amount: 100 } as Expense]
+
+describe('voyages et menu', () => {
+  const later = day('2027-03-01')
+  it('voyage à cheval : jours répartis, dépense au mois du départ', () => {
+    const t = [trip('2027-01-28', '2027-02-03')]
+    expect(outingsOf(t, spend, 'both', P('2027-01'), later)).toMatchObject({ days: 4, spent: 100, countries: ['Italie'] })
+    expect(outingsOf(t, spend, 'both', P('2027-02'), later)).toMatchObject({ days: 3, spent: 0 })
+  })
+  it('ni à venir, ni annulé, ni idée ; sans retour = un jour', () => {
+    const jan = P('2027-01')
+    expect(outingsOf([trip('2027-01-20', '2027-01-25')], spend, 'both', jan, day('2027-01-10')).list).toEqual([])
+    expect(outingsOf([trip('2027-01-02', '2027-01-03', { state: 'annule' }), trip('', '')], spend, 'both', jan, later).list).toEqual([])
+    expect(outingsOf([trip('2027-01-02', '')], spend, 'both', jan, later).days).toBe(1)
+  })
+  it('plats revenus, recette supprimée ignorée', () => {
+    const meal = (d: number, recipeId: string | null, text = '') => ({ date: `2027-01-0${d}`, recipeId, text })
+    const meals = [meal(1, 'r1'), meal(2, 'r1'), meal(3, 'gone'), meal(4, null, 'Pizza'), meal(5, null, 'pizza'), meal(6, null, 'Pizza'), meal(9, 'r1')]
+    expect(mealsOf(meals, [{ id: 'r1', name: 'Dahl' }], P('2027-01'), day('2027-01-07'))).toEqual({
+      count: 6, top: [{ name: 'Pizza', times: 3 }, { name: 'Dahl', times: 2 }],
+    })
   })
 })
