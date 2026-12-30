@@ -8,6 +8,12 @@ export type Swatch = { name: string; hex: string }
 
 export const DEFAULT_COLOR: Record<Person, string> = { alex: '#b8434f', antoine: '#8a5a8c' }
 
+/** Teinte et encre d'origine (copie de tokens.css), pour l'aperçu. */
+export const DEFAULT_SHADES = {
+  alex: { light: { tint: '#f6e0e1', ink: '#8f2f3a' }, dark: { tint: '#5a2b31', ink: '#f0a3ab' } },
+  antoine: { light: { tint: '#efe2ef', ink: '#6a4270' }, dark: { tint: '#47324b', ink: '#d9b3db' } },
+}
+
 const s = (name: string, hex: string): Swatch => ({ name, hex })
 
 export const ASSORTED: Record<Person, Swatch[]> = {

@@ -239,7 +239,7 @@ Dans les listes d'habitudes, trois groupes dans cet ordre :
 | Principal | hauteur 52-54, pill, fond `--user-base`, texte blanc, 15-16 / 800 |
 | Secondaire | hauteur 50-52, pill, fond `--color-chip` ou contour 1,5 px `--color-ink` |
 | Texte | 14 / 700, `--color-ink-soft`, hauteur de zone ≥ 44 |
-| Destructif | texte `--alex-ink`, jamais de fond rouge plein |
+| Destructif | texte `--color-danger-ink`, jamais de fond rouge plein |
 | Bouton flottant | 56×56, rond, `--user-base`, « + » 28, en bas à droite à 104 px du bas (mobile) |
 
 États : `:active` réduit l'échelle à 0,97-0,98. `:hover` (bureau) élève de 2 px les cartes cliquables.

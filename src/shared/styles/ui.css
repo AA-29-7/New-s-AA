@@ -166,7 +166,7 @@
 .btn--danger {
   padding: 0 var(--space-2);
   font-weight: 700;
-  color: var(--alex-ink);
+  color: var(--color-danger-ink);
 }
 .btn--block {
   display: flex;

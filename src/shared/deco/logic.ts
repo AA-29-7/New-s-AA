@@ -2,7 +2,7 @@
 import { otherOf, type Person } from '../people'
 import { addDays } from '../lib/dates'
 import type { Theme } from '../theme'
-import { BACKGROUNDS, DEFAULT_COLOR, SURFACE, type Bg, type Swatch } from './palette'
+import { BACKGROUNDS, DEFAULT_COLOR, DEFAULT_SHADES, SURFACE, type Bg, type Swatch } from './palette'
 
 export type Deco = { color?: string; bg?: string; auto?: boolean }
 
@@ -46,7 +46,19 @@ export function personShades(hex: string, theme: Theme) {
   const toward = theme === 'light' ? '#000000' : '#ffffff'
   let t = theme === 'light' ? 0.2 : 0.55
   while (t < 1 && contrast(mix(hex, toward, t), tint) < 4.5) t += 0.05
-  return { base: hex, tint, ink: mix(hex, toward, Math.min(t, 1)) }
+  // En sombre, on éclaircit la couleur tant que le texte blanc reste lisible dessus.
+  let light = 0
+  while (theme === 'dark' && contrast(mix(hex, '#ffffff', light + 0.02), '#ffffff') >= 4.5) light += 0.02
+  return { base: mix(hex, '#ffffff', light), tint, ink: mix(hex, toward, Math.min(t, 1)) }
+}
+
+/** Variables de la carte d'aperçu : toujours explicites, pour ne pas hériter de la couleur gardée. */
+export function previewVars(person: Person, hex: string, theme: Theme): Record<string, string> {
+  const { base, tint, ink } = hex === DEFAULT_COLOR[person] ? { base: hex, ...DEFAULT_SHADES[person][theme] } : personShades(hex, theme)
+  return {
+    [`--${person}-base`]: base, [`--${person}-tint`]: tint, [`--${person}-ink`]: ink,
+    '--user-base': base, '--user-tint': tint, '--user-ink': ink,
+  }
 }
 
 export const offered = (list: Swatch[], otherHex: string) => list.filter((s) => !tooClose(s.hex, otherHex))

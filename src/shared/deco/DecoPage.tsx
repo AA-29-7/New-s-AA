@@ -4,8 +4,8 @@ import { useToday } from '../lib/useToday'
 import { nameOf, usePerson } from '../person'
 import { useTheme } from '../theme'
 import { Avatar, OwnerDots, Segment, Switch, cx } from '../ui'
-import { bgOf, colorOf, offered, personShades } from './logic'
-import { ASSORTED, BACKGROUNDS, DEFAULT_COLOR, SURPRISES, type BgGroup } from './palette'
+import { bgOf, colorOf, offered, previewVars } from './logic'
+import { ASSORTED, BACKGROUNDS, SURPRISES, type BgGroup } from './palette'
 import { useDeco } from './useDeco'
 import './deco.css'
 
@@ -37,18 +37,7 @@ export function DecoPage() {
   const group = tab ?? current.group
 
   // L'aperçu repose les variables de la personne sur sa seule carte.
-  const shades = personShades(shown, theme)
-  const preview =
-    shown === DEFAULT_COLOR[me]
-      ? ({ '--user-base': `var(--${me}-base)` } as CSSProperties)
-      : ({
-          [`--${me}-base`]: shades.base,
-          [`--${me}-tint`]: shades.tint,
-          [`--${me}-ink`]: shades.ink,
-          '--user-base': shades.base,
-          '--user-tint': shades.tint,
-          '--user-ink': shades.ink,
-        } as CSSProperties)
+  const preview = previewVars(me, shown, theme) as CSSProperties
   const otherName = ALL_SWATCHES.find((s) => s.hex === otherColor)?.name.toLowerCase()
 
   return (

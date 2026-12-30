@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ASSORTED, BACKGROUNDS, DEFAULT_COLOR, SURPRISES } from '../../src/shared/deco/palette'
-import { autoBg, bgOf, colorOf, contrast, cssVars, easter, offered, personShades } from '../../src/shared/deco/logic'
+import { autoBg, bgOf, colorOf, contrast, cssVars, easter, offered, personShades, previewVars } from '../../src/shared/deco/logic'
 import { isoDate } from '../../src/shared/lib/dates'
 
 const day = (y: number, m: number, d: number) => new Date(y, m - 1, d)
@@ -72,5 +73,27 @@ describe('variables posées', () => {
   })
   it('n’applique pas le fond de l’autre', () => {
     expect(cssVars({ ...base, theirs: { bg: 'sauge' } })).toEqual({})
+  })
+})
+
+describe('corrections de la relecture', () => {
+  it('l’aperçu pose des valeurs explicites, même pour la couleur d’origine', () => {
+    expect(previewVars('alex', '#b8434f', 'light')).toEqual({
+      '--alex-base': '#b8434f', '--alex-tint': '#f6e0e1', '--alex-ink': '#8f2f3a',
+      '--user-base': '#b8434f', '--user-tint': '#f6e0e1', '--user-ink': '#8f2f3a',
+    })
+    expect(previewVars('antoine', '#8a5a8c', 'dark')['--user-ink']).toBe('#d9b3db')
+  })
+  it('les boutons destructifs ne prennent pas la couleur d’une personne', () => {
+    const css = readFileSync('src/shared/styles/ui.css', 'utf8')
+    const rule = css.slice(css.indexOf('.btn--danger {'), css.indexOf('}', css.indexOf('.btn--danger {')))
+    expect(rule).not.toMatch(/--(alex|antoine|user|other)-/)
+  })
+  it('en sombre, chaque teinte reste visible sur les jauges et lisible en blanc', () => {
+    for (const { name, hex } of all) {
+      const { base } = personShades(hex, 'dark')
+      expect(contrast(base, '#4a3b32'), name).toBeGreaterThanOrEqual(2)
+      expect(contrast(base, '#ffffff'), name).toBeGreaterThanOrEqual(4.5)
+    }
   })
 })

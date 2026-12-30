@@ -95,3 +95,7 @@
 .deco__bg.is-active .deco__tile {
   border-color: var(--color-ink);
 }
+/* Comme sur l'accueil (shell.css) : en sombre, le prénom prend l'encre. */
+:root[data-theme='dark'] .deco__name {
+  color: var(--user-ink);
+}
