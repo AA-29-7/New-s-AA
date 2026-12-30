@@ -31,7 +31,7 @@ Chapitre d'une personne (le mien puis celui de l'autre) :
 - habitudes perso : part réussie, plus longue série dans le mois, habitude la plus tenue,
   celle qui a le plus souffert ; points gagnés ;
 - quête : jours cochés ;
-- bingo, s'il y a une grille ce mois-là : cases cochées et lignes complètes ;
+- bingo : cases cochées et lignes complètes ;
 - voyages perso du mois, s'il y en a.
 
 Chapitre « nous deux » :
@@ -65,8 +65,11 @@ Il reste consultable ensuite. *(choix de Claude)*
 - Voyages : ceux qui touchent le mois, hors annulés. Jours = jours dans le mois.
   Dépenses du voyage entier, comptées au mois du départ.
 - Photos : chargées seulement pour les voyages du mois (elles sont lourdes).
-- Bingo : règles de `habitudes/bingo.ts`. Aujourd'hui seul janvier 2027 a une grille : les autres
-  mois n'ont pas de carte bingo, et le récap ne crée aucune grille.
+- Bingo : mensuel à partir de janvier 2027, règles de `habitudes/bingo.ts` (la grille d'un mois
+  reprend les défis des précédents). Avant cette date, ou sans aucune case cochée dans le mois,
+  la carte est sautée. Le récap n'écrit rien.
+- Objectifs : leur compteur, y compris l'avancée venant des habitudes liées, se calcule avec les
+  règles de `habitudes/logic.ts`.
 - Menu : les votes n'ont pas de date, ils ne servent donc pas au récap mensuel.
   Le menu est commun : rien par personne.
 
