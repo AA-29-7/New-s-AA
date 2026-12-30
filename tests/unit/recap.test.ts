@@ -6,6 +6,7 @@ import type { Quest } from '../../src/shared/quest/quest'
 import { mealsOf, outingsOf } from '../../src/modules/recap/outings'
 import { newTrip } from '../../src/modules/carnet/logic'
 import type { Expense, Trip } from '../../src/modules/carnet/types'
+import { buildCards, type RecapInput } from '../../src/modules/recap/cards'
 import type { Habit } from '../../src/modules/habitudes/types'
 import type { Person } from '../../src/shared/people'
 import { parseIso } from '../../src/shared/lib/dates'
@@ -126,5 +127,35 @@ describe('voyages et menu', () => {
     expect(mealsOf(meals, [{ id: 'r1', name: 'Dahl' }], P('2027-01'), day('2027-01-07'))).toEqual({
       count: 6, top: [{ name: 'Pizza', times: 3 }, { name: 'Dahl', times: 2 }],
     })
+  })
+})
+
+const input = (over: Partial<RecapInput> = {}): RecapInput => ({
+  habits: [], history: {}, trips: [], expensesOf: () => [], meals: [], recipes: [], quests: {}, bingos: [], ...over,
+})
+const ids = (i: RecapInput, me: Person = 'alex', key = '2027-01', now = '2027-02-05') =>
+  buildCards(i, me, P(key), day(now)).map((c) => c.id)
+
+describe('cartes', () => {
+  it('mois sans rien : une seule carte', () => {
+    expect(ids(input())).toEqual(['vide'])
+  })
+  const full = input({
+    habits: [habit({}), habit({ id: 'a', owner: 'antoine' })],
+    history: { h: days(1, 20), a: days(1, 10, 'antoine') },
+    trips: [trip('2027-01-02', '2027-01-04')],
+    bingos: [sheet('alex', [0])],
+  })
+  it('mon chapitre d’abord, cartes vides sautées', () => {
+    expect(ids(full)).toEqual(['intro', 'moi-habits', 'moi-bingo', 'autre-habits', 'nous-duel', 'nous-bingo', 'nous-trips', 'fin'])
+    expect(buildCards(full, 'antoine', P('2027-01'), day('2027-02-05'))[1]).toMatchObject({ id: 'moi-habits', person: 'antoine' })
+  })
+  it('« jusqu’ici » pendant le mois', () => {
+    const intro = (now: string) => JSON.stringify(buildCards(full, 'alex', P('2027-01'), day(now))[0])
+    expect(intro('2027-01-30')).toContain('jusqu’ici')
+    expect(intro('2027-02-05')).not.toContain('jusqu’ici')
+  })
+  it('année : meilleur mois', () => {
+    expect(ids(full, 'alex', '2027', '2027-12-31')).toContain('moi-best-month')
   })
 })
