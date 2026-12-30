@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { available, entriesFor, parsePeriod, shift, until } from '../../src/modules/recap/period'
+import { available, entriesFor, latest, parsePeriod, related, shift, until } from '../../src/modules/recap/period'
 import { duel, monthsOf, personHabits } from '../../src/modules/recap/habits'
 import { bingoOf, bingosOfYear, questOf, questsOfYear, type BingoSheet } from '../../src/modules/recap/games'
 import type { Quest } from '../../src/shared/quest/quest'
@@ -54,7 +54,7 @@ describe('habitudes', () => {
   const today = day('2027-02-05')
   it('habitude créée en cours de mois : jokers non comptés comme réussites', () => {
     const r = personHabits([habit({ createdAt: '2027-01-22' })], { h: days(22, 27) }, 'alex', P('2027-01'), today)
-    expect(r).toMatchObject({ done: 6, counted: 10, rate: 0.6, bestRun: 6, points: 60, worst: null })
+    expect(r).toMatchObject({ done: 6, counted: 10, rate: 0.6, bestRun: { length: 6, weekly: false }, points: 60, worst: null })
   })
   it('habitude archivée en cours de mois : gardée jusqu’à l’archivage', () => {
     const r = personHabits([habit({ archivedAt: '2027-01-11' })], { h: days(1, 8) }, 'alex', P('2027-01'), today)
@@ -161,5 +161,55 @@ describe('cartes', () => {
   })
   it('année : meilleur mois', () => {
     expect(ids(full, 'alex', '2027', '2027-12-31')).toContain('moi-best-month')
+  })
+})
+
+describe('corrections de la relecture', () => {
+  const feb = day('2027-02-05')
+  const cardsOf = (i: RecapInput) => buildCards(i, 'alex', P('2027-01'), feb)
+  const card = (i: RecapInput, id: string) => cardsOf(i).find((c) => c.id === id)
+
+  it('l’année 2026 compte tous ses mois commencés, pas seulement décembre', () => {
+    const keys = monthsOf(P('2026'), day('2026-12-30')).map((m) => m.key)
+    expect(keys).toHaveLength(12)
+    expect(keys[10]).toBe('2026-11')
+  })
+  it('série : des semaines valent sept jours, avec leur unité', () => {
+    const weekly = habit({ id: 'w', type: 'weekly', cible: 1, createdAt: '2027-01-04' })
+    const h = { w: { '2027-01-04': { alex: 1 }, '2027-01-11': { alex: 1 } }, h: days(1, 6) }
+    expect(personHabits([habit({}), weekly], h, 'alex', P('2027-01'), feb).bestRun).toEqual({ length: 2, weekly: true })
+  })
+  it('jamais « la mieux tenue » à 0 %, ni « souffert » à égalité', () => {
+    const two = [habit({}), habit({ id: 'b' })]
+    expect(personHabits(two, {}, 'alex', P('2027-01'), feb)).toMatchObject({ best: null, worst: null })
+    expect(personHabits(two, { h: days(1, 5), b: days(1, 5) }, 'alex', P('2027-01'), feb).worst).toBeNull()
+    expect(cardsOf(input({ habits: two })).length).toBeGreaterThan(0)
+    expect(buildCards(input({ habits: two }), 'alex', P('2027'), day('2027-12-31')).map((c) => c.id)).not.toContain('moi-best-month')
+  })
+  it('un compteur corrigé ne donne pas de points négatifs', () => {
+    const goal = habit({ id: 'g', type: 'goal', cible: 8, createdAt: '2026-12-01' })
+    const h = { g: { '2026-12-31': { alex: 4 }, '2027-01-01': { alex: -4 } } }
+    expect(personHabits([goal], h, 'alex', P('2027-01'), feb).points).toBe(0)
+  })
+  it('objectif commun seul : pas de « 0 sur 0 »', () => {
+    const goal = habit({ id: 'g', type: 'goal', owner: 'both', cible: 4 })
+    const i = input({ habits: [goal], history: { g: { '2027-01-05': { alex: 2, antoine: 2 } } } })
+    expect(card(i, 'nous-habits')?.text).toBe('Vos objectifs à deux avancent.')
+  })
+  it('voyage sans pays : pas de séparateur vide', () => {
+    const i = input({ trips: [trip('2027-01-02', '2027-01-03', { country: '' })] })
+    expect(buildCards(i, 'alex', P('2027'), day('2027-12-31')).find((c) => c.id === 'nous-trips')?.text).toBe('1 voyage · Le plus long : Rome')
+  })
+  it('un seul repas au singulier', () => {
+    const i = input({ meals: [{ date: '2027-01-02', recipeId: null, text: 'Soupe' }] })
+    expect(card(i, 'nous-menu')?.text).toBe('repas prévu.')
+  })
+  it('l’année se rejoint depuis le mois, et un récap reste accessible toute l’année', () => {
+    expect(related(P('2026-12'), day('2027-03-10'))?.key).toBe('2026')
+    expect(related(P('2026'), day('2027-03-10'))?.key).toBe('2026-12')
+    expect(related(P('2027'), day('2027-03-10'))?.key).toBe('2027-03')
+    expect(latest(day('2027-03-10'))?.key).toBe('2027-02')
+    expect(latest(day('2026-12-10'))?.key).toBe('2026-12')
+    expect(latest(day('2026-11-10'))).toBeNull()
   })
 })

@@ -4,7 +4,7 @@ import { useToday } from '../../shared/lib/useToday'
 import { Sticker } from '../../shared/ui'
 import { usePhotoData } from '../carnet/store'
 import type { PhotoDoc } from '../carnet/docs'
-import { available, entriesFor, label, parsePeriod, shift, type Period } from './period'
+import { available, entriesFor, label, latest, parsePeriod, related, shift, type Period } from './period'
 import { RecapView } from './RecapView'
 import { useRecap } from './useRecap'
 import './recap.css'
@@ -25,7 +25,8 @@ function CoverPhoto({ id, name }: { id: string; name: string }) {
 
 /** Sans couverture choisie : la première photo du voyage. */
 function FirstPhoto({ tripId, name }: { tripId: string; name: string }) {
-  const { docs } = useCollection<PhotoDoc>('tripPhotos', { eq: { tripId } })
+  // Une seule : chaque photo pèse jusqu'à ~900 Ko, et l'année montre tous les voyages.
+  const { docs } = useCollection<PhotoDoc>('tripPhotos', { eq: { tripId }, limit: 1 })
   const first = docs.filter((d) => d.data).sort((a, b) => (a.at ?? 0) - (b.at ?? 0))[0]
   return <Photo data={first?.data} name={name} />
 }
@@ -39,6 +40,14 @@ function Story({ period }: { period: Period }) {
     const p = shift(period, d)
     return available(p, today) ? () => navigate(`/recap/${p.key}`, { replace: true }) : undefined
   }
+
+  const linked = related(period, today)
+  const other = linked
+    ? {
+        label: linked.kind === 'year' ? `Voir l’année ${linked.key}` : `Voir ${label(linked).toLowerCase()}`,
+        open: () => navigate(`/recap/${linked.key}`, { replace: true }),
+      }
+    : undefined
 
   if (loading || error) {
     return (
@@ -58,6 +67,7 @@ function Story({ period }: { period: Period }) {
       onClose={close}
       onPrev={to(-1)}
       onNext={to(1)}
+      other={other}
       photos={(v) => (
         <div className="recap__photos">
           {v.trips.map((t) => (t.cover ? <CoverPhoto key={t.id} id={t.cover} name={t.name} /> : <FirstPhoto key={t.id} tripId={t.id} name={t.name} />))}
@@ -83,9 +93,18 @@ const title = (p: Period) => {
 /** Cartes de l'accueil, seulement aux dates du récap. */
 export function RecapEntry() {
   const today = useToday()
+  const entries = entriesFor(today)
+  const past = latest(today)
+  if (!entries.length) {
+    return past ? (
+      <Link to={`/recap/${past.key}`} className="link-btn">
+        Nos récaps
+      </Link>
+    ) : null
+  }
   return (
     <>
-      {entriesFor(today).map((p) => (
+      {entries.map((p) => (
         <Link key={p.key} to={`/recap/${p.key}`} className="card card--md card--click recap-entry">
           <Sticker emoji={p.kind === 'year' ? '🎆' : '🎁'} color={p.kind === 'year' ? 'honey' : 'lavender'} size={40} rotate={-6} />
           <span>

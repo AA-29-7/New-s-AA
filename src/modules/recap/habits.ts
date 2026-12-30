@@ -1,7 +1,8 @@
+import { isoDate } from '../../shared/lib/dates'
 import type { Person } from '../../shared/people'
 import { POINTS, periods, progressOf, quarters, streaks, type Period as HabitPeriod } from '../habitudes/logic'
 import type { DayChecks, Habit, History } from '../habitudes/types'
-import { available, parsePeriod, type Period } from './period'
+import { parsePeriod, type Period } from './period'
 
 /**
  * Habitudes d'un mois ou d'une année, avec les règles du module Habitudes.
@@ -21,7 +22,8 @@ export interface TeamHabits {
 }
 
 export interface PersonHabits extends TeamHabits {
-  bestRun: number
+  /** Plus longue série : en jours, ou en semaines pour une habitude hebdomadaire. */
+  bestRun: { length: number; weekly: boolean } | null
   best: Kept | null
   worst: Kept | null
   goals: { nom: string; emoji: string; added: number; unite: string }[]
@@ -34,7 +36,8 @@ const judged = (h: Habit, c: DayChecks, p: Period, today: Date): HabitPeriod[] =
   periods(h, c, today).filter((x) => x.end >= p.from && x.end <= p.to && (x.status === 'success' || x.status === 'failed' || x.status === 'covered'))
 
 const gained = (h: Habit, c: DayChecks, p: Period) =>
-  POINTS * (quarters(h, only(c, (iso) => iso <= p.to)) - quarters(h, only(c, (iso) => iso < p.from)))
+  // Un compteur corrigé plus tard ne retire pas de points au récap.
+  POINTS * Math.max(0, quarters(h, only(c, (iso) => iso <= p.to)) - quarters(h, only(c, (iso) => iso < p.from)))
 
 function tally(habits: Habit[], history: History, period: Period, today: Date) {
   const rows = habits
@@ -58,11 +61,17 @@ export function personHabits(habits: Habit[], history: History, p: Person, perio
     .sort((a, b) => b.rate - a.rate || b.done - a.done || a.nom.localeCompare(b.nom, 'fr'))
   const kept = ({ nom, emoji, rate }: Kept): Kept => ({ nom, emoji, rate })
   const last = ranked.at(-1)
+  // Comme l'onglet Scores : une semaine réussie vaut sept jours.
+  const run = rows
+    .map((r) => ({ length: streaks(r.list).best, weekly: r.h.type === 'weekly' }))
+    .filter((r) => r.length > 0)
+    .sort((a, b) => b.length * (b.weekly ? 7 : 1) - a.length * (a.weekly ? 7 : 1))[0]
+  const top = ranked[0] && ranked[0].rate > 0 ? ranked[0] : null
   return {
     ...total,
-    bestRun: Math.max(0, ...rows.map((r) => streaks(r.list).best)),
-    best: ranked[0] ? kept(ranked[0]) : null,
-    worst: ranked.length > 1 && last && last.rate < 1 ? kept(last) : null,
+    bestRun: run ?? null,
+    best: top ? kept(top) : null,
+    worst: top && last && last.rate < top.rate ? kept(last) : null,
     goals: mine
       .filter((h) => h.type === 'goal')
       .map((h) => {
@@ -82,8 +91,8 @@ export function duel(rates: Record<Person, number | null>): Person | 'tie' | nul
   return alex === antoine ? 'tie' : alex > antoine ? 'alex' : 'antoine'
 }
 
-/** Mois commencés et disponibles d'une période. */
+/** Mois commencés d'une période, même sans récap à eux : l'année les compte tous. */
 export function monthsOf(period: Period, today: Date): Period[] {
   if (period.kind === 'month') return [period]
-  return Array.from({ length: 12 }, (_, i) => parsePeriod(`${period.key}-${String(i + 1).padStart(2, '0')}`)!).filter((m) => available(m, today))
+  return Array.from({ length: 12 }, (_, i) => parsePeriod(`${period.key}-${String(i + 1).padStart(2, '0')}`)!).filter((m) => m.from <= isoDate(today))
 }

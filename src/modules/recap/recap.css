@@ -146,6 +146,11 @@
 .recap__photo figcaption {
   font-size: 12px;
 }
+.recap__other {
+  min-height: var(--tap-min);
+  justify-content: center;
+  text-align: center;
+}
 .recap__foot {
   display: flex;
   justify-content: space-between;

@@ -56,6 +56,7 @@ export function RecapView({
   onClose,
   onPrev,
   onNext,
+  other,
   photos,
 }: {
   cards: Card[]
@@ -63,6 +64,8 @@ export function RecapView({
   onClose: () => void
   onPrev?: () => void
   onNext?: () => void
+  /** Passage du mois à son année, et retour. */
+  other?: { label: string; open: () => void }
   photos: (v: Photos) => ReactNode
 }) {
   const [at, setAt] = useState(0)
@@ -122,6 +125,11 @@ export function RecapView({
           {index === cards.length - 1 ? 'Terminer' : 'Suivant'}
         </button>
       </div>
+      {other && (
+        <button type="button" className="link-btn recap__other" onClick={other.open}>
+          {other.label}
+        </button>
+      )}
     </div>
   )
 }

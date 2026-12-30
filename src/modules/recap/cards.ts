@@ -28,7 +28,7 @@ export interface RecapInput {
 export type Visual =
   | { type: 'list'; rows: { label: string; value: string }[] }
   | { type: 'bingo'; cells: Cell[]; done: Record<Person, Done> }
-  | { type: 'photos'; trips: { id: string; name: string; cover?: string | null }[]; perTrip: number }
+  | { type: 'photos'; trips: { id: string; name: string; cover?: string | null }[] }
 
 export interface Card {
   id: string
@@ -55,7 +55,7 @@ const tripLine = (days: number) => (days >= 10 ? 'La valise n’a pas eu le temp
 function bestMonth(period: Period, today: Date, rate: (m: Period) => number | null) {
   const rated = monthsOf(period, today)
     .map((m) => ({ m, r: rate(m) }))
-    .filter((x): x is { m: Period; r: number } => x.r != null)
+    .filter((x): x is { m: Period; r: number } => !!x.r)
   return rated.sort((a, b) => b.r - a.r)[0] ?? null
 }
 
@@ -74,7 +74,7 @@ function personCards(input: RecapInput, p: Person, chapter: 'moi' | 'autre', per
       big: h.rate == null ? `${h.points} pts` : pct(h.rate),
       text: h.rate == null ? 'Les objectifs avancent.' : habitLine(h.rate),
       visual: list([
-        ...(h.bestRun ? [{ label: 'Meilleure série', value: `${h.bestRun} d’affilée` }] : []),
+        ...(h.bestRun ? [{ label: 'Meilleure série', value: `${s(h.bestRun.length, h.bestRun.weekly ? 'semaine' : 'jour')} d’affilée` }] : []),
         ...(h.best ? [{ label: 'La mieux tenue', value: `${h.best.emoji} ${h.best.nom} · ${pct(h.best.rate)}` }] : []),
         ...(h.worst ? [{ label: 'Celle qui a souffert', value: `${h.worst.emoji} ${h.worst.nom} · ${pct(h.worst.rate)}` }] : []),
         { label: 'Points gagnés', value: String(h.points) },
@@ -128,7 +128,7 @@ function sharedCards(input: RecapInput, period: Period, today: Date): Card[] {
 
   const team = teamHabits(input.habits, input.history, period, today)
   if (team.counted || team.points) {
-    add('habits', { emoji: '🤝', color: 'sage', title: 'Vos habitudes à deux', big: `${team.points} pts`, text: `${s(team.done, 'réussite')} sur ${team.counted}.` })
+    add('habits', { emoji: '🤝', color: 'sage', title: 'Vos habitudes à deux', big: `${team.points} pts`, text: team.counted ? `${s(team.done, 'réussite')} sur ${team.counted}.` : 'Vos objectifs à deux avancent.' })
   }
   if (year) {
     const best = bestMonth(period, today, (m) => teamHabits(input.habits, input.history, m, today).rate)
@@ -193,7 +193,7 @@ function sharedCards(input: RecapInput, period: Period, today: Date): Card[] {
   const trips = outingsOf(input.trips, input.expensesOf, 'both', period, today)
   if (trips.list.length) {
     const facts = [
-      year ? `${s(trips.list.length, 'voyage')} · ${trips.countries.join(', ')}` : trips.list.map((o) => o.trip.name).join(', '),
+      year ? [s(trips.list.length, 'voyage'), trips.countries.join(', ')].filter(Boolean).join(' · ') : trips.list.map((o) => o.trip.name).join(', '),
       ...(year && trips.longest ? [`Le plus long : ${trips.longest.trip.name}`] : []),
       ...(trips.spent ? [`${eur(trips.spent)} dépensés`] : []),
     ]
@@ -203,7 +203,7 @@ function sharedCards(input: RecapInput, period: Period, today: Date): Card[] {
       title: 'Partis à deux',
       big: s(trips.days, 'jour'),
       text: facts.join(' · '),
-      visual: { type: 'photos', trips: (year ? trips.list : trips.list.slice(0, 2)).map((o) => ({ id: o.trip.id, name: o.trip.name, cover: o.trip.cover })), perTrip: 1 },
+      visual: { type: 'photos', trips: (year ? trips.list : trips.list.slice(0, 2)).map((o) => ({ id: o.trip.id, name: o.trip.name, cover: o.trip.cover })) },
     })
   }
 
@@ -214,7 +214,7 @@ function sharedCards(input: RecapInput, period: Period, today: Date): Card[] {
       color: 'mint',
       title: 'À table',
       big: String(menu.count),
-      text: menu.top[0] ? `repas prévus. ${menu.top[0].name} ${menu.top[0].times} fois, on en parle ?` : 'repas prévus, sans jamais vous répéter.',
+      text: menu.count === 1 ? 'repas prévu.' : menu.top[0] ? `repas prévus. ${menu.top[0].name} ${menu.top[0].times} fois, on en parle ?` : 'repas prévus, sans jamais vous répéter.',
       visual: menu.top.length ? list(menu.top.map((d) => ({ label: d.name, value: `${d.times} fois` }))) : undefined,
     })
   }

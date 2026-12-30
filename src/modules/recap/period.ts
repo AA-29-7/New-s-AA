@@ -27,6 +27,22 @@ export function shift(p: Period, delta: number): Period {
   return parsePeriod(isoDate(new Date(d.getFullYear(), d.getMonth() + delta, 1)).slice(0, 7))!
 }
 
+/** L'année d'un mois, ou le dernier mois d'une année. */
+export function related(p: Period, today: Date): Period | null {
+  if (p.kind === 'month') {
+    const year = parsePeriod(p.key.slice(0, 4))!
+    return available(year, today) ? year : null
+  }
+  const month = parsePeriod(until(p, today).slice(0, 7))!
+  return available(month, today) ? month : null
+}
+
+/** Le dernier mois terminé, sinon le mois en cours : l'entrée de l'accueil hors des dates du récap. */
+export function latest(today: Date): Period | null {
+  const current = parsePeriod(isoDate(today).slice(0, 7))!
+  return [shift(current, -1), current].find((p) => available(p, today)) ?? null
+}
+
 export function until(p: Period, today: Date): string {
   const now = isoDate(today)
   return now < p.to ? now : p.to
