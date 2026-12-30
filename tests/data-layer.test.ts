@@ -3,7 +3,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import {
-  addDoc, collection, connectFirestoreEmulator, deleteDoc, disableNetwork, doc, enableNetwork, getDoc, getDocs,
+  addDoc, collection, connectFirestoreEmulator, deleteDoc, disableNetwork, doc, enableNetwork, getDoc, getDocs, limit,
   getFirestore, query, setDoc, where, type Firestore,
 } from 'firebase/firestore'
 import { makeRepo } from '../src/lib/data/repo-core'
@@ -370,5 +370,25 @@ describe('réponse du cache ou du serveur', () => {
     await enableNetwork(db)
     await expect.poll(() => seen.at(-1)).toBe(false)
     stop()
+  })
+})
+
+describe('une seule photo par voyage (récap)', () => {
+  it('la requête bornée est permise et ne télécharge qu’un document', async () => {
+    const photos = makeRepo(clientAs(ALICE))<BaseDoc & { tripId: string }>('tripPhotos', { hid: HID, uid: ALICE })
+    for (const id of ['p1', 'p2', 'p3']) await photos.upsert(id, { tripId: 'rome', ownerId: null })
+    const got = await new Promise<string[]>((resolve, reject) => {
+      const stop = photos.subscribe(
+        (docs, fromCache) => {
+          if (fromCache) return
+          resolve(docs.map((d) => d.id))
+          stop()
+        },
+        [where('tripId', '==', 'rome'), limit(1)],
+        reject,
+        true,
+      )
+    })
+    expect(got).toEqual(['p1'])
   })
 })

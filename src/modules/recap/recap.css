@@ -1,0 +1,189 @@
+/* Récap : plein écran au-dessus de la barre basse, sous les feuilles et les messages. */
+.recap {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: calc(env(safe-area-inset-top) + var(--space-3)) var(--space-4) calc(env(safe-area-inset-bottom) + var(--space-4));
+  background: linear-gradient(var(--color-bg-top), var(--color-bg-bottom));
+}
+.recap > * {
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+}
+.recap--wait {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.recap__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.recap__head button {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+}
+.recap__head button:disabled {
+  opacity: 0.3;
+}
+.recap__close {
+  margin-left: auto;
+}
+.recap__progress {
+  display: flex;
+  gap: var(--space-0);
+}
+.recap__progress span {
+  flex: 1;
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-track);
+}
+.recap__progress span.is-seen {
+  background: var(--color-ink);
+}
+.recap__card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow-y: auto;
+  cursor: pointer;
+}
+.recap__body {
+  width: 100%;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+.recap__body > * {
+  margin-block: 0;
+}
+.recap__body .sticker {
+  flex: none;
+}
+.recap__title {
+  font-size: 20px;
+  font-weight: 800;
+}
+.recap__big {
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.recap__text {
+  color: var(--color-ink-soft);
+}
+.recap__list {
+  width: 100%;
+  text-align: left;
+}
+.recap__list > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border-strong);
+}
+.recap__list dt {
+  color: var(--color-ink-soft);
+}
+.recap__list dd {
+  margin: 0;
+  font-weight: 700;
+}
+.recap__bingo {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1h);
+}
+.recap__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  font-size: 11px;
+}
+.recap__emoji {
+  font-size: 22px;
+}
+.recap__legend {
+  display: flex;
+  gap: var(--space-4);
+}
+.recap__photos {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.recap__photo {
+  flex: 1 1 120px;
+  max-width: 220px;
+  margin: 0;
+}
+.recap__photo img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+.recap__photo figcaption {
+  font-size: 12px;
+}
+.recap__other {
+  min-height: var(--tap-min);
+  justify-content: center;
+  text-align: center;
+}
+.recap__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.recap__foot .btn {
+  flex: 1;
+}
+.recap__foot .btn:disabled {
+  opacity: 0.4;
+}
+.recap-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.recap-entry > span:nth-child(2) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+/* Petits écrans : la carte tient sans (trop) défiler. */
+@media (max-height: 640px) {
+  .recap__body {
+    gap: var(--space-2);
+  }
+  .recap__body .sticker {
+    display: none;
+  }
+  .recap__big {
+    font-size: 36px;
+  }
+  .recap__photo img {
+    aspect-ratio: 2 / 1;
+  }
+}
