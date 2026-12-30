@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { available, entriesFor, parsePeriod, shift, until } from '../../src/modules/recap/period'
 import { duel, monthsOf, personHabits } from '../../src/modules/recap/habits'
+import { bingoOf, bingosOfYear, questOf, questsOfYear, type BingoSheet } from '../../src/modules/recap/games'
+import type { Quest } from '../../src/shared/quest/quest'
 import type { Habit } from '../../src/modules/habitudes/types'
 import type { Person } from '../../src/shared/people'
 import { parseIso } from '../../src/shared/lib/dates'
@@ -68,5 +70,32 @@ describe('habitudes', () => {
   })
   it('les mois d’une année', () => {
     expect(monthsOf(P('2027'), day('2027-03-02')).map((m) => m.key)).toEqual(['2027-01', '2027-02', '2027-03'])
+  })
+})
+
+const quest = (status: Quest['status']): Quest => ({
+  month: '2027-01', chooser: 'alex', status, review: { alex: 'yes' }, checks: { alex: [1, 2, 3], antoine: [1] },
+  challenge: { emoji: '📵', color: 'mist', title: 'Sans écran', both: true, description: '' },
+})
+const sheet = (person: Person, cells: number[], month = '2027-01'): BingoSheet =>
+  ({ month, person, done: Object.fromEntries(cells.map((i) => [i, `${month}-05`])) })
+
+describe('quête et bingo', () => {
+  it('quête lancée seulement', () => {
+    expect(questOf({ '2027-01': quest('accepted') }, '2027-01', '2027-02')).toMatchObject({ outcome: 'done', days: { alex: 3, antoine: 1 } })
+    expect(questOf({ '2027-01': quest('refused') }, '2027-01', '2027-02')).toBeNull()
+    expect(questsOfYear({ '2027-01': quest('accepted') }, '2027', '2027-02')).toEqual({ launched: 1, done: 1 })
+  })
+  it('bingo : cases, lignes, première ligne', () => {
+    const r = bingoOf('2027-01', [sheet('alex', [0, 1, 2]), sheet('antoine', [0])])
+    expect(r).toMatchObject({ count: { alex: 3, antoine: 1 }, lines: { alex: 1, antoine: 0 }, winners: ['alex'] })
+  })
+  it('pas de carte avant janvier 2027 ni sans case cochée', () => {
+    expect(bingoOf('2026-12', [sheet('alex', [0], '2026-12')])).toBeNull()
+    expect(bingoOf('2027-01', [])).toBeNull()
+  })
+  it('année : total des mois', () => {
+    const r = bingosOfYear('2027', [sheet('alex', [0, 1, 2]), sheet('alex', [4], '2027-02')])
+    expect(r).toMatchObject({ count: { alex: 4, antoine: 0 }, lines: { alex: 1, antoine: 0 }, firsts: { alex: 1, antoine: 0 } })
   })
 })
