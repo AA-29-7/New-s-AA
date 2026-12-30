@@ -13,7 +13,7 @@ service cloud.firestore {
     // Collections de modules (doit rester aligné avec COLLECTIONS dans src/lib/data/types.ts).
     function isModuleCol(col) {
       return col in [
-        'habits', 'habitChecks', 'habitLogs', 'habitCategories', 'habitGoals', 'quests',
+        'habits', 'habitChecks', 'habitBingos', 'habitLogs', 'habitCategories', 'habitGoals', 'quests',
         'journalEntries',
         'trips', 'tripPhotos', 'tripExpenses', 'tripNotes', 'tripPreps', 'tripOffers',
         'films', 'filmRatings',

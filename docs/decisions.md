@@ -318,3 +318,10 @@ récompenses, univers (carte, animal, village).
 - Décision : sans défi lancé (ou refusé), la carte disparaît après le 7 du mois, sur l’accueil et dans
   Habitudes, et revient le 1er du mois suivant. Un défi accepté ou en attente de réponse reste affiché.
 - Écarté : garder l’invitation tout le mois.
+
+## 2026-12-30 — Bingo de janvier
+- Décision : une grille 3 × 3 commune, remplie à deux dans l'appli ; chacun coche ses cases ;
+  la première ligne gagne. Visible dans « Scores » en décembre (préparation) et en janvier 2027.
+- Écarté : une grille par personne (moins comparable) ; des points d'équipe (c'est un duel).
+- Conséquences : nouvelle collection `habitBingos` (règles et export). Une case déjà cochée
+  ne change plus de défi (règle appliquée par l'application seulement).
