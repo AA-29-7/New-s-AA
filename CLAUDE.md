@@ -3,6 +3,7 @@
 - Lis `docs/decisions.md` avant de commencer toute tâche.
 - Jamais de commit ni de push direct sur `main`.
 - Un module = un dossier dans `src/modules/` ; ne touche à aucun autre module.
+- Chaque feature doit avoir une notion de gamification (séries, points, badges, défis, progression…), prévue dès la conception. Elle respecte les règles ci-dessous, dont la confidentialité du Journal.
 - Aucun appel direct au SDK Firebase en dehors de `src/lib/data/`.
 - Le Journal est strictement privé : `ownerId` = auteur, `visibility: 'private'`, jamais partagé.
 - Jamais de secret, de clé ou de fichier `.env` commité.
