@@ -37,5 +37,8 @@ idées IA d'Antoine (lot 3).
 - Aucune modification du code du module Habitudes : il suit la couleur par les variables CSS.
 - Aucune couleur en dur dans les composants (les palettes sont des données, à un seul endroit).
 
+- « Changer tout seul » est éteint par défaut : rien ne change sans un choix.
+- Les teintes de la maquette trop claires pour du texte blanc sont un peu foncées (contraste 4,5:1).
+
 ## Laissé à la construction
 Dates des saisons et fêtes, seuil « trop proche », valeurs exactes des teintes et encres dérivées.
