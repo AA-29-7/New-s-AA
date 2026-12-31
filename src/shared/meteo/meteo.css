@@ -1,0 +1,20 @@
+/* Météo de l'accueil. */
+.meteo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-1h);
+  min-height: var(--tap-min);
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.meteo__results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
