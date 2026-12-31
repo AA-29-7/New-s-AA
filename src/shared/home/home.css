@@ -53,6 +53,32 @@
 .hblock--petit .quest .btn {
   padding-inline: var(--space-2);
 }
+/* « À faire » en carré : lignes resserrées, ni ✕ ni bouton « + » (Entrée ajoute). */
+.hblock--petit .todo {
+  flex: 1;
+  padding: var(--space-3);
+  font-size: 13px;
+}
+.hblock--petit .todo__add .field {
+  padding-inline: var(--space-2);
+  text-overflow: ellipsis;
+}
+.hblock--petit .todo__line span[aria-hidden],
+.hblock--petit .todo__remove,
+.hblock--petit .todo__add .btn {
+  display: none;
+}
+/* Récaps en carré : l'emoji au-dessus du titre. */
+.hblock--petit .recap-entry {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+}
+.hblock--petit .recap-entry .meta,
+.hblock--petit .recap-entry > span:last-child {
+  display: none;
+}
 .hblock--bande .tile {
   flex-direction: row;
   align-items: center;
