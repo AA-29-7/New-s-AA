@@ -1,0 +1,192 @@
+/* Accueil en blocs. Téléphone : une colonne, deux « Petit » côte à côte. */
+.hgrid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+.hblock {
+  position: relative;
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.hblock--petit {
+  flex: 0 1 calc(50% - var(--space-3) / 2);
+}
+/* 16 px entre les blocs, 12 px entre deux rangées de cartes. */
+.hblock:not(.hblock--petit):not(:first-child) {
+  margin-top: var(--space-1);
+}
+.hblock:not(.hblock--petit):has(+ .hblock--petit) {
+  margin-bottom: var(--space-1);
+}
+.hblock__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+/* Rien à montrer ce jour-là (quête, récaps) : pas de trou. */
+.hblock:has(> .hblock__body:empty) {
+  display: none;
+}
+.hblock__body > .tile {
+  flex: 1;
+}
+.hblock__body > .quest {
+  flex: 1;
+}
+/* Quête en carré : l'essentiel seulement ; le détail des jours reste sur le rectangle. */
+.hblock--petit .quest__head .meta,
+.hblock--petit .quest__days,
+.hblock--petit .quest__who {
+  display: none;
+}
+.hblock--petit .quest__main {
+  flex-wrap: wrap;
+}
+.hblock--petit .quest__main .row__body {
+  flex-basis: 100%;
+}
+.hblock--petit .quest .btn {
+  padding-inline: var(--space-2);
+}
+.hblock--bande .tile {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 0;
+}
+.hblock--bande .tile__top {
+  gap: var(--space-2);
+}
+
+@media (min-width: 900px) {
+  .hgrid {
+    display: block;
+    columns: 2;
+    column-gap: var(--space-4);
+  }
+  .hblock {
+    display: inline-flex;
+    width: 100%;
+    margin-bottom: var(--space-4);
+    vertical-align: top;
+    break-inside: avoid;
+  }
+  .hblock:not(.hblock--petit):not(:first-child) {
+    margin-top: 0;
+  }
+  .hblock:not(.hblock--petit):has(+ .hblock--petit) {
+    margin-bottom: var(--space-4);
+  }
+  /* En colonnes, deux cartes voisines ne s'étirent pas : même hauteur minimale. */
+  .hblock--petit .tile {
+    min-height: 172px;
+  }
+  .hblock--petit {
+    width: calc(50% - var(--space-2));
+    margin-inline: var(--space-1);
+  }
+}
+
+/* ---------- Mode Modifier ---------- */
+.hedit {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.hedit--open {
+  justify-content: space-between;
+}
+.hedit p {
+  flex-basis: 100%;
+  text-align: center;
+}
+/* Les blocs sans contenu du jour se montrent quand même, pour qu'on puisse les placer. */
+.hblock.is-editing:has(> .hblock__body:empty) {
+  display: flex;
+}
+@media (min-width: 900px) {
+  .hblock.is-editing:has(> .hblock__body:empty) {
+    display: inline-flex;
+  }
+}
+.hblock.is-editing > .hblock__body {
+  animation: hshake 0.45s ease-in-out infinite alternate;
+}
+.hblock.is-editing > .hblock__body:empty {
+  min-height: 72px;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed var(--color-dash);
+  border-radius: var(--radius-lg);
+  color: var(--color-ink-soft);
+  font-weight: 700;
+}
+.hblock.is-editing > .hblock__body:empty::after {
+  content: attr(data-label);
+}
+.hblock.is-dragging {
+  opacity: 0.6;
+}
+.hblock__ctl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-chip);
+  box-shadow: var(--shadow-sticker);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.hblock__remove {
+  position: absolute;
+  top: calc(var(--space-2) * -1);
+  left: calc(var(--space-2) * -1);
+  background: var(--color-ink);
+  color: var(--color-ink-inverse);
+  font-size: 22px;
+}
+.hblock__tools {
+  position: absolute;
+  top: var(--space-1h);
+  right: var(--space-1h);
+  display: flex;
+  gap: var(--space-1h);
+}
+.hblock__handle {
+  font-size: 18px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.hadd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+@keyframes hshake {
+  from {
+    transform: rotate(-0.4deg);
+  }
+  to {
+    transform: rotate(0.4deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hblock.is-editing > .hblock__body {
+    animation: none;
+  }
+}
