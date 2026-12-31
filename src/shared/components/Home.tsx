@@ -77,7 +77,7 @@ export function Home({ modules, extra }: { modules: AppModule[]; extra?: ReactNo
     { id: 'fact', label: 'Fun fact', node: <FunFactCard /> },
   ]
   const byId = new Map(blocks.map((b) => [b.id, b]))
-  const { layout, save, loading } = useHomeLayout(blocks.map((b) => b.id))
+  const { layout, save, loading, ready } = useHomeLayout(blocks.map((b) => b.id))
   const [editing, setEditing] = useState(false)
   const [adding, setAdding] = useState(false)
   const drag = useDragOrder(layout.order, (order) => save({ ...layout, order }), layout.hidden)
@@ -123,7 +123,7 @@ export function Home({ modules, extra }: { modules: AppModule[]; extra?: ReactNo
         )}
       </div>
       <div className="hgrid">
-        {drag.order
+        {(ready ? drag.order : [])
           .filter((id) => !layout.hidden.includes(id))
           .map((id) => {
             const block = byId.get(id)!

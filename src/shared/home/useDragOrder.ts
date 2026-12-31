@@ -19,7 +19,6 @@ export function useDragOrder(order: string[], onDrop: (order: string[]) => void,
     const pointer = e.pointerId
     let { clientX: x, clientY: y } = e
     let current = order
-    let over = ''
     let frame = 0
     setDrag({ id, order })
 
@@ -33,10 +32,16 @@ export function useDragOrder(order: string[], onDrop: (order: string[]) => void,
       const grid = document.querySelector('.hgrid')?.getBoundingClientRect()
       if (grid && y < grid.top) return place(0)
       if (grid && y > grid.bottom) return place(current.length)
-      const target = document.elementFromPoint(x, y)?.closest<HTMLElement>('.hblock')?.dataset.id
-      // Un seul échange par bloc survolé, pour ne pas osciller entre deux tailles différentes.
-      if (target && target !== over && target !== id) place(current.indexOf(target))
-      over = target ?? ''
+      const target = document.elementFromPoint(x, y)?.closest<HTMLElement>('.hblock')
+      const to = current.indexOf(target?.dataset.id ?? '')
+      const from = current.indexOf(id)
+      const self = document.querySelector(`.hblock[data-id="${id}"]`)?.getBoundingClientRect()
+      if (!target || !self || to < 0 || to === from) return
+      // On n'échange qu'une fois le milieu du bloc atteint : sinon les deux blocs se renvoient la place.
+      const r = target.getBoundingClientRect()
+      const beside = Math.abs(r.top - self.top) < r.height / 2 && Math.abs(r.left - self.left) > r.width / 2
+      const [at, middle] = beside ? [x, r.left + r.width / 2] : [y, r.top + r.height / 2]
+      if (to > from ? at >= middle : at <= middle) place(to)
     }
     const tick = () => {
       const by = y < EDGE.top ? y - EDGE.top : y > window.innerHeight - EDGE.bottom ? y - (window.innerHeight - EDGE.bottom) : 0
