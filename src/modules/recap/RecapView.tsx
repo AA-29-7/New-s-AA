@@ -57,6 +57,7 @@ export function RecapView({
   onPrev,
   onNext,
   other,
+  onEnd,
   photos,
 }: {
   cards: Card[]
@@ -64,6 +65,8 @@ export function RecapView({
   onClose: () => void
   onPrev?: () => void
   onNext?: () => void
+  /** La dernière carte est affichée. */
+  onEnd?: () => void
   /** Passage du mois à son année, et retour. */
   other?: { label: string; open: () => void }
   photos: (v: Photos) => ReactNode
@@ -73,6 +76,11 @@ export function RecapView({
   const index = Math.min(at, cards.length - 1)
   const card = cards[index]
   const step = (d: number) => setAt(Math.max(0, Math.min(cards.length - 1, index + d)))
+
+  const ended = index === cards.length - 1
+  useEffect(() => {
+    if (ended) onEnd?.()
+  }, [ended])
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {

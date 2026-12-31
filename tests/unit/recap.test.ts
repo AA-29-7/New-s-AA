@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { available, entriesFor, latest, parsePeriod, related, shift, until } from '../../src/modules/recap/period'
+import { available, entriesFor, latest, putAway, parsePeriod, related, shift, until } from '../../src/modules/recap/period'
 import { duel, monthsOf, personHabits } from '../../src/modules/recap/habits'
 import { bingoOf, bingosOfYear, questOf, questsOfYear, type BingoSheet } from '../../src/modules/recap/games'
 import type { Quest } from '../../src/shared/quest/quest'
@@ -211,5 +211,19 @@ describe('corrections de la relecture', () => {
     expect(latest(day('2027-03-10'))?.key).toBe('2027-02')
     expect(latest(day('2026-12-10'))?.key).toBe('2026-12')
     expect(latest(day('2026-11-10'))).toBeNull()
+  })
+})
+
+describe('un récap vu quitte l’accueil', () => {
+  const dec = () => P('2026-12')
+  it('reste tant qu’il n’a pas été vu', () => {
+    expect(putAway(dec(), undefined, day('2027-01-02'))).toBe(false)
+  })
+  it('s’en va une fois vu', () => {
+    expect(putAway(dec(), '2027-01-01', day('2027-01-02'))).toBe(true)
+    expect(putAway(dec(), '2026-12-31', day('2026-12-31'))).toBe(true)
+  })
+  it('vu avant la fin du mois : revient une fois, complet', () => {
+    expect(putAway(dec(), '2026-12-31', day('2027-01-01'))).toBe(false)
   })
 })

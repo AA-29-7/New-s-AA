@@ -4,8 +4,9 @@ import { useToday } from '../../shared/lib/useToday'
 import { Sticker } from '../../shared/ui'
 import { usePhotoData } from '../carnet/store'
 import type { PhotoDoc } from '../carnet/docs'
-import { available, entriesFor, label, latest, parsePeriod, related, shift, type Period } from './period'
+import { available, entriesFor, label, parsePeriod, related, shift, type Period } from './period'
 import { RecapView } from './RecapView'
+import { useSeen } from './seen'
 import { useRecap } from './useRecap'
 import './recap.css'
 
@@ -35,6 +36,7 @@ function Story({ period }: { period: Period }) {
   const navigate = useNavigate()
   const today = useToday()
   const { loading, error, cards } = useRecap(period)
+  const { markSeen } = useSeen()
   const close = () => navigate('/')
   const to = (d: number) => {
     const p = shift(period, d)
@@ -68,6 +70,7 @@ function Story({ period }: { period: Period }) {
       onPrev={to(-1)}
       onNext={to(1)}
       other={other}
+      onEnd={() => markSeen(period)}
       photos={(v) => (
         <div className="recap__photos">
           {v.trips.map((t) => (t.cover ? <CoverPhoto key={t.id} id={t.cover} name={t.name} /> : <FirstPhoto key={t.id} tripId={t.id} name={t.name} />))}
@@ -90,30 +93,24 @@ const title = (p: Period) => {
   return `Le récap ${/^[ao]/.test(month) ? 'd’' : 'de '}${month}`
 }
 
-/** Cartes de l'accueil, seulement aux dates du récap. */
+/** Cartes de l'accueil, aux dates du récap et tant qu'ils n'ont pas été vus ; ensuite, dans le profil. */
 export function RecapEntry() {
   const today = useToday()
-  const entries = entriesFor(today)
-  const past = latest(today)
-  if (!entries.length) {
-    return past ? (
-      <Link to={`/recap/${past.key}`} className="link-btn">
-        Nos récaps
-      </Link>
-    ) : null
-  }
+  const { isAway } = useSeen()
   return (
     <>
-      {entries.map((p) => (
-        <Link key={p.key} to={`/recap/${p.key}`} className="card card--md card--click recap-entry">
-          <Sticker emoji={p.kind === 'year' ? '🎆' : '🎁'} color={p.kind === 'year' ? 'honey' : 'lavender'} size={40} rotate={-6} />
-          <span>
-            <strong>{title(p)}</strong>
-            <span className="meta">Toi, l’autre, vous deux</span>
-          </span>
-          <span aria-hidden="true">›</span>
-        </Link>
-      ))}
+      {entriesFor(today)
+        .filter((p) => !isAway(p))
+        .map((p) => (
+          <Link key={p.key} to={`/recap/${p.key}`} className="card card--md card--click recap-entry">
+            <Sticker emoji={p.kind === 'year' ? '🎆' : '🎁'} color={p.kind === 'year' ? 'honey' : 'lavender'} size={40} rotate={-6} />
+            <span>
+              <strong>{title(p)}</strong>
+              <span className="meta">Toi, l’autre, vous deux</span>
+            </span>
+            <span aria-hidden="true">›</span>
+          </Link>
+        ))}
     </>
   )
 }

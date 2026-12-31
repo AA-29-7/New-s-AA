@@ -37,7 +37,13 @@ export function related(p: Period, today: Date): Period | null {
   return available(month, today) ? month : null
 }
 
-/** Le dernier mois terminé, sinon le mois en cours : l'entrée de l'accueil hors des dates du récap. */
+/**
+ * Déjà vu : la carte quitte l'accueil. Vu avant la fin de la période, il y revient
+ * une fois celle-ci terminée, pour le récap complet.
+ */
+export const putAway = (p: Period, seenOn: string | undefined, today: Date) => !!seenOn && (seenOn > p.to || isoDate(today) <= p.to)
+
+/** Le dernier mois terminé, sinon le mois en cours : le récap ouvert depuis le profil. */
 export function latest(today: Date): Period | null {
   const current = parsePeriod(isoDate(today).slice(0, 7))!
   return [shift(current, -1), current].find((p) => available(p, today)) ?? null
