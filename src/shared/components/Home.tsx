@@ -6,6 +6,7 @@ import { CRYPTO, QUOTES } from '../home/content'
 import { FunFactCard } from '../home/FunFact'
 import { HomeBlock } from '../home/HomeBlock'
 import '../home/home.css'
+import { MeteoLine } from '../meteo/MeteoLine'
 import { toggle } from '../home/layout'
 import { useDragOrder } from '../home/useDragOrder'
 import { useHomeLayout } from '../home/useHomeLayout'
@@ -101,6 +102,7 @@ export function Home({ modules, extra, todo }: { modules: AppModule[]; extra?: R
       </header>
       <div className="page__head">
         <InfoLine />
+        <MeteoLine />
       </div>
       {!online && (
         <p className="banner" role="status">
