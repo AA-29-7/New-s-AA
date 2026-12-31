@@ -21,5 +21,8 @@ Modifier une phrase (on la supprime et on la réécrit), liste « en réserve »
 - Écartée : ses phrases seules. Avec 6 phrases, chacune reviendrait chaque semaine.
 
 ## Choix de construction
-- La liste est aussi gardée sur son téléphone, pour ne pas montrer une autre phrase le temps du chargement.
+- Le tour avance les jours « à elle » où l'appli est ouverte ; ajouter ou supprimer ne change pas la phrase
+  du jour, et une nouvelle phrase passe à son tour.
+- La ligne du jour est gardée sur son téléphone et le serveur est attendu avant d'en choisir une (3 s au
+  plus), pour qu'elle ne change pas sous les yeux.
 - 300 caractères au plus. Aucune règle, aucune dépendance, aucun fichier de `src/modules/` modifié.

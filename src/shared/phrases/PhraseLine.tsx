@@ -3,19 +3,16 @@ import { QUOTES } from '../home/content'
 import { dayIndex } from '../lib/dates'
 import { useToday } from '../lib/useToday'
 import { Sheet } from '../ui'
-import { lineOfDay } from './logic'
 import { usePhrases } from './usePhrases'
 import './phrases.css'
 
 /** La ligne d'info d'Alex ; la toucher ouvre « Mes phrases ». */
 export function PhraseLine() {
-  const { phrases, ready, add, remove } = usePhrases()
-  const day = dayIndex(useToday())
+  const { phrases, line, add, remove } = usePhrases(dayIndex(useToday()), QUOTES)
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
-  if (!ready) return null
+  if (!line) return null
 
-  const line = lineOfDay(day, phrases.map((p) => p.text), QUOTES)
   const said = `« ${line.text} »${line.author ? ` ${line.author}` : ''}`
   const submit = (e: FormEvent) => {
     e.preventDefault()
