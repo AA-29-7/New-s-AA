@@ -42,7 +42,7 @@ function InfoLine() {
   )
 }
 
-type Block = { id: string; label: string; node: ReactNode; resizable?: boolean }
+type Block = { id: string; label: string; node: ReactNode; resizable?: boolean; wide?: boolean; pinned?: boolean }
 
 function ModuleTile({ module: m }: { module: AppModule }) {
   const useSummary = m.useSummary ?? (() => m.summary)
@@ -71,7 +71,8 @@ export function Home({ modules, extra }: { modules: AppModule[]; extra?: ReactNo
   const online = useOnline()
   const blocks: Block[] = [
     { id: 'recap', label: 'Récaps', node: extra },
-    { id: 'quest', label: 'Quête du mois', node: <QuestCard /> },
+    // La quête se déplace mais ne se retire pas (charte §10) ; rectangle d'origine, carré au choix.
+    { id: 'quest', label: 'Quête du mois', node: <QuestCard />, resizable: true, wide: true, pinned: true },
     ...modules.flatMap((m) => (m.TodayCard ? [{ id: m.id, label: m.label, node: <m.TodayCard /> }] : [])),
     ...modules.filter((m) => !m.TodayCard).map((m) => ({ id: m.id, label: m.label, node: <ModuleTile module={m} />, resizable: true })),
     { id: 'fact', label: 'Fun fact', node: <FunFactCard /> },
@@ -132,10 +133,11 @@ export function Home({ modules, extra }: { modules: AppModule[]; extra?: ReactNo
                 key={id}
                 id={id}
                 label={block.label}
-                size={block.resizable ? (layout.band.includes(id) ? 'bande' : 'petit') : undefined}
+                // `band` : les blocs passés à l'autre taille que celle d'origine.
+                size={block.resizable ? (layout.band.includes(id) !== !!block.wide ? 'bande' : 'petit') : undefined}
                 editing={editing}
                 dragging={drag.dragging === id}
-                onRemove={() => save({ ...layout, hidden: toggle(layout.hidden, id) })}
+                onRemove={block.pinned ? undefined : () => save({ ...layout, hidden: toggle(layout.hidden, id) })}
                 onSize={() => save({ ...layout, band: toggle(layout.band, id) })}
                 handle={drag.handleProps(id)}
               >

@@ -35,6 +35,24 @@
 .hblock__body > .tile {
   flex: 1;
 }
+.hblock__body > .quest {
+  flex: 1;
+}
+/* Quête en carré : l'essentiel seulement ; le détail des jours reste sur le rectangle. */
+.hblock--petit .quest__head .meta,
+.hblock--petit .quest__days,
+.hblock--petit .quest__who {
+  display: none;
+}
+.hblock--petit .quest__main {
+  flex-wrap: wrap;
+}
+.hblock--petit .quest__main .row__body {
+  flex-basis: 100%;
+}
+.hblock--petit .quest .btn {
+  padding-inline: var(--space-2);
+}
 .hblock--bande .tile {
   flex-direction: row;
   align-items: center;

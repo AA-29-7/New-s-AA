@@ -7,10 +7,11 @@ Au questionnaire, Alex et Antoine veulent tous les deux déplacer et retirer les
 
 ## Ce qui est construit
 - « ✎ Modifier » en haut de l'accueil, puis « Terminé ».
-- Blocs déplaçables et retirables : récaps, quête, Aujourd'hui, Carnet, Journal, Menu, Bobine, fun fact.
+- Blocs déplaçables et retirables (sauf la quête) : récaps, quête, Aujourd'hui, Carnet, Journal, Menu, Bobine, fun fact.
   La salutation et la ligne d'info restent fixes.
 - En mode Modifier : les blocs tremblent, « − » retire, « + Ajouter » remet un bloc retiré, et les blocs
   sans contenu ce jour-là (quête, récaps) apparaissent quand même, avec leur nom.
+- La quête se déplace mais ne se retire pas. Elle est en rectangle, ou en carré au choix (demandé le 31/12).
 - Carnet, Journal, Menu, Bobine : **Petit** (demi-largeur) ou **Bande** (toute la largeur).
 - Réglage par personne, privé, synchronisé entre ses appareils.
 - Sans modification, l'accueil reste comme aujourd'hui sur téléphone.

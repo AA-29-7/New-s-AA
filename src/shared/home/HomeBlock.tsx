@@ -18,7 +18,7 @@ export function HomeBlock({
   size?: 'petit' | 'bande'
   editing: boolean
   dragging: boolean
-  onRemove: () => void
+  onRemove?: () => void
   onSize: () => void
   handle: ButtonHTMLAttributes<HTMLButtonElement>
   children: ReactNode
@@ -30,9 +30,11 @@ export function HomeBlock({
       </div>
       {editing && (
         <>
-          <button type="button" className="hblock__ctl hblock__remove" aria-label={`Retirer ${label}`} onClick={onRemove}>
-            −
-          </button>
+          {onRemove && (
+            <button type="button" className="hblock__ctl hblock__remove" aria-label={`Retirer ${label}`} onClick={onRemove}>
+              −
+            </button>
+          )}
           <div className="hblock__tools">
             {size && (
               <button type="button" className="hblock__ctl hblock__size" aria-label={`Taille de ${label} : ${size}. Changer`} onClick={onSize}>
