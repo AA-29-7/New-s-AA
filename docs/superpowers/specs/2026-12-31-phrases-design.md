@@ -16,7 +16,7 @@ Approuvé le 31 décembre 2026. Au questionnaire, Alex veut changer la citation 
 Modifier une phrase (on la supprime et on la réécrit), liste « en réserve » (écartée par Alex).
 
 ## Approches
-- **Retenue : les citations célèbres comblent les trous, un jour sur deux.** Une phrase ne revient pas trop vite.
+- **Retenue : les citations célèbres comblent les trous, un jour sur trois.** Une phrase ne revient pas trop vite.
 - Écartée : liste « en réserve » activable à la main. Plus de gestion.
 - Écartée : ses phrases seules. Avec 6 phrases, chacune reviendrait chaque semaine.
 
