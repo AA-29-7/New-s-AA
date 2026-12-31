@@ -27,7 +27,10 @@ export function useMeteo() {
     const again = () => document.visibilityState === 'visible' && setWake((n) => n + 1)
     document.addEventListener('visibilitychange', again)
     window.addEventListener('online', again)
+    // Appli laissée ouverte : on revérifie de temps en temps.
+    const timer = setInterval(again, 5 * 60 * 1000)
     return () => {
+      clearInterval(timer)
       document.removeEventListener('visibilitychange', again)
       window.removeEventListener('online', again)
     }
@@ -63,9 +66,11 @@ export function useMeteo() {
     () =>
       new Promise<boolean>((done) => {
         if (!navigator.geolocation) return done(false)
+        // Daté du toucher : une ville choisie pendant que le GPS cherche l'emporte.
+        const chosenAt = new Date().toISOString()
         navigator.geolocation.getCurrentPosition(
           ({ coords }) => {
-            setPosition({ name: 'Ma position', lat: roundCoord(coords.latitude), lon: roundCoord(coords.longitude), chosenAt: new Date().toISOString() })
+            setPosition({ name: 'Ma position', lat: roundCoord(coords.latitude), lon: roundCoord(coords.longitude), chosenAt })
             done(true)
           },
           () => done(false),

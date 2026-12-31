@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Sheet } from '../ui'
 import { parsePlaces, searchUrl } from './logic'
 
@@ -18,6 +18,14 @@ export function MeteoSheet({
   const [found, setFound] = useState<Found | 'offline' | null>(null)
   const [denied, setDenied] = useState(false)
   const [asking, setAsking] = useState(false)
+  // Faux dès que la fenêtre est fermée : une réponse tardive du GPS ne ferme pas la suivante.
+  const shown = useRef(true)
+  useEffect(() => {
+    shown.current = true
+    return () => {
+      shown.current = false
+    }
+  }, [])
 
   useEffect(() => {
     setFound(null)
@@ -40,6 +48,7 @@ export function MeteoSheet({
     setAsking(true)
     setDenied(false)
     const ok = await usePosition()
+    if (!shown.current) return
     setAsking(false)
     if (ok) onClose()
     else setDenied(true)

@@ -29,7 +29,7 @@ const placeKey = (p: Place) => `${p.lat},${p.lon}`
 
 export const forecastUrl = (p: Place) =>
   `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}` +
-  '&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2'
+  '&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=3'
 
 export const searchUrl = (q: string) =>
   `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=fr&format=json`
@@ -71,7 +71,7 @@ export function icon(code: number): string {
 
 const two = (n: number) => String(n).padStart(2, '0')
 
-/** Ce que la ligne peut dire sans mentir : « maintenant » le jour même, « demain » par sa date. */
+/** Ce que la ligne dit : la dernière valeur, datée si elle est vieille ; « demain » seulement par sa date. */
 export function describe(f: Forecast, today: string, now: Date): { now?: string; tomorrow?: string; stale?: string } {
   const at = new Date(f.at)
   const old = now.getTime() - at.getTime() >= HOURS_3
@@ -79,14 +79,14 @@ export function describe(f: Forecast, today: string, now: Date): { now?: string;
   next.setDate(next.getDate() + 1)
   const day = f.days.find((d) => d.date === isoDate(next))
   return {
-    now: !old || isoDate(at) === today ? `${f.now}° ${icon(f.nowCode)}` : undefined,
+    now: `${f.now}° ${icon(f.nowCode)}`,
     tomorrow: day ? `demain ${day.min}° / ${day.max}° ${icon(day.code)}` : undefined,
     stale: old ? `au ${two(at.getDate())}/${two(at.getMonth() + 1)} ${two(at.getHours())}:${two(at.getMinutes())}` : undefined,
   }
 }
 
 export const isFresh = (f: Forecast | null, place: Place, now: Date): boolean =>
-  !!f && f.place === placeKey(place) && now.getTime() - new Date(f.at).getTime() < HOURS_3
+  !!f && f.place === placeKey(place) && now.getTime() - new Date(f.at).getTime() < HOURS_3 && isoDate(new Date(f.at)) === isoDate(now)
 
 /** Vrai si la prévision gardée est bien celle de ce lieu. */
 export const isFor = (f: Forecast | null, place: Place): f is Forecast => !!f && f.place === placeKey(place)

@@ -22,7 +22,7 @@ suite('prévisions', () => {
   })
   it('une valeur de la veille ne ment pas sur « demain »', () => {
     const next = describe(f, '2027-01-01', new Date('2027-01-01T08:00:00'))
-    expect(next).toEqual({ now: undefined, tomorrow: undefined, stale: 'au 31/12 18:00' })
+    expect(next).toEqual({ now: '9° 🌧️', tomorrow: undefined, stale: 'au 31/12 18:00' })
     expect(describe(f, '2026-12-31', new Date('2026-12-31T23:00:00'))).toMatchObject({ now: '9° 🌧️', stale: 'au 31/12 18:00' })
   })
   it('fraîche : même lieu et moins de 3 h', () => {
@@ -30,6 +30,13 @@ suite('prévisions', () => {
     expect(isFresh(f, DEFAULT_PLACE, new Date('2026-12-31T21:30:00'))).toBe(false)
     expect(isFresh(f, { ...DEFAULT_PLACE, lat: 45.75 }, at)).toBe(false)
     expect(isFresh(null, DEFAULT_PLACE, at)).toBe(false)
+  })
+  it('après minuit, la valeur de la veille n’est plus fraîche', () => {
+    const late = parseForecast(json, DEFAULT_PLACE, new Date('2026-12-31T23:30:00'))
+    expect(isFresh(late, DEFAULT_PLACE, new Date('2027-01-01T00:30:00'))).toBe(false)
+  })
+  it('demande trois jours : « demain » reste connu le lendemain et pour une ville à l’ouest', () => {
+    expect(forecastUrl(DEFAULT_PLACE)).toContain('forecast_days=3')
   })
 })
 
