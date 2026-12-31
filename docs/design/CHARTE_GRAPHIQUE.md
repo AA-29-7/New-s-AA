@@ -302,7 +302,7 @@ La barre et la grille d'accueil acceptent un 5ᵉ ou 6ᵉ module sans redessin :
 
 ### Accueil
 
-Ordre : date et salutation, ligne d'info (citation d'Alex, cours crypto d'Antoine, en petit texte sans encadré), quête du QG, habitudes du jour, cartes modules, fun fact. L'accueil se modifie via un bouton « ✎ Modifier » (mode « tremblant » façon iPhone, boutons « − » pour retirer, « + Ajouter », tailles Petit / Large / Bande).
+Ordre : date et salutation, ligne d'info (citation d'Alex, cours crypto d'Antoine, en petit texte sans encadré), bloc « À faire » (ce qui attend une action, et ses propres trucs), quête du QG, habitudes du jour, cartes modules, fun fact. L'accueil se modifie via un bouton « ✎ Modifier » (mode « tremblant » façon iPhone, boutons « − » pour retirer, « + Ajouter », tailles Petit / Large / Bande).
 
 ## 10. Modules
 

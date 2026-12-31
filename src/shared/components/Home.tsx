@@ -65,11 +65,12 @@ function ModuleTile({ module: m }: { module: AppModule }) {
   )
 }
 
-export function Home({ modules, extra }: { modules: AppModule[]; extra?: ReactNode }) {
+export function Home({ modules, extra, todo }: { modules: AppModule[]; extra?: ReactNode; todo?: ReactNode }) {
   const { me } = usePerson()
   const { openProfile } = useShell()
   const online = useOnline()
   const blocks: Block[] = [
+    { id: 'todo', label: 'À faire', node: todo },
     { id: 'recap', label: 'Récaps', node: extra },
     // La quête se déplace mais ne se retire pas (charte §10) ; rectangle d'origine, carré au choix.
     { id: 'quest', label: 'Quête du mois', node: <QuestCard />, resizable: true, wide: true, pinned: true },
