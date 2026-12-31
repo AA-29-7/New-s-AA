@@ -65,8 +65,8 @@ export function Home({ modules, extra, todo }: { modules: AppModule[]; extra?: R
   const { openProfile } = useShell()
   const online = useOnline()
   const blocks: Block[] = [
-    { id: 'todo', label: 'À faire', node: todo },
-    { id: 'recap', label: 'Récaps', node: extra },
+    { id: 'todo', label: 'À faire', node: todo, resizable: true, wide: true },
+    { id: 'recap', label: 'Récaps', node: extra, resizable: true, wide: true },
     // La quête se déplace mais ne se retire pas (charte §10) ; rectangle d'origine, carré au choix.
     { id: 'quest', label: 'Quête du mois', node: <QuestCard />, resizable: true, wide: true, pinned: true },
     ...modules.flatMap((m) => (m.TodayCard ? [{ id: m.id, label: m.label, node: <m.TodayCard /> }] : [])),
