@@ -4,8 +4,8 @@ Approuvé le 31 décembre 2026. Au questionnaire, Alex veut changer la citation 
 
 ## Ce qui est construit
 - La citation d'Alex, sur l'accueil, se touche et ouvre « Mes phrases » : écrire, ajouter, supprimer.
-- **Un jour sur deux, une de ses phrases ; l'autre jour, une citation célèbre.** Ses phrases passent à
-  tour de rôle, dans l'ordre d'ajout (6 phrases : chacune revient tous les 12 jours).
+- **Deux jours sur trois, une de ses phrases ; le troisième, une citation célèbre** (choix d'Alex). Ses
+  phrases passent à tour de rôle, dans l'ordre d'ajout (6 phrases : chacune revient tous les 9 jours).
 - Sans phrase : les citations célèbres seules, comme aujourd'hui.
 - Ses phrases s'affichent sans auteur.
 - Privées : un document par phrase (`userPrefs/phrase_<uid>_…`). Jamais écrites dans le code (dépôt public).
