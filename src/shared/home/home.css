@@ -1,0 +1,75 @@
+/* Accueil en blocs. Téléphone : une colonne, deux « Petit » côte à côte. */
+.hgrid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+.hblock {
+  position: relative;
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.hblock--petit {
+  flex: 1 1 140px;
+}
+/* 16 px entre les blocs, 12 px entre deux rangées de cartes. */
+.hblock:not(.hblock--petit):not(:first-child) {
+  margin-top: var(--space-1);
+}
+.hblock:not(.hblock--petit):has(+ .hblock--petit) {
+  margin-bottom: var(--space-1);
+}
+.hblock__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+/* Rien à montrer ce jour-là (quête, récaps) : pas de trou. */
+.hblock:has(> .hblock__body:empty) {
+  display: none;
+}
+.hblock__body > .tile {
+  flex: 1;
+}
+.hblock--bande .tile {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 0;
+}
+.hblock--bande .tile__top {
+  gap: var(--space-2);
+}
+
+@media (min-width: 900px) {
+  .hgrid {
+    display: block;
+    columns: 2;
+    column-gap: var(--space-4);
+  }
+  .hblock {
+    display: inline-flex;
+    width: 100%;
+    margin-bottom: var(--space-4);
+    vertical-align: top;
+    break-inside: avoid;
+  }
+  .hblock:not(.hblock--petit):not(:first-child) {
+    margin-top: 0;
+  }
+  .hblock:not(.hblock--petit):has(+ .hblock--petit) {
+    margin-bottom: var(--space-4);
+  }
+  /* En colonnes, deux cartes voisines ne s'étirent pas : même hauteur minimale. */
+  .hblock--petit .tile {
+    min-height: 172px;
+  }
+  .hblock--petit {
+    width: calc(50% - var(--space-2));
+    margin-inline: var(--space-1);
+  }
+}

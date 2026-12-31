@@ -4,10 +4,12 @@ import type { AppModule } from '../../app/modules'
 import { DecoCorner } from '../deco/DecoCorner'
 import { CRYPTO, QUOTES } from '../home/content'
 import { FunFactCard } from '../home/FunFact'
+import '../home/home.css'
+import { useHomeLayout } from '../home/useHomeLayout'
 import { dayIndex, longDate } from '../lib/dates'
 import { nameOf, usePerson } from '../person'
 import { QuestCard } from '../quest/QuestCard'
-import { Avatar, Lock, Sticker, useOnline } from '../ui'
+import { Avatar, Lock, Sticker, cx, useOnline } from '../ui'
 import { useShell } from './AppShell'
 
 /** Ligne d'info sous la salutation : citation du jour (Alex) ou cours crypto (Antoine). */
@@ -37,6 +39,8 @@ function InfoLine() {
   )
 }
 
+type Block = { id: string; label: string; node: ReactNode; resizable?: boolean }
+
 function ModuleTile({ module: m }: { module: AppModule }) {
   const useSummary = m.useSummary ?? (() => m.summary)
   const summary = useSummary()
@@ -62,8 +66,15 @@ export function Home({ modules, extra }: { modules: AppModule[]; extra?: ReactNo
   const { me } = usePerson()
   const { openProfile } = useShell()
   const online = useOnline()
-  const today = modules.filter((m) => m.TodayCard)
-  const tiles = modules.filter((m) => !m.TodayCard)
+  const blocks: Block[] = [
+    { id: 'recap', label: 'Récaps', node: extra },
+    { id: 'quest', label: 'Quête du mois', node: <QuestCard /> },
+    ...modules.flatMap((m) => (m.TodayCard ? [{ id: m.id, label: m.label, node: <m.TodayCard /> }] : [])),
+    ...modules.filter((m) => !m.TodayCard).map((m) => ({ id: m.id, label: m.label, node: <ModuleTile module={m} />, resizable: true })),
+    { id: 'fact', label: 'Fun fact', node: <FunFactCard /> },
+  ]
+  const byId = new Map(blocks.map((b) => [b.id, b]))
+  const { layout } = useHomeLayout(blocks.map((b) => b.id))
 
   return (
     <div className="page home">
@@ -87,23 +98,18 @@ export function Home({ modules, extra }: { modules: AppModule[]; extra?: ReactNo
           Tes coches sont gardées sur le téléphone. Elles partiront au retour du réseau.
         </p>
       )}
-      <div className="grid-auto">
-        <div className="stack">
-          {extra}
-          <QuestCard />
-          {today.map((m) => {
-            const Card = m.TodayCard!
-            return <Card key={m.id} />
+      <div className="hgrid">
+        {layout.order
+          .filter((id) => !layout.hidden.includes(id))
+          .map((id) => {
+            const block = byId.get(id)!
+            const size = block.resizable ? (layout.band.includes(id) ? 'bande' : 'petit') : undefined
+            return (
+              <div key={id} className={cx('hblock', size && `hblock--${size}`)} data-id={id}>
+                <div className="hblock__body">{block.node}</div>
+              </div>
+            )
           })}
-        </div>
-        <div className="stack">
-          <div className="home__tiles">
-            {tiles.map((m) => (
-              <ModuleTile key={m.id} module={m} />
-            ))}
-          </div>
-          <FunFactCard />
-        </div>
       </div>
     </div>
   )
