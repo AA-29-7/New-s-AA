@@ -2,15 +2,16 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { AppModule } from '../../app/modules'
 import { DecoCorner } from '../deco/DecoCorner'
-import { CRYPTO, QUOTES } from '../home/content'
+import { CRYPTO } from '../home/content'
 import { FunFactCard } from '../home/FunFact'
 import { HomeBlock } from '../home/HomeBlock'
 import '../home/home.css'
 import { MeteoLine } from '../meteo/MeteoLine'
+import { PhraseLine } from '../phrases/PhraseLine'
 import { toggle } from '../home/layout'
 import { useDragOrder } from '../home/useDragOrder'
 import { useHomeLayout } from '../home/useHomeLayout'
-import { dayIndex, longDate } from '../lib/dates'
+import { longDate } from '../lib/dates'
 import { nameOf, usePerson } from '../person'
 import { QuestCard } from '../quest/QuestCard'
 import { Avatar, Lock, Sheet, Sticker, cx, useOnline } from '../ui'
@@ -19,14 +20,7 @@ import { useShell } from './AppShell'
 /** Ligne d'info sous la salutation : citation du jour (Alex) ou cours crypto (Antoine). */
 function InfoLine() {
   const { me } = usePerson()
-  if (me === 'alex') {
-    const [text, author] = QUOTES[dayIndex() % QUOTES.length]
-    return (
-      <p className="home__info">
-        « {text} » {author}
-      </p>
-    )
-  }
+  if (me === 'alex') return <PhraseLine />
   return (
     <p className="home__info">
       {CRYPTO.quotes.map((q) => (
