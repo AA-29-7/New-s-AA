@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Quest } from '../../src/shared/quest/quest'
-import { autoLines, visibleTodos, type Input } from '../../src/shared/todo/logic'
+import { autoLines, dinnerPlanned, visibleTodos, type Input } from '../../src/shared/todo/logic'
 
 const quiet: Input = { me: 'alex', day: 10, isLastDay: false, chooser: 'alex', quest: undefined, habitsLeft: 0, mealPlanned: true, recaps: [] }
 const quest = (over: Partial<Quest>): Quest => ({
@@ -44,6 +44,18 @@ describe('lignes « À faire »', () => {
     const lines = autoLines({ ...quiet, mealPlanned: false, recaps: [{ key: '2026-12', title: 'Le récap de décembre' }] })
     expect(lines.map((l) => l.id)).toEqual(['meal', 'recap-2026-12'])
     expect(lines[1]).toMatchObject({ label: 'Regarder le récap de décembre', to: '/recap/2026-12' })
+  })
+})
+
+describe('repas prévu : même règle que le Menu', () => {
+  const recipes = [{ id: 'r1' }]
+  it('recette existante ou plat écrit', () => {
+    expect(dinnerPlanned({ recipeId: 'r1', text: '' }, recipes)).toBe(true)
+    expect(dinnerPlanned({ recipeId: null, text: 'Soupe' }, recipes)).toBe(true)
+  })
+  it('rien, ou recette supprimée', () => {
+    expect(dinnerPlanned(undefined, recipes)).toBe(false)
+    expect(dinnerPlanned({ recipeId: 'disparue', text: '' }, recipes)).toBe(false)
   })
 })
 

@@ -9,7 +9,7 @@ import { isoDate } from '../shared/lib/dates'
 import { useToday } from '../shared/lib/useToday'
 import { usePerson } from '../shared/person'
 import { useQuests } from '../shared/quest/useQuests'
-import { autoLines } from '../shared/todo/logic'
+import { autoLines, dinnerPlanned } from '../shared/todo/logic'
 import { useTodos } from '../shared/todo/useTodos'
 import { CheckCircle, cx } from '../shared/ui'
 import '../shared/todo/todo.css'
@@ -49,7 +49,7 @@ export function TodoCard() {
     habitsLeft: habits.loading
       ? 0
       : todayHabits(habits.habits, habits.history, me, day, habits.today).filter((h) => !doneOn(h, habits.history[h.id] ?? {}, day, me)).length,
-    mealPlanned: menu.loading || !!(dinner?.recipeId || dinner?.text),
+    mealPlanned: menu.loading || dinnerPlanned(dinner, menu.recipes),
     recaps: entriesFor(today)
       .filter((p) => !isAway(p))
       .map((p) => ({ key: p.key, title: recapTitle(p) })),

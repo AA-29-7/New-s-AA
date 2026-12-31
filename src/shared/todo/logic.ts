@@ -38,6 +38,10 @@ export function autoLines({ me, day, isLastDay, chooser, quest, habitsLeft, meal
   return lines
 }
 
+/** Repas prévu comme le Menu l'entend : une recette supprimée ne compte plus. */
+export const dinnerPlanned = (meal: { recipeId: string | null; text: string } | undefined, recipes: { id: string }[]) =>
+  !!meal?.text || recipes.some((r) => r.id === meal?.recipeId)
+
 export type Todo = { id: string; text: string; doneOn: string | null; createdAt: string }
 
 /** Non faits, et faits aujourd'hui ; un document sans texte est ignoré. */
