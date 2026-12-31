@@ -26,6 +26,9 @@ un peu sur les deux. Ton léger, une pointe de chambrage.
   Depuis le récap, flèches vers les mois précédents. *(choix de Claude)*
 - Avant la fin du mois, le titre dit « jusqu'ici ». *(choix de Claude)*
 
+- Vu jusqu'à la dernière carte, un récap quitte l'accueil (sur ce téléphone, par personne). Vu avant la
+  fin du mois, il revient une fois terminé. Il reste accessible par « Nos récaps », dans le profil.
+
 ## Contenu
 Chapitre d'une personne (le mien puis celui de l'autre) :
 - habitudes perso : part réussie, plus longue série dans le mois, habitude la plus tenue,
