@@ -340,3 +340,7 @@ récompenses, univers (carte, animal, village).
 - Journal exclu : ni textes, ni humeurs, ni série.
 - Écarté : récap figé en base (déclencheur nécessaire) ; fabriqué à la main depuis l'export.
 - Conséquences : corriger une donnée ancienne change le récap de ce mois.
+
+## 2026-12-31 — Récaps : de l'accueil au profil
+- Décision : vu jusqu'au bout, un récap quitte l'accueil ; « Nos récaps » est dans le profil, sous les quêtes.
+- Écarté : synchroniser le « vu » entre appareils ; retirer la carte dès l'ouverture.
