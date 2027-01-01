@@ -99,6 +99,10 @@ describe('seenDate', () => {
     expect(seenDate({ seen: true }, rating('alex', { seen: false, seenOn: '2026-12-24' }), new Date(2027, 0, 1))).toBeUndefined()
   })
 
+  it('« vu » sans date demandé explicitement : aucune date n’est inventée', () => {
+    expect(seenDate({ seen: true, seenOn: null }, undefined, new Date(2027, 0, 1))).toBeNull()
+  })
+
   it('sans toucher à la coche, rien n’est ajouté', () => {
     expect(seenDate({ stars: 4 }, undefined, new Date(2027, 0, 1))).toBeUndefined()
   })

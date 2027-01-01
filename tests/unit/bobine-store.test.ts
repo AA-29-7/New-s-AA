@@ -41,4 +41,9 @@ describe('rate', () => {
     useBobine().rate(title, { seen: true, seenOn: '2026-11-02' })
     expect(sent()).toMatchObject({ seenOn: '2026-11-02' })
   })
+
+  it('« déjà vu » depuis la roue : enregistré sans date', () => {
+    useBobine().rate(title, { seen: true, seenOn: null })
+    expect(sent()).toMatchObject({ seen: true, seenOn: null })
+  })
 })

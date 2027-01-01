@@ -46,25 +46,29 @@ export function Result({
 
   return (
     <article className="card bobine__result" aria-live="polite">
-      {title.poster ? (
-        <img className="bobine__poster" src={`${POSTER}${title.poster}`} alt={`Affiche de ${title.name}`} width={342} height={513} />
-      ) : (
-        <Sticker emoji="🎬" color="coral" size={96} rotate={-6} />
-      )}
-      <h2 className="bobine__name">{title.name}</h2>
-      <p className="muted">{[title.year, duration(title), title.genres.join(', ')].filter(Boolean).join(' · ')}</p>
-      {title.providers.length > 0 ? (
-        <ul className="bobine__providers" aria-label="Disponible sur">
-          {title.providers.map((p) => (
-            <li key={p} className="tag">
-              {p}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="meta">Plateforme non précisée</p>
-      )}
-      {!loading && seen && <p className="tag tag--user">✓ Déjà vu</p>}
+      <div className="bobine__head">
+        {title.poster ? (
+          <img className="bobine__poster" src={`${POSTER}${title.poster}`} alt={`Affiche de ${title.name}`} width={342} height={513} />
+        ) : (
+          <Sticker emoji="🎬" color="coral" size={96} rotate={-6} />
+        )}
+        <div className="bobine__info">
+          <h2 className="bobine__name">{title.name}</h2>
+          <p className="muted">{[title.year, duration(title), title.genres.join(', ')].filter(Boolean).join(' · ')}</p>
+          {title.providers.length > 0 ? (
+            <ul className="bobine__providers" aria-label="Disponible sur">
+              {title.providers.map((p) => (
+                <li key={p} className="tag">
+                  {p}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="meta">Plateforme non précisée</p>
+          )}
+          {!loading && seen && <p className="tag tag--user">✓ Déjà vu</p>}
+        </div>
+      </div>
 
       <div className="bobine__actions">
         {loading ? (
@@ -83,7 +87,8 @@ export function Result({
               className="btn btn--secondary btn--block"
               disabled={!online}
               onClick={() => {
-                bobine.rate(title, { seen: true })
+                // Vu un jour, on ne sait pas quand : pas de date, la série n’est pas touchée.
+                bobine.rate(title, { seen: true, seenOn: null })
                 onReroll()
               }}
             >

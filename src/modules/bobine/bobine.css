@@ -14,7 +14,6 @@
   gap: var(--space-3);
 }
 .bobine__stage,
-.bobine__result,
 .bobine__message {
   align-items: center;
   text-align: center;
@@ -50,12 +49,20 @@
   animation: bobine-spin 0.8s linear infinite;
 }
 .bobine__wheel--stopping {
-  /* Même durée que STOP_MS dans screens/Wheel.tsx. */
-  animation: bobine-spin 1.4s cubic-bezier(0.2, 0.5, 0.4, 1) forwards;
+  /*
+   * Nom d'animation distinct, sinon le navigateur ne la relance pas. Même durée que STOP_MS
+   * (screens/Wheel.tsx) ; un tour dont la vitesse de départ prolonge celle de la rotation (1,75 × 360° en 1,4 s = 450°/s).
+   */
+  animation: bobine-stop 1.4s cubic-bezier(0.2, 0.35, 0.4, 1) forwards;
 }
 @keyframes bobine-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+@keyframes bobine-stop {
+  to {
+    transform: rotate(1turn);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -91,8 +98,22 @@
 .bobine__back {
   align-self: flex-start;
 }
+.bobine__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.bobine__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
 .bobine__poster {
-  width: min(160px, 45vw);
+  flex: none;
+  width: min(120px, 32vw);
   height: auto;
   aspect-ratio: 2 / 3;
   object-fit: cover;
@@ -109,16 +130,11 @@
 .bobine__providers {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.bobine__actions {
-  align-self: stretch;
-}
-
 .bobine__credits {
   gap: var(--space-1);
   text-align: center;

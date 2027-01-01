@@ -39,12 +39,15 @@ const THRESHOLDS = [1, 10, 25, 50]
 /** Paliers de titres vus déjà atteints. */
 export const badges = (count: number) => THRESHOLDS.filter((t) => count >= t)
 
-/** Date à écrire avec une modification de fiche ; `undefined` : on ne touche pas à celle qui existe. */
+/**
+ * Date à écrire avec une modification de fiche ; `undefined` : on ne touche pas à celle qui existe.
+ * `seenOn: null` passé explicitement veut dire « vu, sans date ».
+ */
 export function seenDate(
   patch: Partial<Pick<Rating, 'seen' | 'seenOn'>>,
   previous: Pick<Rating, 'seenOn'> | undefined,
   today: Date,
 ): string | null | undefined {
-  if (!patch.seen || patch.seenOn) return patch.seenOn
+  if (!patch.seen || patch.seenOn !== undefined) return patch.seenOn
   return previous?.seenOn ? undefined : isoDate(today)
 }
