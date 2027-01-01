@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest'
+import {
+  canActivate, levelOf, mergeImport, nextSteps, parseImport, points, progress, stalled, type Objective, type VisionStep,
+} from '../../src/modules/vision/logic'
+
+const step = (text: string, done = false, removed = false): VisionStep => ({ text, done, removed })
+const obj = (steps: Record<string, VisionStep> = {}, more: Partial<Objective> = {}): Objective => ({
+  id: 'a', name: 'A', domain: 'Sport', when: '', active: true, order: 0, steps, reward: '', touchedOn: '2027-03-01', ...more,
+})
+
+describe('avancement', () => {
+  it('ne compte pas une étape retirée', () => {
+    expect(progress(obj({ s1: step('a', true), s2: step('b'), s3: step('c', true, true) }))).toEqual({ done: 1, total: 2, ratio: 0.5 })
+  })
+  it('vient du lien quand il y en a un, sans dépasser 1 ni diviser par zéro', () => {
+    const o = obj({ s1: step('a') })
+    expect(progress(o, { done: 30, total: 24, steps: 0, habitChecks: 0 }).ratio).toBe(1)
+    expect(progress(o, { done: 0, total: 0, steps: 0, habitChecks: 0 }).ratio).toBe(0)
+  })
+  it('montre les prochaines étapes dans l’ordre', () => {
+    const o = obj({ s3: step('c'), s1: step('a', true), s2: step('b'), s4: step('d', false, true) })
+    expect(nextSteps(o, 2).map(([id]) => id)).toEqual(['s2', 's3'])
+  })
+})
+
+describe('points et niveaux', () => {
+  it('20 par étape, 5 par coche liée, 100 à la fin', () => {
+    expect(points([{ o: obj({ s1: step('a', true), s2: step('b', true) }) }])).toBe(40)
+    expect(points([{ o: obj({ s1: step('a', true) }), linked: { done: 3, total: 10, steps: 2, habitChecks: 4 } }])).toBe(60)
+    expect(points([{ o: obj({}, { finished: true }) }])).toBe(100)
+  })
+  it('change de niveau au seuil exact', () => {
+    expect(levelOf(199)).toEqual({ index: 0, next: 200 })
+    expect(levelOf(200)).toEqual({ index: 1, next: 500 })
+    expect(levelOf(1400)).toEqual({ index: 4, next: undefined })
+  })
+})
+
+describe('douceur et limites', () => {
+  it('relance après 14 jours sans avancée, jamais un objectif fini', () => {
+    expect(stalled(obj(), '2027-03-14')).toBe(false)
+    expect(stalled(obj(), '2027-03-15')).toBe(true)
+    expect(stalled(obj({}, { finished: true }), '2027-05-01')).toBe(false)
+  })
+  it('limite à trois objectifs en cours, les finis ne comptant pas', () => {
+    const three = [obj(), obj(), obj()]
+    expect(canActivate(three)).toBe(false)
+    expect(canActivate([obj(), obj(), obj({}, { finished: true })])).toBe(true)
+  })
+})
+
+const TEXT = `Mots: Calme, Joie, calme
+du texte ignoré
+- étape sans objectif
+#* Courir | Sport | mars
+- Première
+-  Deuxième
+# Lire | Moi
+#* Trois
+#* Quatre
+#* Cinq`
+
+describe('importer', () => {
+  it('lit les mots, les objectifs et les étapes, et ignore le reste', () => {
+    const p = parseImport(TEXT)
+    expect(p.words).toEqual(['Calme', 'Joie'])
+    expect(p.objectives[0]).toEqual({ name: 'Courir', domain: 'Sport', when: 'mars', active: true, steps: ['Première', 'Deuxième'] })
+    expect(p.objectives[1]).toEqual({ name: 'Lire', domain: 'Moi', when: '', active: false, steps: [] })
+    expect(p.objectives.map((o) => o.name)).toEqual(['Courir', 'Lire', 'Trois', 'Quatre', 'Cinq'])
+  })
+  it('n’ajoute pas de doublon au second collage et garde trois en cours au plus', () => {
+    const p = parseImport(TEXT)
+    const first = mergeImport([], [], 0, p)
+    expect(first.objectives.filter((o) => o.active).map((o) => o.name)).toEqual(['Courir', 'Trois', 'Quatre'])
+    const again = mergeImport(first.words, first.objectives.map((o) => o.name.toUpperCase()), 3, p)
+    expect(again).toEqual({ words: ['Calme', 'Joie'], objectives: [] })
+  })
+})
