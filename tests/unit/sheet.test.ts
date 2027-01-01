@@ -160,6 +160,7 @@ describe('nettoyage de la démonstration', () => {
     expect(hasOwnContent(seed('cph'), [], [{ index: 0, text: 'Un vrai souvenir' }], [])).toBe(true)
     expect(hasOwnContent(seed('cph'), [], [], [{ data: 'data:image/jpeg;base64,x' }])).toBe(true)
     expect(hasOwnContent({ ...seed('cph'), memory: 'Autre' }, [], [], [])).toBe(true)
+    expect(hasOwnContent({ ...seed('cph'), memories: { alex: 'Le port' } }, [], [], [])).toBe(true)
     expect(hasOwnContent(seed('lisbonne'), [], [], [], lisbonPrep())).toBe(false)
     const prep = lisbonPrep()
     prep.steps.find((x) => x.id === 'docs')!.proposals[0][2].v = 'Vraie réservation'

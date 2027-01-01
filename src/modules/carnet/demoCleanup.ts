@@ -32,6 +32,7 @@ export function hasOwnContent(
   const settings =
     !seed ||
     trip.memory !== seed.memory ||
+    Object.values(trip.memories ?? {}).some(Boolean) ||
     trip.pins.length !== seed.pins.length ||
     !!(trip.cover || trip.drive || trip.currency || trip.budgetSet || trip.settled || trip.state)
   const fresh = trip.id === 'lisbonne' ? lisbonPrep() : blankPrep(trip.id, trip.name)

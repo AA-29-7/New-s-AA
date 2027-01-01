@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { TripItinerary } from '../parts/TripItinerary'
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { Chip, OwnerDots, Sticker, cssVars, cx, useIsDesktop, useOnline, useToast } from '../../../shared/ui'
+import { Chip, OwnerDots, cssVars, cx, useIsDesktop, useOnline, useToast } from '../../../shared/ui'
 import { CATEGORIES } from '../data/demo'
 import { balance, balanceText, budgetBounds, budgetStatus, canPrepare, eur, isIdea, isPast, itineraryOf, totalOf, tripDays } from '../logic'
 import { CatDot, Gauge, OwnerTag, formatRange, useConfetti } from '../parts/bits'
@@ -12,10 +12,12 @@ import { ExpenseSheet } from '../parts/ExpenseSheet'
 import { ImportSheet } from '../parts/ImportSheet'
 import { Preparation } from '../parts/Preparation'
 import { Notebook } from '../parts/Notebook'
+import { Keepsake } from '../parts/Keepsake'
 import { Photos } from '../parts/Photos'
 import { TripActions } from '../parts/TripActions'
 import { TripCover } from '../parts/Photos'
 import { TripSheet } from '../parts/TripSheet'
+import { Souvenir } from '../parts/Souvenir'
 import { outstanding, overrun } from '../money'
 import { pickSection, tripSections, type Section } from '../sections'
 import { useCarnet } from '../store'
@@ -115,15 +117,7 @@ export function TripScreen() {
         </Link>
       )}
       {trip.comment && <p className="muted">{trip.comment}</p>}
-      {trip.memory && (
-        <div className="inset souvenir">
-          <Sticker emoji="💛" color="honey" size={34} rotate={-4} />
-          <div>
-            <div className="eyebrow">Souvenir préféré</div>
-            <p className="quote">« {trip.memory} »</p>
-          </div>
-        </div>
-      )}
+      <Souvenir key={trip.id} trip={trip} />
 
       {!desktop && (
         <div className="chips noscroll">
@@ -241,6 +235,8 @@ export function TripScreen() {
             <Photos trip={trip} canEdit={canEdit} />
             <hr className="sep" />
             <Notebook trip={trip} canEdit={canEdit} />
+            <hr className="sep" />
+            <Keepsake key={trip.id} trip={trip} />
           </section>
         )}
       </div>
