@@ -161,11 +161,10 @@ export function DiscoverScreen() {
                   <div className="ctitle">{o.destination}</div>
                   <div className="meta">{o.dates}</div>
                 </div>
-                <div className="offer__price">
-                  <strong>{price(o)}</strong>
-                  <span className="meta">{o.per}</span>
-                </div>
+                <strong className="offer__price">{price(o)}</strong>
               </div>
+              {/* Sous l'en-tête : un détail long à côté du prix écrasait la destination. */}
+              <p className="meta">{o.per}</p>
               {o.why && (
                 <p className="inset offer__why">
                   <strong>Pourquoi c'est intéressant :</strong> {o.why}
