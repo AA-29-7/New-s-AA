@@ -124,6 +124,14 @@ describe('relevé', () => {
   })
 })
 
+describe('date du relevé', () => {
+  it('refuse une date impossible', () => {
+    for (const date of ['2027-13-45', '2027-02-30']) {
+      expect(() => lireReleve(JSON.stringify({ ...releve, date }))).toThrow('date')
+    }
+  })
+})
+
 describe('scripts', () => {
   const dir = mkdtempSync(join(tmpdir(), 'fin-'))
   const dansDepot = 'releve-test-fictif.json'

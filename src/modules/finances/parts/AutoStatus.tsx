@@ -15,7 +15,7 @@ const MESSAGES = {
 export function AutoStatus({ f }: { f: Finances }) {
   const aujourdhui = isoDate(useToday())
   const { etat, releve, envoye } = f.auto
-  if (etat === 'inactif' || etat === 'chargement') return null
+  if (etat === 'inactif' || etat === 'chargement' || etat === 'dechiffrement') return null
 
   return (
     <div className="inset fin__wide" role="status">

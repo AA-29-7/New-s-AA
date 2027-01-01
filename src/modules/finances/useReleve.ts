@@ -3,7 +3,7 @@ import { ouvrir, type CleEnregistree, type Enveloppe } from './crypto'
 import { useCleLocale } from './keystore'
 import { lireReleve, type Releve } from './releve'
 
-export type EtatAuto = 'inactif' | 'chargement' | 'verrouille' | 'absent' | 'illisible' | 'ok'
+export type EtatAuto = 'inactif' | 'chargement' | 'dechiffrement' | 'verrouille' | 'absent' | 'illisible' | 'ok'
 
 /** Déchiffre le relevé en mémoire seulement : rien n'est écrit nulle part. */
 export function useReleve(uid: string, cle: CleEnregistree | undefined, enveloppe: Enveloppe | undefined) {
@@ -32,8 +32,8 @@ export function useReleve(uid: string, cle: CleEnregistree | undefined, envelopp
         ? 'verrouille'
         : !enveloppe
           ? 'absent'
-          : !lu
-            ? 'chargement'
+          : lu?.pour !== pour
+            ? 'dechiffrement'
             : lu.releve
               ? 'ok'
               : 'illisible'

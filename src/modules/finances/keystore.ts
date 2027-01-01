@@ -63,8 +63,12 @@ if (typeof indexedDB !== 'undefined') {
   onUserChange(async (user) => {
     const lue = courante ?? (await transaction<Gardee | undefined>('readonly', (t) => t.get('moi')).catch(() => undefined))
     if (lue && lue.uid === user?.uid) publier(lue)
+    // Rien à effacer : ne pas verrouiller les autres onglets, l'un d'eux est peut-être en train d'écrire la clé.
+    else if (user && !lue) publier(null)
     else await verrouiller()
   })
+} else {
+  courante = null
 }
 
 export function useCleLocale() {

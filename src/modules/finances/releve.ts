@@ -46,7 +46,8 @@ export function lireReleve(json: string): Releve {
   const r = objet(raw, 'un objet est attendu')
   if (r.version !== 1) throw refus('version')
   const date = texte(r.date, 'date')
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw refus('date')
+  const jour = new Date(date)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(jour.getTime()) || !jour.toISOString().startsWith(date)) throw refus('date')
   return {
     version: 1,
     date,
