@@ -358,6 +358,12 @@ récompenses, univers (carte, animal, village).
 - Écarté : récap plein écran sans fichier ; service vidéo en ligne (coût, photos envoyées à un tiers).
 - Limites : pas de musique ; l'écran doit rester allumé pendant la création (la durée de la vidéo).
 
+## 2027-01-01 — Accueil : cours crypto en direct
+- Décision : BTC, ETH et SOL en euros viennent de CoinGecko (sans clé), demandés par le téléphone à l'ouverture puis
+  toutes les 5 minutes tant que l'appli est affichée. La dernière valeur reste sur l'appareil, avec son heure.
+- Sans aucune valeur reçue, la ligne le dit ; aucun chiffre de maquette n'est affiché.
+- Gamification : aucune, la ligne est une information.
+
 ## 2027-01-01 — Bobine : sans import IMDb, TMDb filtré par abonnements, jeu
 - Décision : pas d'import d'une liste IMDb (il n'y en a pas). Remplace la reprise des identifiants IMDb prévue le
   2026-09-27 : les listes partent de zéro et se remplissent par la recherche ou la roue.

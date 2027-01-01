@@ -470,6 +470,10 @@ export const canRemember = (t: Trip, me: Person, today = new Date()) =>
 /** « Régénérer » ne sert que s'il reste une autre proposition pour une ligne non gardée. */
 export const canRegenerate = (step: Step) => step.kind === 'lines' && (step.proposals[step.selected] ?? []).some((l) => !l.locked && l.alts.length > 0)
 
+/** Ce qu'écrit la modification d'une page : le jour d'une note n'est posé qu'une fois. */
+export const pagePatch = (page: Pick<NotebookPage, 'day'>, index: number, daily: boolean, patch: Partial<NotebookPage>): Partial<NotebookPage> =>
+  daily && page.day === undefined ? { day: index + 1, ...patch } : patch
+
 /** La page où écrire la note du jour. Hors carnet par jour, elle ne réutilise jamais une page écrite à la main. */
 export function onsitePage(nb: Notebook, day: number): { daily: boolean; index: number; page: NotebookPage | undefined } {
   const daily = nb.mode === 'daily' || (!nb.mode && nb.pages.length === 0)

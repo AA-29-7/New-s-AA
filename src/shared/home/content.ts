@@ -13,23 +13,6 @@ export const QUOTES: [text: string, author: string][] = [
   ['Faites que votre rêve dévore votre vie afin que la vie ne dévore pas votre rêve.', 'attribué à Saint-Exupéry'],
 ]
 
-export interface CryptoQuote {
-  symbol: string
-  price: string
-  change: string
-  up: boolean
-}
-
-/** Dernière valeur connue du cours crypto (maquette). */
-export const CRYPTO: { quotes: CryptoQuote[]; updatedAt: string } = {
-  quotes: [
-    { symbol: 'BTC', price: '61 240 €', change: '2,4 %', up: true },
-    { symbol: 'ETH', price: '2 310 €', change: '1,1 %', up: false },
-    { symbol: 'SOL', price: '142 €', change: '4,8 %', up: true },
-  ],
-  updatedAt: '21:05',
-}
-
 export interface FunFact {
   emoji: string
   category: string

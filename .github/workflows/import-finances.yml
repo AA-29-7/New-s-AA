@@ -1,0 +1,51 @@
+# Dépose dans Firestore (préprod) le relevé chiffré `releve.enc.json` poussé sur `claude/finances`.
+# Les scripts viennent de `preprod`, et de `inbox/` seules les données sont lues. Mais ce fichier-ci est celui
+# de la branche poussée : qui peut écrire sur `claude/finances` peut le modifier, et atteindre la clé.
+# Dépôt et journaux publics : le relevé reste chiffré ici, la clé privée n'y vient jamais.
+name: Importer le relevé
+
+on:
+  push:
+    branches: [claude/finances]
+    paths: [releve.enc.json]
+
+concurrency:
+  group: import-finances
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: preprod
+
+      - uses: actions/checkout@v4
+        with:
+          path: inbox
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Identifiants Firebase
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-key.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-key.json" >> "$GITHUB_ENV"
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Importer le relevé
+        run: node scripts/import-finances.mjs inbox/releve.enc.json
+
+      - name: Supprimer la clé
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-key.json"

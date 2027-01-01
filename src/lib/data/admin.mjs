@@ -1,6 +1,6 @@
-// Accès serveur (clé de service, hors règles de sécurité) pour les imports automatiques (offres, menu).
-// Utilisé par scripts/import-offers.mjs et scripts/menu-sync.mjs seulement. Jamais importé par l'application.
-// Ne lit que les offres, les `userPrefs` et les collections du Menu du foyer.
+// Accès serveur (clé de service, hors règles de sécurité) pour les imports automatiques (offres, menu, finances).
+// Utilisé par les scripts d'import de `scripts/` seulement. Jamais importé par l'application.
+// Ne lit que les offres, les `userPrefs`, les collections du Menu du foyer et le relevé chiffré des finances.
 import { initializeApp } from 'firebase-admin/app'
 import { FieldValue, getFirestore } from 'firebase-admin/firestore'
 
@@ -47,5 +47,26 @@ export async function openMenu(projectId, hid) {
       for (const { id, ingredients } of complete) batch.update(db.collection('menuRecipes').doc(id), { ingredients, updatedAt: now })
       await batch.commit()
     },
+  }
+}
+
+/** Relevé chiffré de « Mes finances » : écrit au nom de la personne « antoine » du foyer, sans le déchiffrer. */
+export async function openFinances(projectId, hid) {
+  const db = getFirestore(initializeApp({ projectId }))
+  const foyer = (await db.collection('households').doc(hid).get()).data() ?? {}
+  const uid = Object.entries(foyer.people ?? {}).find(
+    ([id, v]) => foyer.members?.[id] === 'member' && String(v).trim().toLowerCase() === 'antoine',
+  )?.[0]
+  if (!uid) throw new Error('Personne introuvable dans le foyer.')
+  const ref = db.collection('financeDocs').doc(`${uid}_releve`)
+  return {
+    /** Renvoie faux si une enveloppe au moins aussi récente est déjà là. */
+    deposer: (enveloppe) =>
+      db.runTransaction(async (tx) => {
+        const actuelle = (await tx.get(ref)).data()?.enveloppe?.envoye
+        if (actuelle && actuelle >= enveloppe.envoye) return false
+        tx.set(ref, { hid, ownerId: uid, visibility: 'private', enveloppe, updatedAt: FieldValue.serverTimestamp() })
+        return true
+      }),
   }
 }

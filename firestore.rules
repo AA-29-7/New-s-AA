@@ -18,8 +18,16 @@ service cloud.firestore {
         'trips', 'tripPhotos', 'tripExpenses', 'tripNotes', 'tripPreps', 'tripOffers',
         'films', 'filmRatings',
         'menuRecipes', 'menuMeals', 'menuShopping', 'menuIdeas', 'menuSettings',
-        'userPrefs', 'userStyle'
+        'userPrefs', 'userStyle',
+        'financeDocs', 'vision', 'visionPhotos'
       ];
+    }
+
+    // « Mes finances » : réservé au membre du foyer associé à « antoine » dans `households/<hid>.people`.
+    function isAntoine(hid) {
+      return isMember(hid)
+        && get(/databases/$(database)/documents/households/$(hid)).data
+             .get('people', {}).get(request.auth.uid, '').trim().lower() == 'antoine';
     }
 
     // Qui peut modifier ou supprimer un document existant :
@@ -88,6 +96,8 @@ service cloud.firestore {
       // resource == null : lecture d'un document inexistant (ex. supprimé par l'autre), renvoie "introuvable".
       allow read: if isModuleCol(col)
         && signedIn()
+        // Finances : un document inexistant est refusé à tous (son foyer est inconnu).
+        && (col != 'financeDocs' || (resource != null && isAntoine(resource.data.hid)))
         && (resource == null
             || (isMember(resource.data.hid)
                 && (resource.data.visibility == 'household' || resource.data.ownerId == request.auth.uid)));
@@ -106,8 +116,14 @@ service cloud.firestore {
         && (col != 'habitBingos' || habitBingoOk(docId))
         && (col != 'films' || filmOk(docId))
         && (col != 'filmRatings' || filmRatingOk(docId))
-        // Préférences : toujours privées, propriétaire = la personne
-        && (col != 'userPrefs'
+        // Finances : toujours privées, à la personne, sous un identifiant à son nom.
+        && (col != 'financeDocs'
+            || (isAntoine(request.resource.data.hid)
+                && request.resource.data.visibility == 'private'
+                && request.resource.data.ownerId == request.auth.uid
+                && docId.matches(request.auth.uid + '_.+')))
+        // Préférences et Vision : toujours privées, propriétaire = la personne
+        && (!(col in ['userPrefs', 'vision', 'visionPhotos'])
             || (request.resource.data.visibility == 'private' && request.resource.data.ownerId == request.auth.uid))
         // Déco : un document par personne, à son nom, lisible par les deux.
         && (col != 'userStyle'
@@ -120,6 +136,7 @@ service cloud.firestore {
         && request.resource.data.hid == resource.data.hid
         && request.resource.data.ownerId == resource.data.ownerId
         && request.resource.data.visibility == resource.data.visibility
+        && (col != 'financeDocs' || isAntoine(resource.data.hid))
         && (col != 'habitChecks' || habitCheckOk(docId))
         && (col != 'habitBingos' || habitBingoOk(docId))
         && (col != 'films' || filmOk(docId))
@@ -128,6 +145,7 @@ service cloud.firestore {
       // Les habitudes s'archivent, elles ne se suppriment pas.
       allow delete: if isModuleCol(col)
         && col != 'habits'
+        && (col != 'financeDocs' || isAntoine(resource.data.hid))
         && canWrite(resource);
     }
   }

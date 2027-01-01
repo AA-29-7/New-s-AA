@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { AppModule } from '../../app/modules'
+import { CoursLine } from '../cours/CoursLine'
 import { DecoCorner } from '../deco/DecoCorner'
-import { CRYPTO } from '../home/content'
 import { FunFactCard } from '../home/FunFact'
 import { HomeBlock } from '../home/HomeBlock'
 import '../home/home.css'
@@ -20,21 +20,7 @@ import { useShell } from './AppShell'
 /** Ligne d'info sous la salutation : citation du jour (Alex) ou cours crypto (Antoine). */
 function InfoLine() {
   const { me } = usePerson()
-  if (me === 'alex') return <PhraseLine />
-  return (
-    <p className="home__info">
-      {CRYPTO.quotes.map((q) => (
-        <span key={q.symbol} className="home__quote">
-          {q.symbol} {q.price}{' '}
-          <span className={q.up ? 'gain' : 'loss'}>
-            {q.up ? '▲' : '▼'} {q.change}
-          </span>
-          <span aria-hidden="true"> · </span>
-        </span>
-      ))}
-      <span className="home__quote">mis à jour {CRYPTO.updatedAt}</span>
-    </p>
-  )
+  return me === 'alex' ? <PhraseLine /> : <CoursLine />
 }
 
 type Block = { id: string; label: string; node: ReactNode; resizable?: boolean; wide?: boolean; pinned?: boolean }
@@ -120,7 +106,7 @@ export function Home({ modules, extra, todo }: { modules: AppModule[]; extra?: R
           </button>
         )}
       </div>
-      <div className="hgrid">
+      <div className="home-grid">
         {(ready ? drag.order : [])
           .filter((id) => !layout.hidden.includes(id))
           .map((id) => {

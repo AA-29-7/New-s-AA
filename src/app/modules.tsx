@@ -1,9 +1,12 @@
 import type { ComponentType } from 'react'
 import { BOBINE_NAV, BobineModule, useBobineSummary } from '../modules/bobine'
 import { CARNET_NAV, CarnetModule, useCarnetSummary } from '../modules/carnet'
+import { FINANCES_NAV, FinancesModule } from '../modules/finances'
 import { HABITS_NAV, HabitsModule, HabitsTodayCard, habitsSeeder, useHabitsSummary } from '../modules/habitudes'
 import { JOURNAL_NAV, JournalModule, useJournalSummary } from '../modules/journal'
 import { MENU_NAV, MenuModule, useMenuSummary } from '../modules/menu'
+import { useVisionSummary, VisionModule } from '../modules/vision'
+import type { PersonId } from '../lib/data'
 import type { DemoSeeder } from '../shared/seed/DemoSeed'
 import type { StickerColor } from '../shared/ui'
 
@@ -39,8 +42,10 @@ export interface AppModule {
   rotate: number
   /** Page du module ; remplacer l'écran « bientôt » lorsque le module est livré. */
   component: ComponentType
-  /** Module privé : signalé par un cadenas (Journal). */
+  /** Module privé : signalé par un cadenas (Journal, Vision). */
   private?: boolean
+  /** Module réservé à une personne : invisible et inaccessible pour l'autre. */
+  only?: PersonId
   /** Texte de la carte du module sur l'accueil. */
   summary: ModuleSummary
   /** Variante dynamique de `summary`, fournie par le module (hook React). */
@@ -103,6 +108,32 @@ export const modules: AppModule[] = [
     subnav: [...MENU_NAV],
   },
   {
+    id: 'vision',
+    label: 'Vision',
+    emoji: '🌟',
+    color: 'rose',
+    rotate: 5,
+    private: true,
+    only: 'alex',
+    component: VisionModule,
+    summary: { title: 'Ma vision' },
+    useSummary: useVisionSummary,
+  },
+  {
+    id: 'finances',
+    label: 'Mes finances',
+    navLabel: 'Finances',
+    emoji: '💶',
+    color: 'sage',
+    rotate: 3,
+    private: true,
+    only: 'antoine',
+    component: FinancesModule,
+    // Texte neutre et fixe : l'accueil ne lit rien et n'affiche jamais de montant.
+    summary: { title: 'Mon plan' },
+    subnav: [...FINANCES_NAV],
+  },
+  {
     id: 'bobine',
     label: 'Bobine',
     emoji: '🎬',
@@ -114,6 +145,9 @@ export const modules: AppModule[] = [
     subnav: [...BOBINE_NAV],
   },
 ]
+
+/** Les modules visibles par une personne : seule liste à donner aux routes, à la coque et à l'accueil. */
+export const modulesFor = (person: PersonId) => modules.filter((m) => !m.only || m.only === person)
 
 /** Modules épinglés dans la barre basse mobile (les autres sont sous « Tout »). */
 export const PINNED_MODULES = ['habitudes', 'carnet', 'journal']
