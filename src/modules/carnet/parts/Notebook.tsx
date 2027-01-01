@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { nameOf } from '../../../shared/person'
 import { Chip, DraftInput, DraftTextarea, Segment, Sheet, Sticker, cx } from '../../../shared/ui'
-import { nextPageIndex, pageAt, tripDays } from '../logic'
+import { nextPageIndex, pageAt, pagePatch, tripDays } from '../logic'
 import { useCarnet, useTripPhotos } from '../store'
 import type { NotebookPage, Trip } from '../types'
 import { PhotoTile, useAddPhotos } from './Photos'
@@ -83,7 +83,7 @@ export function Notebook({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
   const index = Math.min(current, Math.max(pages.length - 1, 0))
   const page = pages[index] ?? blankPage()
   /** N'écrit que le champ modifié : une modification de l'autre sur un autre champ ne s'écrase pas. */
-  const edit = (patch: Partial<NotebookPage>) => carnet.savePage(trip.id, page.index ?? index, daily ? { day: (page.index ?? index) + 1, ...patch } : patch, page)
+  const edit = (patch: Partial<NotebookPage>) => carnet.savePage(trip.id, page.index ?? index, pagePatch(page, page.index ?? index, daily, patch), page)
   const go = (i: number) => {
     setFlip((f) => ({ n: f.n + 1, dir: i > index ? 'next' : 'prev' }))
     setCurrent(i)

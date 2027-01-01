@@ -123,10 +123,13 @@ export function safeLink(s: unknown): string {
   }
 }
 
+/** Lien donné par une personne : `http` passe en `https` au lieu d'être effacé. */
+export const typedLink = (s: string) => safeLink(s.trim().replace(/^http:/i, 'https:'))
+
 /** Partage reçu : `lien` (raccourci iPhone) ou adresse noyée dans `texte` (Android). */
 export function linkFromShare(params: URLSearchParams): { link: string; name: string } {
   const found = [params.get('lien'), params.get('texte')]
-    .map((v) => safeLink(/https:\/\/\S+/.exec(v ?? '')?.[0]))
+    .map((v) => typedLink(/https?:\/\/\S+/i.exec(v ?? '')?.[0] ?? ''))
     .find(Boolean)
   return { link: found ?? '', name: (params.get('nom') ?? params.get('titre') ?? '').trim() }
 }
