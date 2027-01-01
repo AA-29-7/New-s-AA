@@ -1,4 +1,8 @@
 // Règles de « Mes finances » : réservé à la personne « antoine » du foyer. Chiffres fictifs.
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import {
@@ -9,6 +13,7 @@ import { makeRepo } from '../src/lib/data/repo-core'
 import type { BaseDoc } from '../src/lib/data/types'
 import type { FinanceDoc, Plan } from '../src/modules/finances/types'
 import { financeWrites } from '../src/modules/finances/writes'
+import { creerCle, sceller } from '../src/modules/finances/crypto'
 
 const [HOST, PORT] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':')
 const PROJECT = 'demo-finances'
@@ -158,5 +163,53 @@ describe('écritures du module', () => {
     expect(await repo.get(`${ANTOINE}_plan`)).toMatchObject(suivant)
     expect((await repo.get(`${ANTOINE}_plan`))!.reperes).toEqual([])
     expect((await repo.get(`${ANTOINE}_suivi`))!.faites).toEqual(['a1'])
+  })
+})
+
+describe('import automatique', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fin-'))
+  const importer = (contenu: string) => {
+    const chemin = join(dir, 'releve.enc.json')
+    writeFileSync(chemin, contenu)
+    const r = spawnSync(process.execPath, ['scripts/import-finances.mjs', chemin], {
+      env: { PATH: process.env.PATH!, FIREBASE_PROJECT: PROJECT, HID, FIRESTORE_EMULATOR_HOST: `${HOST}:${PORT}` },
+      encoding: 'utf8',
+    })
+    return { code: r.status, sortie: (r.stdout + r.stderr).trim() }
+  }
+  const releveId = `${ANTOINE}_releve`
+
+  it('écrit un relevé privé qu’Antoine lit et qu’Alex ne peut pas lire', async () => {
+    await household('  Antoine ')
+    const { publique } = await creerCle('phrase fictive de test')
+    const enveloppe = await sceller('{}', publique, '2000-01-02T00:00:00.000Z')
+    expect(importer(JSON.stringify(enveloppe))).toEqual({ code: 0, sortie: 'Relevé importé' })
+    const lu = (await repoAs(ANTOINE).list()).find((d) => d.id === releveId)
+    expect(lu).toMatchObject({ hid: HID, ownerId: ANTOINE, visibility: 'private', enveloppe })
+    await expect(getDoc(doc(clientAs(ALEX), 'financeDocs', releveId))).rejects.toMatchObject(denied)
+  })
+
+  it('une enveloppe plus ancienne n’écrase pas la récente', async () => {
+    const { publique } = await creerCle('phrase fictive de test')
+    const recente = await sceller('{}', publique, '2000-01-05T00:00:00.000Z')
+    const vieille = await sceller('{}', publique, '2000-01-01T00:00:00.000Z')
+    expect(importer(JSON.stringify(recente)).code).toBe(0)
+    expect(importer(JSON.stringify(vieille))).toEqual({ code: 0, sortie: 'Enveloppe plus ancienne : ignorée.' })
+    expect((await repoAs(ANTOINE).get(releveId))).toMatchObject({ enveloppe: recente })
+  })
+
+  it('refuse une enveloppe datée dans le futur', async () => {
+    const { publique } = await creerCle('phrase fictive de test')
+    expect(importer(JSON.stringify(await sceller('{}', publique, '2999-01-01T00:00:00.000Z'))).code).toBe(1)
+  })
+
+  it('la clé est refusée à Alex, en lecture comme en écriture', async () => {
+    const cle = await creerCle('phrase fictive de test')
+    const repo = makeRepo(clientAs(ANTOINE))<FinanceDoc>('financeDocs', { hid: HID, uid: ANTOINE })
+    await financeWrites(repo, ANTOINE).setCle(cle)
+    expect(await repo.get(`${ANTOINE}_cle`)).toMatchObject({ cle, visibility: 'private' })
+    const ref = doc(clientAs(ALEX), 'financeDocs', `${ANTOINE}_cle`)
+    await expect(getDoc(ref)).rejects.toMatchObject(denied)
+    await expect(setDoc(ref, { hid: HID, ownerId: ALEX, visibility: 'private', cle })).rejects.toMatchObject(denied)
   })
 })

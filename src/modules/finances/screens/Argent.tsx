@@ -3,8 +3,10 @@ import { ProgressBar } from '../../../shared/ui'
 import { dateLongue, euros, pourcent } from '../format'
 import { objectifMatelas, projection, revenuPassif, saisi, sommeMensuelle, TAUX_ACTIONS, TAUX_LIVRETS } from '../logic'
 import { Amount } from '../parts/Amount'
+import { AutoStatus } from '../parts/AutoStatus'
 import { Chart } from '../parts/Chart'
 import { Frame } from '../parts/Frame'
+import { CHAMPS_RELEVE, type ChampReleve } from '../releve'
 import type { Finances } from '../store'
 import type { Montant } from '../types'
 
@@ -39,7 +41,7 @@ function Cushion({ f }: { f: Finances }) {
 }
 
 function Accounts({ f }: { f: Finances }) {
-  const comptes = f.plan?.comptes
+  const comptes = f.comptes
   if (!comptes?.groupes.length) return null
   return (
     <section className="card stack stack--sm">
@@ -120,9 +122,19 @@ function Amounts({ f }: { f: Finances }) {
     <details className="card fin__fold" open={open}>
       <summary className="row__title">Mes montants</summary>
       <div className="stack fin__group">
-        {CHAMPS.map(({ champ, ...props }) => (
-          <Amount key={champ} {...props} value={f.reglages[champ]} onCommit={(v) => f.setMontant(champ, v)} />
-        ))}
+        {CHAMPS.map(({ champ, ...props }) => {
+          const auto = (CHAMPS_RELEVE as readonly string[]).includes(champ) ? (champ as ChampReleve) : null
+          return (
+            <Amount
+              key={champ}
+              {...props}
+              value={f.reglages[champ]}
+              onCommit={(v) => f.setMontant(champ, v)}
+              duReleve={!!auto && f.duReleve.includes(auto)}
+              onRevenir={auto && f.remplaces.includes(auto) ? () => f.setMontant(champ, null) : undefined}
+            />
+          )
+        })}
       </div>
     </details>
   )
@@ -133,6 +145,7 @@ export function ArgentScreen() {
     <Frame title="Mon argent">
       {(f) => (
         <div className="grid-auto">
+          <AutoStatus f={f} />
           <Amounts f={f} />
           <div className="stack">
             <Projection f={f} />

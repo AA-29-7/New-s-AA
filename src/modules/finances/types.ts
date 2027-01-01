@@ -1,4 +1,5 @@
 import type { BaseDoc } from '../../lib/data/types'
+import type { CleEnregistree, Enveloppe } from './crypto'
 
 export type Choix = 'louer' | 'vivre'
 export type Montant = 'revenu' | 'part' | 'livrets' | 'actions' | 'depenses' | 'loyer' | 'prix' | 'apport' | 'loyerPercu'
@@ -27,4 +28,7 @@ export interface Plan {
 /** Document `<uid>_suivi`. */
 export interface Suivi { faites?: string[]; mois?: string[] }
 
-export type FinanceDoc = BaseDoc & Reglages & Partial<Plan> & Suivi
+/** Documents `<uid>_cle` et `<uid>_releve`. */
+export interface Auto { cle?: CleEnregistree; enveloppe?: Enveloppe }
+
+export type FinanceDoc = BaseDoc & Reglages & Partial<Plan> & Suivi & Auto

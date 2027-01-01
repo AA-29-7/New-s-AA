@@ -16,10 +16,14 @@ interface Props {
   max: number
   step: number
   onCommit: (v: number | null) => void
+  /** La valeur affichée vient du relevé automatique. */
+  duReleve?: boolean
+  /** Présent quand une saisie à la main remplace une valeur du relevé. */
+  onRevenir?: () => void
 }
 
 /** Un montant : saisie au clavier et curseur. Vide tant qu'il n'est pas saisi. */
-export function Amount({ label, unit, value, max, step, onCommit }: Props) {
+export function Amount({ label, unit, value, max, step, onCommit, duReleve, onRevenir }: Props) {
   const id = useId()
   const plafond = unit === '%' ? 100 : Number.MAX_SAFE_INTEGER
   const d = useDraft(saisi(value) ? String(value).replace('.', ',') : '', (t) => onCommit(lire(t, plafond)))
@@ -30,7 +34,7 @@ export function Amount({ label, unit, value, max, step, onCommit }: Props) {
         <label htmlFor={id} className="row__title">
           {label} ({unit})
         </label>
-        {n === null && <span className="tag">à compléter</span>}
+        {n === null ? <span className="tag">à compléter</span> : duReleve && <span className="tag">du relevé</span>}
       </div>
       <input
         id={id}
@@ -51,6 +55,11 @@ export function Amount({ label, unit, value, max, step, onCommit }: Props) {
         value={n ?? 0}
         onChange={(e) => d.onChange(e.target.value)}
       />
+      {onRevenir && (
+        <button type="button" className="btn btn--text fin__start" onClick={onRevenir}>
+          Revenir au relevé
+        </button>
+      )}
     </div>
   )
 }
