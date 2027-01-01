@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createTmdb, TmdbError } from '../../src/modules/bobine/tmdb'
 
 const providers = {
@@ -9,7 +9,8 @@ const providers = {
     { provider_id: 350, provider_name: 'Apple TV+' },
     { provider_id: 1899, provider_name: 'Max' },
     { provider_id: 119, provider_name: 'Amazon Prime Video' },
-    { provider_id: 2, provider_name: 'Apple TV Store' },
+    { provider_id: 2, provider_name: 'Apple TV' },
+    { provider_id: 3, provider_name: 'Apple TV Store' },
   ],
 }
 const movie = (id: number) => ({ id, title: `Film ${id}`, poster_path: `/${id}.jpg`, release_date: '1999-03-31' })
@@ -24,8 +25,23 @@ function fake(answer: (url: URL) => unknown, status = 200) {
   }) as typeof fetch
   return { fetcher, calls }
 }
-const catalogue = (discover: (page: number) => unknown) => (url: URL) =>
-  url.pathname.includes('/watch/providers/') ? providers : discover(Number(url.searchParams.get('page')))
+const netflix = { provider_id: 8, provider_name: 'Netflix' }
+const sheet = (id: number, extra: object = {}) => ({
+  ...movie(id),
+  runtime: 80,
+  genres: [],
+  'watch/providers': { results: { FR: { flatrate: [netflix] } } },
+  ...extra,
+})
+const catalogue =
+  (discover: (page: number) => unknown, details: (id: number) => unknown = sheet) =>
+  (url: URL) => {
+    if (url.pathname.includes('/watch/providers/')) return providers
+    if (url.pathname.includes('/discover/')) return discover(Number(url.searchParams.get('page')))
+    return details(Number(url.pathname.split('/').pop()))
+  }
+const onePage = (...ids: number[]) => () => ({ total_pages: 1, results: ids.map(movie) })
+const sheets = (calls: Call[]) => calls.filter((c) => /\/3\/(movie|tv)\/\d+$/.test(c.url.pathname))
 const discovers = (calls: Call[]) => calls.filter((c) => c.url.pathname.includes('/discover/'))
 const filters = { kind: 'movie' as const, maxMinutes: 90, genreId: 35 }
 const reason = (r: string) => expect.objectContaining({ name: 'TmdbError', reason: r })
@@ -43,7 +59,10 @@ describe('draw', () => {
   it('draw filtre par abonnement', async () => {
     const { fetcher, calls } = fake(catalogue(() => ({ total_pages: 1, results: [movie(603)] })))
     const title = await createTmdb('k', fetcher).draw(filters)
-    expect(title).toEqual({ kind: 'movie', tmdbId: 603, name: 'Film 603', poster: '/603.jpg', year: '1999' })
+    expect(title).toEqual({
+      kind: 'movie', tmdbId: 603, name: 'Film 603', poster: '/603.jpg', year: '1999',
+      minutes: 80, genres: [], providers: ['Netflix'],
+    })
     const url = discovers(calls)[0].url
     expect(url.pathname).toBe('/3/discover/movie')
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
@@ -52,6 +71,7 @@ describe('draw', () => {
       with_watch_monetization_types: 'flatrate',
       with_watch_providers: '8|337|381|350|1899|119',
       'with_runtime.lte': '90',
+      'with_runtime.gte': '1',
       with_genres: '35',
     })
   })
@@ -60,6 +80,7 @@ describe('draw', () => {
     await createTmdb('k', fetcher).draw({ kind: 'movie', maxMinutes: null, genreId: null })
     const params = discovers(calls)[0].url.searchParams
     expect(params.has('with_runtime.lte')).toBe(false)
+    expect(params.has('with_runtime.gte')).toBe(false)
     expect(params.has('with_genres')).toBe(false)
   })
   it('tire une page puis un titre au hasard', async () => {
@@ -85,6 +106,53 @@ describe('draw', () => {
   })
 })
 
+describe('draw : vérification de la fiche', () => {
+  const draw = (discover: (page: number) => unknown, details: (id: number) => unknown, extra = filters) => {
+    const { fetcher, calls } = fake(catalogue(discover, details))
+    return { title: createTmdb('k', fetcher, () => 0).draw(extra), calls }
+  }
+  const noProvider = { 'watch/providers': { results: { FR: { rent: [netflix] } } } }
+  const store = { 'watch/providers': { results: { FR: { flatrate: [{ provider_id: 2, provider_name: 'Apple TV' }] } } } }
+
+  it('écarte un titre sans abonnement, y compris la boutique Apple TV', async () => {
+    const { title, calls } = draw(onePage(1, 2, 3), (id) => sheet(id, id === 1 ? noProvider : id === 2 ? store : {}))
+    expect((await title)?.tmdbId).toBe(3)
+    expect(sheets(calls)).toHaveLength(3)
+  })
+  it('garde Apple TV+ (identifiant 350) même renommé « Apple TV »', async () => {
+    const apple = { 'watch/providers': { results: { FR: { flatrate: [{ provider_id: 350, provider_name: 'Apple TV' }] } } } }
+    const { title } = draw(onePage(1), (id) => sheet(id, apple))
+    expect((await title)?.providers).toEqual(['Apple TV'])
+  })
+  it('écarte une durée inconnue ou trop longue quand un maximum est fixé', async () => {
+    const { title } = draw(onePage(1, 2, 3), (id) => sheet(id, { runtime: id === 1 ? null : id === 2 ? 91 : 90 }))
+    expect((await title)?.tmdbId).toBe(3)
+  })
+  it('vaut aussi pour les séries (durée d’un épisode)', async () => {
+    const { title } = draw(
+      onePage(1, 2),
+      (id) => sheet(id, { episode_run_time: id === 1 ? [] : [25] }),
+      { kind: 'tv' as never, maxMinutes: 30 as never, genreId: null as never },
+    )
+    expect((await title)?.tmdbId).toBe(2)
+  })
+  it('sans maximum, une durée inconnue est acceptée', async () => {
+    const { title } = draw(onePage(1), (id) => sheet(id, { runtime: null }), { ...filters, maxMinutes: null as never })
+    expect((await title)?.minutes).toBeNull()
+  })
+  it('abandonne après 8 essais → null', async () => {
+    const { title, calls } = draw(onePage(...Array.from({ length: 20 }, (_, i) => i + 1)), (id) => sheet(id, noProvider))
+    expect(await title).toBeNull()
+    expect(sheets(calls)).toHaveLength(8)
+    expect(new Set(sheets(calls).map((c) => c.url.pathname)).size).toBe(8)
+  })
+  it('passe à une autre page quand la page est épuisée, sans répéter', async () => {
+    const { title, calls } = draw((page) => ({ total_pages: 2, results: [movie(page)] }), (id) => sheet(id, noProvider))
+    expect(await title).toBeNull()
+    expect(sheets(calls).map((c) => c.url.pathname)).toEqual(['/3/movie/1', '/3/movie/2'])
+  })
+})
+
 describe('erreurs', () => {
   it('clé vide → TmdbError key, aucun appel', async () => {
     const { fetcher, calls } = fake(() => providers)
@@ -103,6 +171,19 @@ describe('erreurs', () => {
     await expect(createTmdb('k', fetcher).genres('movie')).rejects.toEqual(reason('server'))
     const html = (async () => new Response('<html>')) as typeof fetch
     await expect(createTmdb('k', html).genres('movie')).rejects.toEqual(reason('server'))
+  })
+  it('chaque appel expire après 10 s → offline', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort(new DOMException('', 'TimeoutError')))
+    const hung = (async (_: string, init?: RequestInit) => {
+      init?.signal?.throwIfAborted()
+      return new Response('{}')
+    }) as typeof fetch
+    await expect(createTmdb('k', hung).genres('movie')).rejects.toEqual(reason('offline'))
+    // Expiration pendant la lecture du corps.
+    const cut = (async () => new Response('<')) as typeof fetch
+    await expect(createTmdb('k', cut).genres('movie')).rejects.toEqual(reason('offline'))
+    expect(timeout).toHaveBeenCalledWith(10000)
+    timeout.mockRestore()
   })
   it('fetch rejeté → offline', async () => {
     const down = (async () => { throw new TypeError('Failed to fetch') }) as typeof fetch

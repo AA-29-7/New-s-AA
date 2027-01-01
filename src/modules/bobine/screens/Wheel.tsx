@@ -80,9 +80,7 @@ export function WheelScreen() {
     let next: State
     try {
       const [title] = await Promise.all([
-        tmdb
-          .draw({ kind, maxMinutes, genreId })
-          .then((t) => (t ? tmdb.details(t.kind, t.tmdbId) : null)),
+        tmdb.draw({ kind, maxMinutes, genreId }),
         still ? null : wait(SPIN_MS),
       ])
       next = title ? { step: 'result', title } : { step: 'empty' }

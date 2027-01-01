@@ -35,9 +35,15 @@ export function Result({
         {loading ? (
           <p className="muted">Chargement de tes fiches…</p>
         ) : seen ? (
-          <button type="button" className="btn btn--primary btn--block" disabled={!online} onClick={onReroll}>
-            Relancer la roue
-          </button>
+          <>
+            <button type="button" className="btn btn--primary btn--block" disabled={!online} onClick={onReroll}>
+              Relancer la roue
+            </button>
+            {/* Revoir un titre reste permis. */}
+            <button type="button" className="btn btn--secondary btn--block" onClick={onWatch}>
+              On le regarde
+            </button>
+          </>
         ) : (
           <>
             <button type="button" className="btn btn--primary btn--block" onClick={onWatch}>

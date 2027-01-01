@@ -240,6 +240,8 @@ export function ListsScreen() {
               <p className="muted" role="status">
                 Chargement de tes listes…
               </p>
+            ) : view === 'seen' && bobine.ratingsError ? (
+              <p className="muted">Titres vus indisponibles.</p>
             ) : films.length === 0 ? (
               <p className="muted">
                 {bobine.films.some((f) => f.list === list)
