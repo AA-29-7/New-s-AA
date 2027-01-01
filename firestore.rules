@@ -19,7 +19,7 @@ service cloud.firestore {
         'films', 'filmRatings',
         'menuRecipes', 'menuMeals', 'menuShopping', 'menuIdeas', 'menuSettings',
         'userPrefs', 'userStyle',
-        'financeDocs'
+        'financeDocs', 'vision', 'visionPhotos'
       ];
     }
 
@@ -99,8 +99,8 @@ service cloud.firestore {
                 && request.resource.data.visibility == 'private'
                 && request.resource.data.ownerId == request.auth.uid
                 && docId.matches(request.auth.uid + '_.+')))
-        // Préférences : toujours privées, propriétaire = la personne
-        && (col != 'userPrefs'
+        // Préférences et Vision : toujours privées, propriétaire = la personne
+        && (!(col in ['userPrefs', 'vision', 'visionPhotos'])
             || (request.resource.data.visibility == 'private' && request.resource.data.ownerId == request.auth.uid))
         // Déco : un document par personne, à son nom, lisible par les deux.
         && (col != 'userStyle'

@@ -1,10 +1,11 @@
 import type { ComponentType } from 'react'
-import type { PersonId } from '../lib/data/types'
 import { CARNET_NAV, CarnetModule, useCarnetSummary } from '../modules/carnet'
 import { FINANCES_NAV, FinancesModule } from '../modules/finances'
 import { HABITS_NAV, HabitsModule, HabitsTodayCard, habitsSeeder, useHabitsSummary } from '../modules/habitudes'
 import { JOURNAL_NAV, JournalModule, useJournalSummary } from '../modules/journal'
 import { MENU_NAV, MenuModule, useMenuSummary } from '../modules/menu'
+import { useVisionSummary, VisionModule } from '../modules/vision'
+import type { PersonId } from '../lib/data'
 import type { DemoSeeder } from '../shared/seed/DemoSeed'
 import { ComingSoon, type StickerColor } from '../shared/ui'
 
@@ -40,7 +41,7 @@ export interface AppModule {
   rotate: number
   /** Page du module ; remplacer l'écran « bientôt » lorsque le module est livré. */
   component: ComponentType
-  /** Module privé : signalé par un cadenas (Journal). */
+  /** Module privé : signalé par un cadenas (Journal, Vision). */
   private?: boolean
   /** Module réservé à une personne : invisible et inaccessible pour l'autre. */
   only?: PersonId
@@ -108,6 +109,18 @@ export const modules: AppModule[] = [
     summary: { title: 'Au menu' },
     useSummary: useMenuSummary,
     subnav: [...MENU_NAV],
+  },
+  {
+    id: 'vision',
+    label: 'Vision',
+    emoji: '🌟',
+    color: 'rose',
+    rotate: 5,
+    private: true,
+    only: 'alex',
+    component: VisionModule,
+    summary: { title: 'Ma vision' },
+    useSummary: useVisionSummary,
   },
   {
     id: 'finances',

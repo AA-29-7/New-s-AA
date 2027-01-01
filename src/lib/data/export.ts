@@ -2,7 +2,7 @@ import { COLLECTIONS, type CollectionName } from './types'
 import { repo, type Scope } from './repo'
 
 /** Collections jamais sauvegardées. */
-const NOT_EXPORTED: CollectionName[] = ['journalEntries', 'financeDocs']
+const NOT_EXPORTED: CollectionName[] = ['journalEntries', 'financeDocs', 'vision', 'visionPhotos']
 
 export interface ExportFile {
   version: 1
@@ -15,7 +15,7 @@ export interface ExportFile {
 /**
  * Export JSON de ce que l'utilisateur peut lire (documents communs + les siens),
  * photos des voyages incluses (stockées dans la collection tripPhotos).
- * Sans le Journal ni « Mes finances » : ce fichier est fait pour pouvoir être transmis.
+ * Sans le Journal, « Mes finances » ni la Vision (et ses photos) : ce fichier est fait pour pouvoir être transmis.
  * (Les finances sont de plus interdites à Alex : les lire ferait échouer tout son export.)
  */
 export async function exportAll(scope: Scope): Promise<ExportFile> {

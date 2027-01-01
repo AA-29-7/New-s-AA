@@ -220,3 +220,44 @@
     --page-pad: var(--space-9);
   }
 }
+
+/* Vision : le dessin du personnage (mêmes couleurs en clair et en sombre). */
+:root {
+  --vision-c1: #f3cdb6;
+  --vision-c2: #d3a766;
+  --vision-c3: #f5ead2;
+  --vision-c4: #17110f;
+  --vision-c5: #c9ccd1;
+  --vision-c6: #d9a84e;
+  --vision-c7: #6d7077;
+  --vision-c8: #ffd977;
+  --vision-c9: #f2c98a;
+  --vision-c10: #8e2a1e;
+  --vision-c11: #24110d;
+  --vision-c12: #000;
+  --vision-c13: #8e1f1f;
+  --vision-c14: #fff;
+  --vision-c15: #211a1a;
+  --vision-c16: #6b5e5e;
+  --vision-c17: #8a6420;
+  --vision-c18: #f6d9a0;
+  --vision-c19: #c98d86;
+  --vision-c20: #d7932f;
+  --vision-c21: #9a7442;
+  --vision-c22: #3b2417;
+  --vision-c23: #c4917a;
+  --vision-c24: #c4262b;
+  --vision-c25: #fffaf2;
+  --vision-c26: #dd6b70;
+  --vision-c27: #1c1615;
+  --vision-c28: #5b4f4c;
+  --vision-c29: #2d2523;
+  --vision-c30: #0c0807;
+  --vision-c31: #e8564a;
+  --vision-gold: #d9a84e;
+  --vision-jacket-0: #cc2a22;
+  --vision-jacket-1: #7c2d6b;
+  --vision-jacket-2: #1f6b52;
+  --vision-jacket-3: #24457d;
+  --vision-jacket-4: #a87a16;
+}
