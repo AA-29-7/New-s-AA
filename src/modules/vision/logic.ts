@@ -21,7 +21,7 @@ export type Objective = {
 }
 
 /** Ce qu'apporte un lien : la barre, les étapes franchies et les habitudes cochées. */
-export type Linked = { done: number; total: number; steps: number; habitChecks: number }
+export type Linked = { done: number; total: number; steps: number; habitChecks: number; lastOn?: string }
 
 export const POINTS = { step: 20, habit: 5, finished: 100 }
 export const LEVELS = [0, 200, 500, 900, 1400]
@@ -57,8 +57,9 @@ export function levelOf(total: number): { index: number; next?: number } {
   return { index, next: LEVELS[index + 1] }
 }
 
-export const stalled = (o: Objective, today: string) =>
-  !o.finished && daysBetween(parseIso(o.touchedOn), parseIso(today)) >= STALL_DAYS
+/** `lastOn` : dernière avancée côté lien, quand l'objectif est suivi ailleurs. */
+export const stalled = (o: Objective, today: string, lastOn = '') =>
+  !o.finished && daysBetween(parseIso(lastOn > o.touchedOn ? lastOn : o.touchedOn), parseIso(today)) >= STALL_DAYS
 
 export const canActivate = (all: Objective[]) => all.filter((o) => o.active && !o.finished).length < MAX_ACTIVE
 

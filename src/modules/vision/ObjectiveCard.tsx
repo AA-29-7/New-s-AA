@@ -1,6 +1,8 @@
-import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { CheckCircle, ProgressBar, useToast } from '../../shared/ui'
-import { liveSteps, nextSteps, progress, stalled, type Linked, type Objective, type VisionStep } from './logic'
+import type { LinkView, Option } from './links'
+import { liveSteps, nextSteps, progress, stalled, type Objective, type VisionStep } from './logic'
 import { ObjectiveSheet } from './ObjectiveSheet'
 import { usePhotos, type VisionStore } from './store'
 import { sweetWord } from './words'
@@ -32,15 +34,13 @@ function Photos({ id, name }: { id: string; name: string }) {
   )
 }
 
-export type Link = Linked & { label: string; detail: string }
-
-export function ObjectiveCard({ o, store, linked, linking, extra }: {
+export function ObjectiveCard({ o, store, linked, linking, options }: {
   o: Objective
   store: VisionStore
-  linked?: Link
+  linked?: LinkView
   /** Le lien charge encore : on ne montre pas une barre fausse. */
   linking?: boolean
-  extra?: ReactNode
+  options: Option[]
 }) {
   const [editing, setEditing] = useState(false)
   const [all, setAll] = useState(false)
@@ -81,8 +81,16 @@ export function ObjectiveCard({ o, store, linked, linking, extra }: {
           <p className="meta">{linked ? linked.detail : bar.total ? `${bar.done} étape${bar.done > 1 ? 's' : ''} sur ${bar.total}` : 'Ajoute une première petite étape.'}</p>
         </>
       )}
-      {extra}
-      {!o.link && (
+      {linked && (
+        <>
+          <Link to={linked.to} className="vision__link">
+            <span>{linked.label}</span>
+            <span aria-hidden="true">›</span>
+          </Link>
+          {linked.habits.length > 0 && <p className="meta">Le font avancer : {linked.habits.join(', ')}</p>}
+        </>
+      )}
+      {!linked && !linking && (
         <>
           <ul className="vision__steps">
             {shown.map(([id, step]) => (
@@ -105,7 +113,7 @@ export function ObjectiveCard({ o, store, linked, linking, extra }: {
           </form>
         </>
       )}
-      {!o.finished && bar.ratio < 1 && stalled(o, store.day) && (
+      {!o.finished && bar.ratio < 1 && stalled(o, store.day, linked?.lastOn) && !linking && (
         <p className="vision__sweet">Rien ne presse. Et si on découpait une toute petite étape, juste pour reprendre ?</p>
       )}
       {!o.finished && !linking && bar.total > 0 && bar.ratio >= 1 && (
@@ -118,7 +126,7 @@ export function ObjectiveCard({ o, store, linked, linking, extra }: {
       )}
       {o.finished && <p className="vision__sweet">🎬 C’est dans la boîte !</p>}
       {o.reward && <p className="vision__reward">🎁 {o.reward}</p>}
-      {editing && <ObjectiveSheet o={o} store={store} onClose={() => setEditing(false)} />}
+      {editing && <ObjectiveSheet o={o} store={store} options={options} onClose={() => setEditing(false)} />}
     </article>
   )
 }

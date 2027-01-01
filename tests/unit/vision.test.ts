@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { habitLink } from '../../src/modules/vision/habitLink'
+import type { Habit } from '../../src/modules/habitudes/types'
 import {
   canActivate, levelOf, mergeImport, nextSteps, parseImport, points, progress, stalled, type Objective, type VisionStep,
 } from '../../src/modules/vision/logic'
@@ -74,5 +76,32 @@ describe('importer', () => {
     expect(first.objectives.filter((o) => o.active).map((o) => o.name)).toEqual(['Courir', 'Trois', 'Quatre'])
     const again = mergeImport(first.words, first.objectives.map((o) => o.name.toUpperCase()), 3, p)
     expect(again).toEqual({ words: ['Calme', 'Joie'], objectives: [] })
+  })
+})
+
+const habit = (id: string, type: Habit['type'], more: Partial<Habit> = {}): Habit => ({
+  id, type, nom: id, emoji: '🎯', color: 'sage', categoryId: '', owner: 'alex', reminder: false, createdAt: '2026-12-01', ...more,
+})
+
+describe('lien vers Habitudes', () => {
+  it('compte le compteur de l’objectif et les coches liées depuis 2027', () => {
+    const goal = habit('g', 'goal', { cible: 10 })
+    const run = habit('h', 'daily', { objectifId: 'g' })
+    const manual = { h: { '2026-12-31': { alex: 1 }, '2027-01-02': { alex: 1 }, '2027-01-03': { antoine: 1 } } }
+    const shown = { ...manual, g: { '2027-01-02': { alex: 4, antoine: 9 } } }
+    expect(habitLink(goal, [goal, run], shown, manual, 'alex')).toEqual({ done: 4, total: 10, steps: 0, habitChecks: 1, lastOn: '2027-01-02' })
+  })
+  it('compte les étapes d’un objectif sans compteur', () => {
+    const goal = habit('g', 'goal', {
+      etapes: { a: { nom: 'x', fait: '2027-02-01' }, b: { nom: 'y', fait: '' }, c: { nom: 'z', fait: '2027-02-02', retire: true } },
+    })
+    expect(habitLink(goal, [goal], {}, {}, 'alex')).toEqual({ done: 1, total: 2, steps: 1, habitChecks: 0, lastOn: '2027-02-01' })
+  })
+})
+
+describe('relance d’un objectif lié', () => {
+  it('tient compte de la dernière avancée de la source', () => {
+    expect(stalled(obj(), '2027-04-01', '2027-03-28')).toBe(false)
+    expect(stalled(obj(), '2027-04-01', '2027-03-02')).toBe(true)
   })
 })

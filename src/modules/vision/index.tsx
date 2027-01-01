@@ -3,6 +3,7 @@ import { useToday } from '../../shared/lib/useToday'
 import { ProgressBar } from '../../shared/ui'
 import { Hero } from './Hero'
 import { ImportSheet } from './ImportSheet'
+import { useLinks } from './links'
 import { canActivate, LEVEL_NAMES, LEVELS, levelOf, points, type Objective } from './logic'
 import { ObjectiveCard } from './ObjectiveCard'
 import { ObjectiveSheet } from './ObjectiveSheet'
@@ -18,10 +19,11 @@ export function VisionModule() {
   const [importing, setImporting] = useState(false)
   const [open, setOpen] = useState<string>()
   const { objectives, loading } = store
+  const links = useLinks()
 
   const active = objectives.filter((o) => o.active)
   const reserve = objectives.filter((o) => !o.active)
-  const total = points(objectives.map((o) => ({ o })))
+  const total = points(objectives.map((o) => ({ o, linked: links.of(o) })))
   const level = levelOf(total)
   const edited = reserve.find((o) => o.id === open)
 
@@ -31,7 +33,9 @@ export function VisionModule() {
     store.create(name.trim())
     setName('')
   }
-  const card = (o: Objective) => <ObjectiveCard key={o.id} o={o} store={store} />
+  const card = (o: Objective) => (
+    <ObjectiveCard key={o.id} o={o} store={store} linked={links.of(o)} linking={!!o.link && links.loading} options={links.options} />
+  )
 
   return (
     <div className="page vision">
@@ -87,7 +91,7 @@ export function VisionModule() {
         Importer
       </button>
       {importing && <ImportSheet store={store} onClose={() => setImporting(false)} />}
-      {edited && <ObjectiveSheet o={edited} store={store} onClose={() => setOpen(undefined)} />}
+      {edited && <ObjectiveSheet o={edited} store={store} options={links.options} onClose={() => setOpen(undefined)} />}
     </div>
   )
 }
