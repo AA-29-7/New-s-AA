@@ -18,7 +18,7 @@ service cloud.firestore {
         'trips', 'tripPhotos', 'tripExpenses', 'tripNotes', 'tripPreps', 'tripOffers',
         'films', 'filmRatings',
         'menuRecipes', 'menuMeals', 'menuShopping', 'menuIdeas', 'menuSettings',
-        'userPrefs'
+        'userPrefs', 'userStyle'
       ];
     }
 
@@ -85,7 +85,12 @@ service cloud.firestore {
         && (col != 'habitBingos' || habitBingoOk(docId))
         // Préférences : toujours privées, propriétaire = la personne
         && (col != 'userPrefs'
-            || (request.resource.data.visibility == 'private' && request.resource.data.ownerId == request.auth.uid));
+            || (request.resource.data.visibility == 'private' && request.resource.data.ownerId == request.auth.uid))
+        // Déco : un document par personne, à son nom, lisible par les deux.
+        && (col != 'userStyle'
+            || (docId == request.auth.uid
+                && request.resource.data.ownerId == request.auth.uid
+                && request.resource.data.visibility == 'household'));
 
       allow update: if isModuleCol(col)
         && canWrite(resource)

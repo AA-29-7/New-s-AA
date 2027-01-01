@@ -52,6 +52,7 @@
   --color-success: #5e7d33;
   --color-gain: #3f7a4f;
   --color-loss: #a33a3a;
+  --color-danger-ink: #8f2f3a; /* actions destructives : fixe, sans lien avec les personnes */
   --color-budget-ok: #9cc27a;
   --color-budget-over: #e98b8b;
 
@@ -175,6 +176,7 @@
   --color-success: #6f9440;
   --color-gain: #7fbf8f;
   --color-loss: #e98b8b;
+  --color-danger-ink: #f0a3ab;
 
   --journal-bg: #1c2330;
   --journal-surface: #262f3f;

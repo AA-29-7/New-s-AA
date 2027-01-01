@@ -1,0 +1,101 @@
+.deco-corner {
+  margin-left: auto;
+  margin-right: var(--space-2);
+  align-self: flex-start;
+  letter-spacing: var(--space-0);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.deco__preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.deco__hello {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: 22px;
+  font-weight: 800;
+}
+.deco__name {
+  color: var(--user-base);
+}
+.deco__owners {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.deco__owner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1h);
+  min-height: 30px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-chip);
+  font-size: 13px;
+  font-weight: 700;
+}
+.deco__owner--me {
+  background: var(--user-tint);
+  color: var(--user-ink);
+}
+.deco__swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+}
+.deco__swatch,
+.deco__bg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1h);
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.deco__disc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 3px solid var(--color-surface);
+  border-radius: 50%;
+  color: var(--color-on-accent);
+  font-size: 20px;
+}
+.deco__swatch[aria-pressed='true'] .deco__disc {
+  box-shadow: 0 0 0 2px var(--color-ink);
+}
+.deco__bgs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2h);
+}
+.deco__tile {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  width: 100%;
+  height: 72px;
+  padding: var(--space-2);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+.deco__bg.is-active .deco__tile {
+  border-color: var(--color-ink);
+}
+/* Comme sur l'accueil (shell.css) : en sombre, le prénom prend l'encre. */
+:root[data-theme='dark'] .deco__name {
+  color: var(--user-ink);
+}

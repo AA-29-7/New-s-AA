@@ -341,6 +341,10 @@ récompenses, univers (carte, animal, village).
 - Écarté : récap figé en base (déclencheur nécessaire) ; fabriqué à la main depuis l'export.
 - Conséquences : corriger une donnée ancienne change le récap de ce mois.
 
+## 2026-12-31 — Récaps : de l'accueil au profil
+- Décision : vu jusqu'au bout, un récap quitte l'accueil ; « Nos récaps » est dans le profil, sous les quêtes.
+- Écarté : synchroniser le « vu » entre appareils ; retirer la carte dès l'ouverture.
+
 ## 2026-12-30 — Carnet : souvenir préféré à deux, note du jour
 - Décision : sur un voyage commun, chacun écrit son souvenir préféré ; les deux se révèlent quand les deux ont répondu
   (gamification). Demandé à partir du départ. Masquage fait par l'appli seulement.

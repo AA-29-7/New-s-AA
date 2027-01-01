@@ -239,7 +239,7 @@ Dans les listes d'habitudes, trois groupes dans cet ordre :
 | Principal | hauteur 52-54, pill, fond `--user-base`, texte blanc, 15-16 / 800 |
 | Secondaire | hauteur 50-52, pill, fond `--color-chip` ou contour 1,5 px `--color-ink` |
 | Texte | 14 / 700, `--color-ink-soft`, hauteur de zone ≥ 44 |
-| Destructif | texte `--alex-ink`, jamais de fond rouge plein |
+| Destructif | texte `--color-danger-ink`, jamais de fond rouge plein |
 | Bouton flottant | 56×56, rond, `--user-base`, « + » 28, en bas à droite à 104 px du bas (mobile) |
 
 États : `:active` réduit l'échelle à 0,97-0,98. `:hover` (bureau) élève de 2 px les cartes cliquables.
@@ -302,7 +302,7 @@ La barre et la grille d'accueil acceptent un 5ᵉ ou 6ᵉ module sans redessin :
 
 ### Accueil
 
-Ordre : date et salutation, ligne d'info (citation d'Alex, cours crypto d'Antoine, en petit texte sans encadré), quête du QG, habitudes du jour, cartes modules, fun fact. L'accueil se modifie via un bouton « ✎ Modifier » (mode « tremblant » façon iPhone, boutons « − » pour retirer, « + Ajouter », tailles Petit / Large / Bande).
+Ordre : date et salutation, ligne d'info (citation d'Alex, cours crypto d'Antoine, en petit texte sans encadré), bloc « À faire » (ce qui attend une action, et ses propres trucs), quête du QG, habitudes du jour, cartes modules, fun fact. L'accueil se modifie via un bouton « ✎ Modifier » (mode « tremblant » façon iPhone, boutons « − » pour retirer, « + Ajouter », tailles Petit / Large / Bande).
 
 ## 10. Modules
 
