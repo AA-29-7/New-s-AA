@@ -1,0 +1,61 @@
+import { useMemo } from 'react'
+import type { ModuleSummary } from '../../app/modules'
+import { useCollection, useRepo, useScope } from '../../lib/data'
+import { usePerson } from '../../shared/person'
+import { filmId, ratingId, seenDate } from './logic'
+import type { Film, ListId, Rating, Title } from './types'
+
+/** Écritures lancées sans attendre : hors connexion, la promesse ne se résout qu'au retour du réseau. */
+const fire = (p: Promise<unknown>) => void p.catch((e) => console.error('Écriture refusée', e))
+
+export type RatingPatch = Partial<Pick<Rating, 'seen' | 'seenOn' | 'stars' | 'review' | 'chosenAt'>>
+
+export function useBobine() {
+  const { me } = usePerson()
+  const { uid } = useScope()
+  const filmDocs = useCollection<Film>('films')
+  const ratingDocs = useCollection<Rating>('filmRatings')
+  const filmsRepo = useRepo<Film>('films')
+  const ratingsRepo = useRepo<Rating>('filmRatings')
+
+  return useMemo(() => {
+    // Un document incomplet (écriture partielle) est ignoré ou complété plutôt que de faire tomber l'appli.
+    const films = filmDocs.docs.filter((f) => f.name)
+    const ratings: Rating[] = ratingDocs.docs
+      .filter((r) => r.name)
+      .map((r) => ({ ...r, seen: r.seen ?? false, seenOn: r.seenOn ?? null, stars: r.stars ?? null, review: r.review ?? '', chosenAt: r.chosenAt ?? null }))
+    return {
+      me,
+      loading: filmDocs.loading || ratingDocs.loading,
+      films,
+      ratings,
+
+      /** Liste commune ou la mienne seulement ; l'identifiant fixe évite les doublons. */
+      add(title: Title, list: ListId) {
+        if (list !== 'commune' && list !== me) return
+        const { kind, tmdbId, name, poster, year } = title
+        const ownerId = list === 'commune' ? null : uid
+        fire(filmsRepo.upsert(filmId(list, kind, tmdbId), { kind, tmdbId, name, poster, year, list, ownerId, visibility: 'household' }))
+      },
+      remove(filmId: string) {
+        fire(filmsRepo.remove(filmId))
+      },
+      /** Ma fiche sur un titre : seuls les champs modifiés sont envoyés, les autres sont gardés. */
+      rate(title: Title, patch: RatingPatch) {
+        const { kind, tmdbId, name } = title
+        const id = ratingId(kind, tmdbId, uid)
+        const seenOn = seenDate(patch, ratingDocs.docs.find((r) => r.id === id), new Date())
+        // Firestore refuse les valeurs `undefined`.
+        const changed = Object.fromEntries(Object.entries({ ...patch, seenOn }).filter(([, v]) => v !== undefined)) as RatingPatch
+        fire(ratingsRepo.upsert(id, { ...changed, kind, tmdbId, name, person: me, ownerId: uid, visibility: 'household' }))
+      },
+    }
+  }, [me, uid, filmDocs.docs, filmDocs.loading, ratingDocs.docs, ratingDocs.loading, filmsRepo, ratingsRepo])
+}
+
+export type Bobine = ReturnType<typeof useBobine>
+
+/** Carte de l'accueil. */
+export function useBobineSummary(): ModuleSummary {
+  return { title: 'Lancer la roue' }
+}

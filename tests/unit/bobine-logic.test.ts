@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alreadySeen, badges, filmId, ratingId, titleKey, weekStreak } from '../../src/modules/bobine/logic'
+import { alreadySeen, badges, filmId, ratingId, seenDate, titleKey, weekStreak } from '../../src/modules/bobine/logic'
 import type { Kind, Rating } from '../../src/modules/bobine/types'
 import type { Person } from '../../src/shared/people'
 
@@ -80,5 +80,26 @@ describe('badges', () => {
     expect(badges(1)).toEqual([1])
     expect(badges(26)).toEqual([1, 10, 25])
     expect(badges(50)).toEqual([1, 10, 25, 50])
+  })
+})
+
+describe('seenDate', () => {
+  it('cocher « vu » sans date met la date du jour, en heure locale', () => {
+    expect(seenDate({ seen: true }, undefined, new Date(2027, 0, 1, 23, 30))).toBe('2027-01-01')
+  })
+
+  it('une date déjà écrite est gardée, une date choisie l’emporte', () => {
+    const previous = rating('alex', { seenOn: '2026-12-24' })
+    const now = new Date(2027, 0, 1)
+    expect(seenDate({ seen: true }, previous, now)).toBeUndefined()
+    expect(seenDate({ seen: true, seenOn: '2026-11-02' }, previous, now)).toBe('2026-11-02')
+  })
+
+  it('recocher après avoir décoché remet la date du jour', () => {
+    expect(seenDate({ seen: true }, rating('alex', { seen: false, seenOn: '2026-12-24' }), new Date(2027, 0, 1))).toBe('2027-01-01')
+  })
+
+  it('sans toucher à la coche, rien n’est ajouté', () => {
+    expect(seenDate({ stars: 4 }, undefined, new Date(2027, 0, 1))).toBeUndefined()
   })
 })
