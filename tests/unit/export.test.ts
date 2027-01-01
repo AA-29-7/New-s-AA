@@ -20,6 +20,11 @@ describe('sauvegarde', () => {
     expect(read).not.toContain('journalEntries')
     expect(read).toContain('trips')
   })
+  it('ne contient pas la Vision ni ses photos, privées', async () => {
+    const file = await exportAll({ hid: 'foyer', uid: 'u' })
+    expect(Object.keys(file.collections)).not.toContain('vision')
+    expect(read).not.toContain('visionPhotos')
+  })
 
   it('ne contient pas « Mes finances », et ne les lit même pas', async () => {
     const file = await exportAll({ hid: 'foyer', uid: 'u' })
