@@ -29,13 +29,13 @@ export function useDragOrder(order: string[], onDrop: (order: string[]) => void,
       setDrag({ id, order: next })
     }
     const follow = () => {
-      const grid = document.querySelector('.hgrid')?.getBoundingClientRect()
+      const grid = document.querySelector('.home-grid')?.getBoundingClientRect()
       if (grid && y < grid.top) return place(0)
       if (grid && y > grid.bottom) return place(current.length)
-      const target = document.elementFromPoint(x, y)?.closest<HTMLElement>('.hblock')
+      const target = document.elementFromPoint(x, y)?.closest<HTMLElement>('.home-block')
       const to = current.indexOf(target?.dataset.id ?? '')
       const from = current.indexOf(id)
-      const self = document.querySelector(`.hblock[data-id="${id}"]`)?.getBoundingClientRect()
+      const self = document.querySelector(`.home-block[data-id="${id}"]`)?.getBoundingClientRect()
       if (!target || !self || to < 0 || to === from) return
       // On n'échange qu'une fois le milieu du bloc atteint : sinon les deux blocs se renvoient la place.
       const r = target.getBoundingClientRect()

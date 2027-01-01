@@ -120,7 +120,7 @@ export function Home({ modules, extra, todo }: { modules: AppModule[]; extra?: R
           </button>
         )}
       </div>
-      <div className="hgrid">
+      <div className="home-grid">
         {(ready ? drag.order : [])
           .filter((id) => !layout.hidden.includes(id))
           .map((id) => {

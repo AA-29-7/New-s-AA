@@ -23,7 +23,7 @@ const recapTitle = (p: Period) => {
 
 const toQuest = () => {
   const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  document.querySelector('.hblock[data-id="quest"]')?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
+  document.querySelector('.home-block[data-id="quest"]')?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
 }
 
 /** « 📌 À faire » : ce qui m'attend (lu dans les modules) et mes propres trucs. */
