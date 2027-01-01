@@ -3,11 +3,11 @@
 //         node scripts/menu-sync.mjs --dry-run <fichier>   (lit un fichier, sans réseau)
 // Dépôt et journaux publics : n'afficher que des nombres, jamais un nom, un identifiant ou un contenu.
 import { readFileSync } from 'node:fs'
-import { buildProfile, parseFile, planIdeas } from '../src/modules/menu/ideas.ts'
+import { buildProfile, folderId, parseFile, planIdeas } from '../src/modules/menu/ideas.ts'
 
 const project = process.env.FIREBASE_PROJECT || 'new-aa-s-preprod'
 const hid = process.env.HID || 'foyer'
-const folder = process.env.MENU_DRIVE_FOLDER_ID
+const folder = folderId(process.env.MENU_DRIVE_FOLDER_ID)
 const DRIVE = 'https://www.googleapis.com/drive/v3/files'
 const DOC = 'application/vnd.google-apps.document'
 // Seul ce document est réécrit ; « Profil Menu », écrit à la main, n'est jamais touché.
@@ -25,7 +25,8 @@ async function main() {
   if (!/preprod|demo/.test(project)) throw new Known(`Projet refusé (préprod ou démo seulement).`)
 
   const { GoogleAuth } = await import('google-auth-library')
-  const drive = await new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/drive'] }).getClient()
+  const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/drive'] })
+  const drive = await auth.getClient()
   const list = await drive.request({
     url: DRIVE,
     params: { q: `'${folder.replace(/'/g, '')}' in parents and trashed = false`, fields: 'files(id,name,mimeType)', pageSize: 1000 },
@@ -38,7 +39,16 @@ async function main() {
   }
 
   const profile = files.find((f) => f.name === PROFILE)
-  if (!profile) throw new Known('Document de profil introuvable dans le dossier.')
+  if (!profile) {
+    // Diagnostic sans nom ni identifiant : des oui/non, des nombres et un code d'erreur.
+    const seen = await drive.request({ url: `${DRIVE}/${encodeURIComponent(folder)}`, params: { fields: 'id' } }).then(
+      () => 'oui',
+      (e) => `non (${e.response?.status ?? e.code})`,
+    )
+    const own = (await auth.getCredentials()).client_email?.startsWith('firebase-adminsdk') ? 'oui' : 'non'
+    console.error(`Dossier visible : ${seen} ; fichiers vus : ${files.length} ; compte firebase-adminsdk : ${own}.`)
+    throw new Known('Document de profil introuvable dans le dossier.')
+  }
 
   const { openMenu } = await import('../src/lib/data/admin.mjs')
   const store = await openMenu(project, hid)

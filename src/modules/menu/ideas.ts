@@ -59,6 +59,12 @@ export function planIdeas(
   return { add, expire, complete: file.fills.filter((f) => empty.has(f.id)) }
 }
 
+/** L'identifiant du dossier, même si le secret contient une adresse entière, des guillemets ou un retour à la ligne. */
+export function folderId(value: string | undefined): string {
+  const text = (value ?? '').trim().replace(/^["']|["']$/g, '')
+  return /\/folders\/([\w-]+)/.exec(text)?.[1] ?? text
+}
+
 /** Contenu du document « Profil Menu (auto) ». La partie écrite à la main vit dans un autre document. */
 export function buildProfile(data: { exclude: string[]; recipes: StoredRecipe[]; meals: { recipeId?: string | null }[] }): string {
   const names = (rows: StoredRecipe[]) => rows.map((r) => r.name).filter(Boolean).join(', ') || '—'
