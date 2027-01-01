@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { alreadySeen, badges, filmId, ratingId, seenDate, titleKey, weekStreak } from '../../src/modules/bobine/logic'
-import type { Kind, Rating } from '../../src/modules/bobine/types'
+import { alreadySeen, badges, filmId, listFilms, ratingId, seenBy, seenDate, titleKey, toRate, weekStreak } from '../../src/modules/bobine/logic'
+import type { Film, Kind, ListId, Rating } from '../../src/modules/bobine/types'
 import type { Person } from '../../src/shared/people'
 
 const rating = (person: Person, over: Partial<Rating> = {}): Rating => ({
@@ -105,5 +105,51 @@ describe('seenDate', () => {
 
   it('sans toucher à la coche, rien n’est ajouté', () => {
     expect(seenDate({ stars: 4 }, undefined, new Date(2027, 0, 1))).toBeUndefined()
+  })
+})
+
+const film = (list: ListId, tmdbId: number, name: string): Film => ({
+  id: filmId(list, 'movie', tmdbId),
+  hid: 'h',
+  ownerId: list === 'commune' ? null : list,
+  visibility: 'household',
+  kind: 'movie',
+  tmdbId,
+  name,
+  poster: null,
+  year: '1999',
+  list,
+})
+const names = (films: Film[]) => films.map((f) => f.name)
+
+describe('listes', () => {
+  const films = [film('commune', 2, 'Zodiac'), film('commune', 1, 'Amélie'), film('alex', 1, 'Amélie'), film('antoine', 2, 'Zodiac')]
+
+  it('une liste ne montre que ses titres, par ordre alphabétique', () => {
+    expect(names(listFilms(films, [], 'commune', false))).toEqual(['Amélie', 'Zodiac'])
+  })
+
+  it('commune : « vu » dès que l’un des deux l’a vu', () => {
+    const ratings = [rating('antoine', { tmdbId: 1 })]
+    expect(seenBy(ratings, 'movie-1', 'commune')).toBe(true)
+    expect(names(listFilms(films, ratings, 'commune', true))).toEqual(['Amélie'])
+    expect(names(listFilms(films, ratings, 'commune', false))).toEqual(['Zodiac'])
+  })
+
+  it('liste perso : seule la coche de son propriétaire compte', () => {
+    const ratings = [rating('antoine', { tmdbId: 1 })]
+    expect(names(listFilms(films, ratings, 'alex', true))).toEqual([])
+    expect(names(listFilms(films, [rating('antoine', { tmdbId: 2 })], 'antoine', true))).toEqual(['Zodiac'])
+  })
+
+  it('à noter : mes titres choisis et pas encore vus, le dernier choisi d’abord', () => {
+    const ratings = [
+      rating('alex', { tmdbId: 1, seen: false, chosenAt: 10 }),
+      rating('alex', { tmdbId: 2, seen: false, chosenAt: 20 }),
+      rating('alex', { tmdbId: 3, seen: true, chosenAt: 30 }),
+      rating('alex', { tmdbId: 4, seen: false }),
+      rating('antoine', { tmdbId: 5, seen: false, chosenAt: 40 }),
+    ]
+    expect(toRate(ratings, 'alex').map((r) => r.tmdbId)).toEqual([2, 1])
   })
 })

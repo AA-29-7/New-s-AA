@@ -1,7 +1,7 @@
 /** Logique de la Bobine : pure, sans React ni Firebase. */
 import { addDays, isoDate, parseIso } from '../../shared/lib/dates'
 import type { Person } from '../../shared/people'
-import type { Kind, ListId, Rating } from './types'
+import type { Film, Kind, ListId, Rating } from './types'
 
 /** Films et séries ont chacun leur numérotation TMDb : le genre fait partie de la clé. */
 export const titleKey = (kind: Kind, tmdbId: number) => `${kind}-${tmdbId}`
@@ -50,4 +50,21 @@ export function seenDate(
 ): string | null | undefined {
   if (!patch.seen || patch.seenOn !== undefined) return patch.seenOn
   return previous?.seenOn ? undefined : isoDate(today)
+}
+
+/** Vu, du point de vue d'une liste : l'un des deux pour la commune, son propriétaire sinon. */
+export function seenBy(ratings: Rating[], key: string, list: ListId): boolean {
+  return ratings.some((r) => r.seen && titleKey(r.kind, r.tmdbId) === key && (list === 'commune' || r.person === list))
+}
+
+/** Les titres d'une liste, « vus » ou « à voir », par ordre alphabétique. */
+export function listFilms<T extends Film>(films: T[], ratings: Rating[], list: ListId, seen: boolean): T[] {
+  return films
+    .filter((f) => f.list === list && seenBy(ratings, titleKey(f.kind, f.tmdbId), list) === seen)
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+}
+
+/** « À noter » : ce que j'ai choisi de regarder et pas encore coché, le plus récent d'abord. */
+export function toRate(ratings: Rating[], me: Person): Rating[] {
+  return ratings.filter((r) => r.person === me && r.chosenAt && !r.seen).sort((a, b) => b.chosenAt! - a.chosenAt!)
 }
