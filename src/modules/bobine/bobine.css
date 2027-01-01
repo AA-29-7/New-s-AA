@@ -1,0 +1,125 @@
+.bobine {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.bobine__stage,
+.bobine__result,
+.bobine__actions,
+.bobine__message,
+.bobine__filters,
+.bobine__credits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.bobine__stage,
+.bobine__result,
+.bobine__message {
+  align-items: center;
+  text-align: center;
+}
+.bobine__stage > [role='status']:empty {
+  display: none;
+}
+
+/* ---------- Roue ---------- */
+.bobine__wheelbox {
+  position: relative;
+  width: min(240px, 70vw);
+  aspect-ratio: 1;
+}
+.bobine__wheel {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: var(--space-2) solid var(--color-surface);
+  box-shadow: var(--shadow-card);
+  background: conic-gradient(
+    var(--sticker-coral) 0 45deg,
+    var(--sticker-honey) 0 90deg,
+    var(--sticker-sage) 0 135deg,
+    var(--sticker-mist) 0 180deg,
+    var(--sticker-lavender) 0 225deg,
+    var(--sticker-peach) 0 270deg,
+    var(--sticker-mint) 0 315deg,
+    var(--sticker-rose) 0
+  );
+}
+.bobine__wheel--spinning {
+  animation: bobine-spin 0.8s linear infinite;
+}
+.bobine__wheel--stopping {
+  /* Même durée que STOP_MS dans screens/Wheel.tsx. */
+  animation: bobine-spin 1.4s cubic-bezier(0.2, 0.5, 0.4, 1) forwards;
+}
+@keyframes bobine-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bobine__wheel {
+    animation: none;
+  }
+}
+.bobine__hub {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Repère triangulaire en haut de la roue. */
+.bobine__pointer {
+  position: absolute;
+  top: calc(var(--space-1) * -1);
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: var(--space-3) solid transparent;
+  border-right: var(--space-3) solid transparent;
+  border-top: var(--space-6) solid var(--color-ink);
+}
+
+/* ---------- Filtres ---------- */
+.bobine__filters {
+  margin: 0;
+  border: 0;
+}
+
+/* ---------- Résultat ---------- */
+.bobine__back {
+  align-self: flex-start;
+}
+.bobine__poster {
+  width: min(160px, 45vw);
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: var(--color-track);
+}
+.bobine__name {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.bobine__providers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bobine__actions {
+  align-self: stretch;
+}
+
+.bobine__credits {
+  gap: var(--space-1);
+  text-align: center;
+}
