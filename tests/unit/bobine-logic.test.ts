@@ -95,8 +95,8 @@ describe('seenDate', () => {
     expect(seenDate({ seen: true, seenOn: '2026-11-02' }, previous, now)).toBe('2026-11-02')
   })
 
-  it('recocher après avoir décoché remet la date du jour', () => {
-    expect(seenDate({ seen: true }, rating('alex', { seen: false, seenOn: '2026-12-24' }), new Date(2027, 0, 1))).toBe('2027-01-01')
+  it('recocher après avoir décoché garde la date déjà écrite', () => {
+    expect(seenDate({ seen: true }, rating('alex', { seen: false, seenOn: '2026-12-24' }), new Date(2027, 0, 1))).toBeUndefined()
   })
 
   it('sans toucher à la coche, rien n’est ajouté', () => {

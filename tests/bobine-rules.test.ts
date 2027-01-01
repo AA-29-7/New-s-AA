@@ -28,7 +28,10 @@ function clientAs(uid: string | null): Firestore {
 const rating = (ownerId: string | null, patch: object = {}) => ({
   hid: HID, ownerId, visibility: 'household', kind: 'movie', tmdbId: 603, name: 'Matrix', person: 'alex', seen: true, ...patch,
 })
-const film = (ownerId: string | null) => ({ hid: HID, ownerId, visibility: 'household', kind: 'movie', tmdbId: 603, name: 'Matrix' })
+const film = (ownerId: string | null, list = ownerId === null ? 'commune' : ownerId === ALICE ? 'alex' : 'antoine') => ({
+  hid: HID, ownerId, visibility: 'household', kind: 'movie', tmdbId: 603, name: 'Matrix', list,
+})
+const filmRef = (as: string, list: 'commune' | 'alex' | 'antoine') => doc(clientAs(as), 'films', filmId(list, 'movie', 603))
 const ratingRef = (as: string | null, owner: string) => doc(clientAs(as), 'filmRatings', ratingId('movie', 603, owner))
 const denied = { code: 'permission-denied' }
 
@@ -42,7 +45,7 @@ afterAll(() => Promise.all(apps.map(deleteApp)))
 describe('filmRatings', () => {
   it('je ne crée pas d’avance la fiche de l’autre', async () => {
     await expect(setDoc(ratingRef(ALICE, BOB), rating(ALICE))).rejects.toMatchObject(denied)
-    await expect(setDoc(ratingRef(BOB, BOB), rating(BOB))).resolves.toBeUndefined()
+    await expect(setDoc(ratingRef(BOB, BOB), rating(BOB, { person: 'antoine' }))).resolves.toBeUndefined()
   })
   it('ni au nom de l’autre, ni en fiche commune, ni sous un identifiant libre', async () => {
     await expect(setDoc(ratingRef(ALICE, ALICE), rating(BOB))).rejects.toMatchObject(denied)
@@ -58,9 +61,14 @@ describe('filmRatings', () => {
   it('une seconde écriture complète la fiche sans effacer la première', async () => {
     const ratings = makeRepo(clientAs(ALICE))<Rating>('filmRatings', { hid: HID, uid: ALICE })
     const id = ratingId('movie', 603, ALICE)
-    await ratings.upsert(id, { seen: true, seenOn: '2027-01-01', stars: 4, ownerId: ALICE })
+    await ratings.upsert(id, { kind: 'movie', tmdbId: 603, person: 'alex', seen: true, seenOn: '2027-01-01', stars: 4, ownerId: ALICE })
     await ratings.upsert(id, { review: 'Bien', ownerId: ALICE })
     expect(await ratings.get(id)).toMatchObject({ seen: true, seenOn: '2027-01-01', stars: 4, review: 'Bien' })
+  })
+  it('je ne signe pas une fiche du nom de l’autre, ni à la création ni après', async () => {
+    await expect(setDoc(ratingRef(BOB, BOB), rating(BOB, { person: 'alex' }))).rejects.toMatchObject(denied)
+    await setDoc(ratingRef(BOB, BOB), rating(BOB, { person: 'antoine' }))
+    await expect(setDoc(ratingRef(BOB, BOB), { person: 'alex' }, { merge: true })).rejects.toMatchObject(denied)
   })
   it('un étranger et un anonyme n’ont aucun accès', async () => {
     await expect(setDoc(ratingRef(STRANGER, STRANGER), rating(STRANGER))).rejects.toMatchObject(denied)
@@ -82,9 +90,21 @@ describe('films', () => {
     await expect(setDoc(ref(BOB), { name: 'X' }, { merge: true })).rejects.toMatchObject(denied)
     await expect(deleteDoc(ref(BOB))).rejects.toMatchObject(denied)
   })
+  it('je n’écris rien dans la liste de l’autre', async () => {
+    await expect(setDoc(filmRef(BOB, 'alex'), film(null, 'alex'))).rejects.toMatchObject(denied)
+    await expect(setDoc(filmRef(BOB, 'alex'), film(BOB, 'alex'))).rejects.toMatchObject(denied)
+    // L'identifiant seul ne suffit pas à réserver la place.
+    await expect(setDoc(filmRef(BOB, 'alex'), film(BOB))).rejects.toMatchObject(denied)
+    await expect(setDoc(filmRef(BOB, 'alex'), film(null))).rejects.toMatchObject(denied)
+    await expect(setDoc(filmRef(ALICE, 'alex'), film(ALICE))).resolves.toBeUndefined()
+  })
+  it('un document commun ne passe pas dans une liste perso', async () => {
+    await setDoc(filmRef(ALICE, 'commune'), film(null))
+    await expect(setDoc(filmRef(BOB, 'commune'), { list: 'alex' }, { merge: true })).rejects.toMatchObject(denied)
+  })
   it('deux ajouts du même titre ne font qu’un élément', async () => {
     const add = (uid: string) =>
-      makeRepo(clientAs(uid))<Film>('films', { hid: HID, uid }).upsert(filmId('commune', 'movie', 603), { name: 'Matrix', ownerId: null })
+      makeRepo(clientAs(uid))<Film>('films', { hid: HID, uid }).upsert(filmId('commune', 'movie', 603), { name: 'Matrix', list: 'commune', ownerId: null })
     await Promise.all([add(ALICE), add(ALICE), add(BOB)])
     expect(await makeRepo(clientAs(ALICE))<Film>('films', { hid: HID, uid: ALICE }).list()).toHaveLength(1)
   })

@@ -42,9 +42,9 @@ export const badges = (count: number) => THRESHOLDS.filter((t) => count >= t)
 /** Date à écrire avec une modification de fiche ; `undefined` : on ne touche pas à celle qui existe. */
 export function seenDate(
   patch: Partial<Pick<Rating, 'seen' | 'seenOn'>>,
-  previous: Pick<Rating, 'seen' | 'seenOn'> | undefined,
+  previous: Pick<Rating, 'seenOn'> | undefined,
   today: Date,
 ): string | null | undefined {
   if (!patch.seen || patch.seenOn) return patch.seenOn
-  return previous?.seen && previous.seenOn ? undefined : isoDate(today)
+  return previous?.seenOn ? undefined : isoDate(today)
 }
