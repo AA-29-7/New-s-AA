@@ -39,6 +39,15 @@ const THRESHOLDS = [1, 10, 25, 50]
 /** Paliers de titres vus déjà atteints. */
 export const badges = (count: number) => THRESHOLDS.filter((t) => count >= t)
 
+/** Le prochain palier à atteindre ; `undefined` une fois tous les badges obtenus. */
+export const nextBadge = (count: number) => THRESHOLDS.find((t) => count < t)
+
+/** « N à voir » : la liste commune et la mienne, un titre présent dans les deux compté une fois. */
+export function toWatchCount(films: Film[], ratings: Rating[], me: Person): number {
+  const todo = [...listFilms(films, ratings, 'commune', false), ...listFilms(films, ratings, me, false)]
+  return new Set(todo.map((f) => titleKey(f.kind, f.tmdbId))).size
+}
+
 /**
  * Date à écrire avec une modification de fiche ; `undefined` : on ne touche pas à celle qui existe.
  * `seenOn: null` passé explicitement veut dire « vu, sans date ».

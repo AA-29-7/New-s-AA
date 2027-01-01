@@ -357,3 +357,15 @@ récompenses, univers (carte, animal, village).
 - Décision : débloquées au retour, une fois les souvenirs écrits (les deux sur un voyage commun) et une photo ajoutée.
 - Écarté : récap plein écran sans fichier ; service vidéo en ligne (coût, photos envoyées à un tiers).
 - Limites : pas de musique ; l'écran doit rester allumé pendant la création (la durée de la vidéo).
+
+## 2027-01-01 — Bobine : sans import IMDb, TMDb filtré par abonnements, jeu
+- Décision : pas d'import d'une liste IMDb (il n'y en a pas). Remplace la reprise des identifiants IMDb prévue le
+  2026-09-27 : les listes partent de zéro et se remplissent par la recherche ou la roue.
+- Décision : la roue interroge TMDb directement depuis l'appli, en France, sur les seuls abonnements (Netflix, Disney+,
+  Canal+, Apple TV+, HBO Max, Prime Video ; `flatrate`, location et achat ignorés). Crédits JustWatch et TMDb affichés.
+- Décision (jeu), par personne : titres vus (avec ou sans date) ; badges au 1er, 10e, 25e et 50e ; série = semaines
+  d'affilée (lundi → dimanche) avec au moins un titre vu daté, la semaine en cours pouvant rester vide. Tout est
+  recalculé depuis les coches « vu ».
+- « Déjà vu, relancer » n'enregistre pas de date : compté dans les titres vus, pas dans la série.
+- Écarté : catalogue importé dans Firestore (lourd, vite périmé) ; fonction serveur (offre payante) ; points stockés.
+- Conséquences : la roue demande le réseau ; changer le barème recalcule le passé.

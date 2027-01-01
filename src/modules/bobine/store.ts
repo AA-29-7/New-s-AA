@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import type { ModuleSummary } from '../../app/modules'
 import { useCollection, useRepo, useScope } from '../../lib/data'
 import { usePerson } from '../../shared/person'
-import { filmId, ratingId, seenDate } from './logic'
+import { filmId, ratingId, seenDate, toWatchCount } from './logic'
 import type { Film, ListId, Rating, Title } from './types'
 
 /** Écritures lancées sans attendre : hors connexion, la promesse ne se résout qu'au retour du réseau. */
@@ -29,6 +29,8 @@ export function useBobine() {
       loading: filmDocs.loading || ratingDocs.loading,
       films,
       ratings,
+      /** Une lecture en échec ressemble à des fiches vides : les écrans bloquent alors la saisie. */
+      ratingsError: Boolean(ratingDocs.error),
 
       /** Liste commune ou la mienne seulement ; l'identifiant fixe évite les doublons. */
       add(title: Title, list: ListId) {
@@ -59,5 +61,8 @@ export type Bobine = ReturnType<typeof useBobine>
 
 /** Carte de l'accueil. */
 export function useBobineSummary(): ModuleSummary {
-  return { title: 'Lancer la roue' }
+  const { loading, ratingsError, films, ratings, me } = useBobine()
+  // Sans les fiches, les titres vus seraient comptés « à voir » : mieux vaut ne rien annoncer.
+  const count = loading || ratingsError ? 0 : toWatchCount(films, ratings, me)
+  return { title: 'Lancer la roue', note: count ? `${count} à voir` : undefined }
 }

@@ -47,3 +47,11 @@ describe('rate', () => {
     expect(sent()).toMatchObject({ seen: true, seenOn: null })
   })
 })
+
+describe('ratingsError', () => {
+  it('exposée quand la lecture des fiches a échoué', () => {
+    expect(useBobine().ratingsError).toBe(false)
+    state.error = new Error('refus')
+    expect(useBobine().ratingsError).toBe(true)
+  })
+})

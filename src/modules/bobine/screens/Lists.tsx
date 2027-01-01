@@ -4,6 +4,8 @@ import { nameOf, usePerson } from '../../../shared/person'
 import { CheckCircle, OwnerDots, Segment, Sticker, useOnline, useToast } from '../../../shared/ui'
 import { filmId, listFilms, seenBy, titleKey, toRate } from '../logic'
 import { Credits } from '../parts/Credits'
+import { Game } from '../parts/Game'
+import { RatingsError } from '../parts/RatingsError'
 import { useBobine } from '../store'
 import { TmdbError, createTmdb } from '../tmdb'
 import type { Kind, ListId, Title } from '../types'
@@ -101,6 +103,9 @@ export function ListsScreen() {
         </p>
       )}
 
+      {bobine.ratingsError && <RatingsError />}
+      {!bobine.loading && !bobine.ratingsError && !query && <Game ratings={bobine.ratings} me={me} />}
+
       {!bobine.loading && !query && pending.length > 0 && (
         <section className="card bobine__list" aria-labelledby="bobine-pending">
           <h2 id="bobine-pending" className="eyebrow">
@@ -121,6 +126,7 @@ export function ListsScreen() {
                   <button
                     type="button"
                     className="btn btn--secondary btn--compact"
+                    disabled={bobine.ratingsError}
                     aria-label={`Vu : ${r.name}`}
                     onClick={() => check({ kind: r.kind, tmdbId: r.tmdbId, name: r.name, poster: path, year: '' }, true)}
                   >
@@ -251,7 +257,13 @@ export function ListsScreen() {
                   return (
                     <li key={f.id} className={i ? 'row' : 'row row--first'}>
                       {!readOnly && (
-                        <CheckCircle checked={mine(key)} label={`Vu : ${f.name}`} person={me} onToggle={() => check(f, !mine(key))} />
+                        <CheckCircle
+                          checked={mine(key)}
+                          label={`Vu : ${f.name}`}
+                          person={me}
+                          disabled={bobine.ratingsError}
+                          onToggle={() => check(f, !mine(key))}
+                        />
                       )}
                       <Poster path={f.poster} />
                       <div className="row__body">

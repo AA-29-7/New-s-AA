@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alreadySeen, badges, filmId, listFilms, parseTitleRoute, ratingId, seenBy, seenDate, titleKey, toRate, weekStreak } from '../../src/modules/bobine/logic'
+import { alreadySeen, badges, filmId, listFilms, nextBadge, parseTitleRoute, ratingId, seenBy, seenDate, titleKey, toRate, toWatchCount, weekStreak } from '../../src/modules/bobine/logic'
 import type { Film, Kind, ListId, Rating } from '../../src/modules/bobine/types'
 import type { Person } from '../../src/shared/people'
 
@@ -163,5 +163,26 @@ describe('parseTitleRoute', () => {
     for (const [kind, id] of [['person', '1'], ['movie', '0'], ['movie', '-1'], ['movie', '1.5'], ['movie', '12abc'], ['tv', undefined]]) {
       expect(parseTitleRoute(kind, id)).toBeNull()
     }
+  })
+})
+
+describe('nextBadge', () => {
+  it('le premier palier pas encore atteint, rien après le dernier', () => {
+    expect(nextBadge(0)).toBe(1)
+    expect(nextBadge(1)).toBe(10)
+    expect(nextBadge(26)).toBe(50)
+    expect(nextBadge(50)).toBeUndefined()
+  })
+})
+
+describe('toWatchCount', () => {
+  const film = (list: ListId, tmdbId: number, kind: Kind = 'movie') =>
+    ({ id: filmId(list, kind, tmdbId), hid: 'h', ownerId: null, visibility: 'household', kind, tmdbId, name: 'x', poster: null, year: '', list }) as Film & { id: string }
+
+  it('commune et la mienne, non vus, un titre une seule fois', () => {
+    const films = [film('commune', 1), film('alex', 1), film('alex', 2), film('commune', 3), film('antoine', 4), film('commune', 2, 'tv')]
+    // Vu par l'autre : « vu » pour la commune seulement.
+    const ratings = [rating('antoine', { tmdbId: 3 }), rating('alex', { tmdbId: 2 })]
+    expect(toWatchCount(films, ratings, 'alex')).toBe(2)
   })
 })

@@ -6,6 +6,7 @@ import { CheckCircle, DraftTextarea, cx, useOnline } from '../../../shared/ui'
 import { parseTitleRoute, titleKey } from '../logic'
 import { AddToList } from '../parts/AddToList'
 import { Credits } from '../parts/Credits'
+import { RatingsError } from '../parts/RatingsError'
 import { TitleHead } from '../parts/TitleHead'
 import { useBobine, type RatingPatch } from '../store'
 import { TmdbError, createTmdb } from '../tmdb'
@@ -116,8 +117,14 @@ function TitlePage({ kind, tmdbId }: { kind: Kind; tmdbId: number }) {
             </p>
           ) : (
             <>
-              <MyRating rating={mine} onChange={rate} />
-              <TheirRating person={other} rating={theirs} />
+              {bobine.ratingsError ? (
+                <RatingsError />
+              ) : (
+                <>
+                  <MyRating rating={mine} onChange={rate} />
+                  <TheirRating person={other} rating={theirs} />
+                </>
+              )}
               <AddToList title={title} bobine={bobine} />
             </>
           )}
