@@ -22,6 +22,18 @@
   display: none;
 }
 
+/* Cible tactile minimale, y compris pour le segment compact « À voir / Vus ». */
+.bobine .segment .segment__item {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+}
+/* Trois onglets sur 320 px : largeur selon le texte, resserrés au lieu de dépasser. */
+.bobine .bobine__tabs .segment__item {
+  flex: 1 1 auto;
+  gap: var(--space-1);
+  padding-inline: var(--space-1);
+}
+
 /* ---------- Roue ---------- */
 .bobine__wheelbox {
   position: relative;
@@ -156,6 +168,16 @@
 }
 .bobine__list .btn {
   flex: none;
+  min-width: var(--tap-min);
+}
+/* Case ronde : zone tactile portée à la cible minimale, sans changer le dessin. */
+.bobine__list .check::after {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  translate: -50% -50%;
 }
 .bobine__thumb {
   flex: none;
@@ -172,7 +194,9 @@
   justify-content: center;
 }
 .bobine__link {
-  display: block;
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
   color: inherit;
   overflow-wrap: anywhere;
 }

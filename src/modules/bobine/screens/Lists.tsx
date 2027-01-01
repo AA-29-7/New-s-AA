@@ -98,7 +98,7 @@ export function ListsScreen() {
               const path = poster(r.kind, r.tmdbId)
               return (
                 <li key={titleKey(r.kind, r.tmdbId)} className={i ? 'row' : 'row row--first'}>
-                  {path && <Poster path={path} />}
+                  <Poster path={path} />
                   <div className="row__body">
                     <Link className="bobine__link row__title" to={href(r)}>
                       {r.name}
@@ -122,6 +122,7 @@ export function ListsScreen() {
 
       <Segment
         label="Liste affichée"
+        className="bobine__tabs"
         value={list}
         onChange={setList}
         options={[
@@ -139,7 +140,7 @@ export function ListsScreen() {
           className="field"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Chercher un film ou une série"
+          placeholder="Chercher un titre"
           aria-label={`Chercher un film ou une série à ajouter à ${listName}`}
           enterKeyHint="search"
         />
