@@ -1,6 +1,6 @@
 # Bobine de film — conception
 
-Date : 2027-01-01. Statut : à valider.
+Date : 2027-01-01. Statut : validée le 2027-01-01, sauf « Jeu », ajouté ensuite.
 
 ## Intention
 Trouver quoi regarder quand on ne sait pas, seul ou à deux, le soir, sur téléphone
@@ -19,6 +19,11 @@ Source : questionnaire rempli par Antoine, complété en discussion.
 
 Hors périmètre : import d'une liste IMDb (il n'y en a pas). Cette conception
 remplace ce point de `docs/decisions.md`, à mettre à jour.
+
+## Jeu (proposition, exigée par `CLAUDE.md`)
+- Série : nombre de semaines d'affilée avec au moins un titre vu.
+- Compteur et badges aux 1er, 10e, 25e et 50e titres vus, par personne.
+- Tout est recalculé depuis les coches « vu » datées ; rien de plus n'est stocké.
 
 ## Approches
 1. **Appel direct à TMDb depuis l'appli** (retenue) : gratuit, à jour, déjà prévu
