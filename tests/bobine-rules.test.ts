@@ -102,6 +102,14 @@ describe('films', () => {
     await setDoc(filmRef(ALICE, 'commune'), film(null))
     await expect(setDoc(filmRef(BOB, 'commune'), { list: 'alex' }, { merge: true })).rejects.toMatchObject(denied)
   })
+  it('Bob alimente la liste antoine', async () => {
+    await expect(setDoc(filmRef(BOB, 'antoine'), film(BOB))).resolves.toBeUndefined()
+  })
+  it('une personne saisie « Alex » suivie d’une espace dans la console est reconnue', async () => {
+    await setDoc(doc(clientAs('admin'), 'households', HID), { people: { [ALICE]: 'Alex ' } }, { merge: true })
+    await expect(setDoc(filmRef(ALICE, 'alex'), film(ALICE))).resolves.toBeUndefined()
+    await expect(setDoc(ratingRef(ALICE, ALICE), rating(ALICE))).resolves.toBeUndefined()
+  })
   it('deux ajouts du même titre ne font qu’un élément', async () => {
     const add = (uid: string) =>
       makeRepo(clientAs(uid))<Film>('films', { hid: HID, uid }).upsert(filmId('commune', 'movie', 603), { name: 'Matrix', list: 'commune', ownerId: null })

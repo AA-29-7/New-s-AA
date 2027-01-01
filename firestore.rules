@@ -57,9 +57,10 @@ service cloud.firestore {
             && docId.split('_')[1] == request.auth.uid);
     }
 
-    // Bobine : la personne de l'auteur, d'après `households/<id>.people`.
+    // Bobine : la personne de l'auteur, d'après `households/<id>.people`, saisi à la main
+    // (même tolérance que `cleanPeople` dans l'application).
     function myPerson(hid) {
-      return get(/databases/$(database)/documents/households/$(hid)).data.people[request.auth.uid];
+      return get(/databases/$(database)/documents/households/$(hid)).data.people[request.auth.uid].trim().lower();
     }
 
     // Titre `<liste>_<titre>` : liste commune (ownerId null) ou la mienne, jamais celle de l'autre.
