@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { nameOf, usePerson } from '../../../shared/person'
 import { CheckCircle, Chip, DraftInput, DraftTextarea, ProgressBar, Segment, Sheet, Sticker, cssVars, cx, useToast } from '../../../shared/ui'
 import { ADJUSTMENTS, CATEGORIES, PACK_TEMPLATES } from '../data/demo'
-import { budgetTotal, canManage, claudePrompt, eur, importList, importResponse, newActivity, newLineLabel, regenerate, stepsDone, tripDays } from '../logic'
+import { budgetTotal, canManage, canRegenerate, claudePrompt, eur, importList, importResponse, newActivity, newLineLabel, regenerate, stepsDone, tripDays } from '../logic'
 import { DocumentAdd, QuickAdd } from '../parts/AddForms'
 import { docLink } from '../places'
 import { orderedPins } from '../steps'
@@ -46,7 +46,7 @@ export function StepScreen() {
   const setStep = (fn: (s: Step) => Step) => carnet.setStep(prep.id, step.id as StepId, fn)
   const auto = step.mode === 'auto'
   const lines = step.proposals[step.selected] ?? []
-  const hasAlts = lines.some((l) => !l.locked && l.alts.length > 0)
+  const regenerable = canRegenerate(step)
   const done = stepsDone(prep.steps)
   const pins = carnet.tripById(prep.id)?.pins ?? []
 
@@ -56,10 +56,6 @@ export function StepScreen() {
   }
   const regen = () => {
     flash()
-    if (step.kind === 'lines' && !hasAlts) {
-      toast('Génération dans l’app : Available soon… Utilise « Importer depuis Claude ».')
-      return
-    }
     setStep(regenerate)
     toast('Nouvelle proposition prête')
   }
@@ -181,12 +177,18 @@ export function StepScreen() {
               Options {options ? '▴' : '▾'}
             </button>
           </div>
-          <button type="button" className="btn btn--secondary btn--block" onClick={regen}>
-            <span className="ai__spin" style={cssVars({ '--turns': spins })}>
-              ↻
-            </span>
-            Régénérer cette étape
-          </button>
+          {regenerable ? (
+            <button type="button" className="btn btn--secondary btn--block" onClick={regen}>
+              <span className="ai__spin" style={cssVars({ '--turns': spins })}>
+                ↻
+              </span>
+              Régénérer cette étape
+            </button>
+          ) : (
+            <button type="button" className="btn btn--secondary btn--block" onClick={() => setImporting(true)}>
+              Importer depuis Claude
+            </button>
+          )}
           {options && (
             <div className="stack stack--sm">
               <div className="spread">
@@ -200,9 +202,11 @@ export function StepScreen() {
                   label="Nombre de propositions"
                 />
               </div>
-              <button type="button" className="btn btn--outline btn--block" onClick={() => setImporting(true)}>
-                Importer depuis Claude
-              </button>
+              {regenerable && (
+                <button type="button" className="btn btn--outline btn--block" onClick={() => setImporting(true)}>
+                  Importer depuis Claude
+                </button>
+              )}
               <div className="chips chips--wrap">
                 {ADJUSTMENTS.map((a) => (
                   <Chip key={a} className="chip--sunken" onClick={() => setAdjust((v) => (v ? `${v}, ${a.toLowerCase()}` : a))}>
@@ -238,7 +242,7 @@ export function StepScreen() {
 
       {step.kind === 'lines' && (
         <section className="card csection">
-          {auto && !step.filled && <p className="muted">Rien de proposé pour l'instant. Touche « Régénérer cette étape » pour une première proposition.</p>}
+          {auto && !step.filled && <p className="muted">Rien de proposé pour l'instant. Touche « Importer depuis Claude » pour une première proposition.</p>}
           <div>
             {lines.map((l, i) => (
               <div key={`${shimmer}-${i}`} className={cx('row line', i === 0 && 'row--first', shimmer > 0 && !l.locked && 'is-shimmer')}>
