@@ -10,7 +10,7 @@ Couche d'accès Firebase/Firestore (branche "data-layer").
 - `session.tsx` : `usePeople()` → personne connectée (`alex` | `antoine`) d'après `households/<id>.people`, à saisir à la main dans la console.
   Les lectures filtrent toujours par `hid` + (`visibility == 'household'` ou `ownerId == uid`).
 - `export.ts` : `exportAll`, `downloadJson` (export JSON, photos incluses, Journal et finances exclus).
-- `admin.mjs` : accès serveur (clé de service) pour `scripts/import-offers.mjs` ; jamais importé par l’app.
+- `admin.mjs` : accès serveur (clé de service) pour les scripts d’import (offres, menu, relevé chiffré des finances) ; jamais importé par l’app.
 - `types.ts` : `BaseDoc` (hid, ownerId, visibility) et noms de collections.
 
 Règles d'écriture : un document avec `ownerId` n'est modifiable que par son propriétaire ; un document commun (`ownerId: null`) par les deux membres. `userPrefs` est toujours privé. `financeDocs` (« Mes finances ») est toujours privé et réservé par les règles à la personne `antoine` de `households/<id>.people`.

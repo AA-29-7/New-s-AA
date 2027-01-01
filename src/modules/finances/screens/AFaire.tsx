@@ -5,6 +5,7 @@ import { useToday } from '../../../shared/lib/useToday'
 import { CheckCircle, ProgressBar } from '../../../shared/ui'
 import { euros } from '../format'
 import { objectifMatelas, repartir, repartitionActive, saisi, serieMois, sommeMensuelle } from '../logic'
+import { AutoStatus } from '../parts/AutoStatus'
 import { Frame } from '../parts/Frame'
 import { Links } from '../parts/Links'
 import type { Finances } from '../store'
@@ -215,6 +216,7 @@ export function AFaireScreen() {
             </section>
           )}
           <Month f={f} />
+          <AutoStatus f={f} />
           <Progress f={f} />
           {f.plan && <AllSteps f={f} />}
         </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Sheet, useToast } from '../../../shared/ui'
 import { validerPlan, type Validation } from '../logic'
+import { AutoSetup } from '../parts/AutoSetup'
 import { Frame } from '../parts/Frame'
 import { Links } from '../parts/Links'
 import type { Finances } from '../store'
@@ -88,6 +89,7 @@ function Content({ f }: { f: Finances }) {
       <button type="button" className={`btn fin__start ${f.plan ? 'btn--secondary' : 'btn--primary'}`} onClick={() => setOpen(true)}>
         Importer mon plan
       </button>
+      <AutoSetup f={f} />
       <Sheet open={open} onClose={() => setOpen(false)} title="Importer mon plan">
         <Import f={f} onClose={() => setOpen(false)} />
       </Sheet>
