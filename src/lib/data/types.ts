@@ -26,6 +26,7 @@ export const COLLECTIONS = [
   'menuSettings',
   'userPrefs',
   'userStyle',
+  'financeDocs',
 ] as const
 
 export type CollectionName = (typeof COLLECTIONS)[number]
