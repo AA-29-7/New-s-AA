@@ -27,6 +27,10 @@ trop de choses à saisir, la culpabilité du retard.
   jamais écrit dans le dépôt, qui est public). Le dessin du personnage, lui, est dans le code.
 - Accueil : une carte « Vision » comme les autres modules (déplaçable, retirable).
 
+Précisions après relecture : une source archivée (Habitudes, Carnet) garde son avancement et ses
+points ; supprimée ou annulée, l'objectif revient à ses étapes. Un objectif terminé peut être rouvert.
+Import et ajout de photo demandent une connexion. La Vision n'est pas dans « Télécharger mes données ».
+
 ## Données
 
 Deux collections privées, même règle que `userPrefs` : `vision` (`<uid>_words`, `<uid>_o_<id>`) et

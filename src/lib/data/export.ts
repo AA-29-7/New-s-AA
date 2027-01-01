@@ -12,11 +12,13 @@ export interface ExportFile {
 /**
  * Export JSON de ce que l'utilisateur peut lire (documents communs + les siens),
  * photos des voyages incluses (stockées dans la collection tripPhotos).
- * Sans le Journal : ce fichier est fait pour pouvoir être transmis.
+ * Sans le Journal ni la Vision (et ses photos) : ce fichier est fait pour pouvoir être transmis.
  */
+const PRIVATE: CollectionName[] = ['journalEntries', 'vision', 'visionPhotos']
+
 export async function exportAll(scope: Scope): Promise<ExportFile> {
   const entries = await Promise.all(
-    COLLECTIONS.filter((name) => name !== 'journalEntries').map(async (name) => [name, await repo(name, scope).listFromServer()] as const),
+    COLLECTIONS.filter((name) => !PRIVATE.includes(name)).map(async (name) => [name, await repo(name, scope).listFromServer()] as const),
   )
   return {
     version: 1,

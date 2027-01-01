@@ -25,6 +25,8 @@ export function VisionModule() {
   const reserve = objectives.filter((o) => !o.active)
   const total = points(objectives.map((o) => ({ o, linked: links.of(o) })))
   const level = levelOf(total)
+  // Un total partiel ferait voir un niveau perdu le temps du chargement.
+  const counting = loading || (links.loading && objectives.some((o) => o.link))
   const edited = reserve.find((o) => o.id === open)
 
   const add = (e: FormEvent) => {
@@ -44,17 +46,19 @@ export function VisionModule() {
         <h1>Vision {Math.max(2027, year)}</h1>
       </header>
       <Words store={store} />
-      <section className="card vision__level">
-        <Hero level={level.index} />
-        <div>
-          <div className="eyebrow">Niveau {level.index + 1}</div>
-          <h2 className="vision__name">{LEVEL_NAMES[level.index]}</h2>
-          <ProgressBar value={level.next ? (total - LEVELS[level.index]) / (level.next - LEVELS[level.index]) : 1} />
-          <p className="meta">
-            {total} points{level.next ? ` · encore ${level.next - total} avant « ${LEVEL_NAMES[level.index + 1]} »` : ' · rôle maximal'}
-          </p>
-        </div>
-      </section>
+      {!counting && (
+        <section className="card vision__level">
+          <Hero level={level.index} />
+          <div>
+            <div className="eyebrow">Niveau {level.index + 1}</div>
+            <h2 className="vision__name">{LEVEL_NAMES[level.index]}</h2>
+            <ProgressBar value={level.next ? (total - LEVELS[level.index]) / (level.next - LEVELS[level.index]) : 1} />
+            <p className="meta">
+              {total} points{level.next ? ` · encore ${level.next - total} avant « ${LEVEL_NAMES[level.index + 1]} »` : ' · rôle maximal'}
+            </p>
+          </div>
+        </section>
+      )}
 
       {store.error && <p className="banner" role="alert">La vision n’a pas pu être chargée. Réessaie dans un instant.</p>}
       {!loading && objectives.length === 0 && <p className="meta">Commence par « Importer », ou ajoute un premier objectif.</p>}

@@ -53,6 +53,11 @@ export function ObjectiveSheet({ o, store, options, onClose }: { o: Objective; s
           </button>
         </div>
       ))}
+      {o.finished && (
+        <button type="button" className="btn btn--surface btn--block" onClick={() => store.update(o.id, { finished: false })}>
+          Rouvrir cet objectif
+        </button>
+      )}
       <button type="button" className="btn btn--surface btn--block" disabled={full} onClick={() => store.update(o.id, { active: !o.active })}>
         {o.active ? 'Mettre en réserve' : full ? 'Déjà trois objectifs en cours' : 'Mettre en cours'}
       </button>

@@ -15,6 +15,7 @@ export function ImportSheet({ store, onClose }: { store: VisionStore; onClose: (
         disabled={store.loading || !text.trim()}
         onClick={() => {
           const added = store.importText(text)
+          if (!added) return toast('Pas de connexion : réessaie quand le réseau revient.')
           if (!added.words && !added.objectives) return toast('Rien de nouveau dans ce texte.')
           toast(`Ajoutés : ${added.objectives} objectif(s), ${added.words} mot(s).`)
           onClose()

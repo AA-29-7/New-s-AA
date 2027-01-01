@@ -8,7 +8,7 @@ import { usePhotos, type VisionStore } from './store'
 import { sweetWord } from './words'
 
 function Photos({ id, name }: { id: string; name: string }) {
-  const { photos, set, remove } = usePhotos(id)
+  const { photos, known, set, remove } = usePhotos(id)
   const toast = useToast()
   const pick = (slot: number) => (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -20,8 +20,8 @@ function Photos({ id, name }: { id: string; name: string }) {
       {photos.map((data, slot) => (
         <div className="vision__photo" key={slot}>
           <label>
-            {data ? <img src={data} alt={`${name}, photo ${slot + 1}`} /> : <span>+ photo</span>}
-            <input type="file" accept="image/*" className="vision__file" onChange={pick(slot)} aria-label={`Photo ${slot + 1} de ${name}`} />
+            {data ? <img src={data} alt={`${name}, photo ${slot + 1}`} /> : <span>{known ? '+ photo' : '…'}</span>}
+            <input type="file" accept="image/*" className="vision__file" disabled={!known} onChange={pick(slot)} aria-label={`Photo ${slot + 1} de ${name}`} />
           </label>
           {data && (
             <button type="button" className="vision__unphoto" onClick={() => remove(slot)} aria-label={`Retirer la photo ${slot + 1}`}>

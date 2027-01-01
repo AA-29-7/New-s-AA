@@ -20,15 +20,17 @@ export function useLinks() {
   const preps = useCollection<PrepDoc>('tripPreps')
 
   return useMemo(() => {
-    const goals = habits.habits.filter((h) => h.type === 'goal' && (h.owner === me || h.owner === 'both'))
-    const journeys = trips.docs.map(toTrip).filter((t) => !t.state)
+    // Archivé, un objectif ou un voyage garde ce qu'il a apporté ; on ne le propose juste plus.
+    // Supprimé ou annulé, la Vision revient à ses propres étapes.
+    const goals = habits.allHabits.filter((h) => h.type === 'goal' && (h.owner === me || h.owner === 'both'))
+    const journeys = trips.docs.map(toTrip).filter((t) => t.state !== 'annule')
     const options: Option[] = [
-      ...goals.map((g) => ({ kind: 'habit' as const, id: g.id, label: `${g.emoji} ${g.nom}` })),
-      ...journeys.map((t) => ({ kind: 'trip' as const, id: t.id, label: `🧳 ${t.name}` })),
+      ...goals.filter((g) => !g.archivedAt).map((g) => ({ kind: 'habit' as const, id: g.id, label: `${g.emoji} ${g.nom}` })),
+      ...journeys.filter((t) => !t.state).map((t) => ({ kind: 'trip' as const, id: t.id, label: `🧳 ${t.name}` })),
     ]
     const loading = habits.loading || trips.loading || preps.loading
 
-    /** Rien si la source a disparu ou est archivée : l'objectif reprend ses propres étapes. */
+    /** Rien si la source a disparu : l'objectif reprend ses propres étapes. */
     const of = ({ link }: Objective): LinkView | undefined => {
       if (!link || loading) return
       if (link.kind === 'habit') {

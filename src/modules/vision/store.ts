@@ -29,7 +29,9 @@ export function useVision() {
     const timer = setTimeout(() => setLate(true), PATIENCE)
     return () => clearTimeout(timer)
   }, [])
-  // Rien ne s'écrit tant qu'on ne sait pas ce qui existe : le cache peut retarder sur l'autre appareil.
+  // Rien ne s'écrit tant qu'on ne sait pas ce qui existe. Les écritures qui pourraient remplacer ou
+  // doubler (import, photos) exigent en plus une liste confirmée par le serveur.
+  const synced = !loading && !error && !fromCache && navigator.onLine
   const ready = !loading && !error && (!fromCache || !navigator.onLine || late)
 
   const wordsId = `${uid}_words`
@@ -60,6 +62,10 @@ export function useVision() {
     if (ready) fire(repo.upsert(id, { ...data, ownerId: uid, visibility: 'private' }))
   }
 
+  const setWord = (word: string, on: boolean) => {
+    if (ready) fire(repo.arrayToggle(wordsId, 'words', word, on, { ownerId: uid, visibility: 'private' }))
+  }
+
   const create = (o: Partial<Objective> & { name: string }, order: number) => {
     const id = newId(prefix)
     save(id, { domain: '', when: '', active: false, steps: {}, reward: '', finished: false, ...o, order, touchedOn: day })
@@ -73,10 +79,12 @@ export function useVision() {
     loading: !ready,
     error,
     day,
-    setWords: (next: string[]) => save(wordsId, { words: next }),
+    /** Mot par mot : un appareil en retard n'efface pas ceux de l'autre. */
+    setWord,
     create: (name: string) => create({ name, active: canActivate(objectives) }, nextOrder()),
-    update: (id: string, patch: Partial<Omit<Objective, 'id' | 'steps'>>) => save(id, patch),
-    addStep: (o: Objective, text: string) => save(o.id, { steps: { [stepId()]: { text, done: false } } }),
+    // Remettre un objectif en cours repart de zéro : pas de relance immédiate.
+    update: (id: string, patch: Partial<Omit<Objective, 'id' | 'steps'>>) => save(id, patch.active ? { ...patch, touchedOn: day } : patch),
+    addStep: (o: Objective, text: string) => save(o.id, { steps: { [stepId()]: { text, done: false } }, touchedOn: day }),
     /** Chaque étape est écrite à part ; seule une coche compte comme une avancée. */
     setStep: (o: Objective, id: string, step: VisionStep) =>
       save(o.id, { steps: { [id]: step }, ...(step.done && !o.steps[id]?.done ? { touchedOn: day } : {}) }),
@@ -89,19 +97,19 @@ export function useVision() {
         if (found) fire(photos.remove(id))
       }
     },
-    /** Ajoute ce que le texte apporte de nouveau ; renvoie le nombre de mots et d'objectifs ajoutés. */
+    /** Ajoute ce que le texte apporte de nouveau ; `null` sans connexion (on risquerait de tout doubler). */
     importText(text: string) {
-      if (!ready) return { words: 0, objectives: 0 }
+      if (!synced) return null
       const active = objectives.filter((o) => o.active && !o.finished).length
       const added = mergeImport(words, objectives.map((o) => o.name), active, parseImport(text))
-      const newWords = added.words.length - words.length
-      if (newWords > 0) save(wordsId, { words: added.words })
+      const newWords = added.words.filter((w) => !words.includes(w))
+      newWords.forEach((w) => setWord(w, true))
       const first = nextOrder()
       added.objectives.forEach((o, i) => {
         const steps = Object.fromEntries(o.steps.map((s, j) => [stepId(j), { text: s, done: false }]))
         create({ ...o, steps }, first + i)
       })
-      return { words: Math.max(0, newWords), objectives: added.objectives.length }
+      return { words: newWords.length, objectives: added.objectives.length }
     },
   }
 }
@@ -113,9 +121,11 @@ const photoId = (uid: string, objectiveId: string, slot: number) => `${uid}_p_${
 /** Les deux photos d'un objectif, chargées seulement quand sa carte est à l'écran. */
 export function usePhotos(objectiveId: string) {
   const { uid } = useScope()
-  const { docs } = useCollection<PhotoDoc>('visionPhotos', { eq: { objectiveId } })
+  const { docs, loading, fromCache, error } = useCollection<PhotoDoc>('visionPhotos', { eq: { objectiveId }, metadata: true })
   const photos = useRepo<PhotoDoc>('visionPhotos')
   return {
+    /** Faux tant qu'un emplacement vide pourrait cacher une photo déjà enregistrée. */
+    known: !loading && !error && !fromCache,
     photos: [0, 1].map((slot) => docs.find((d) => d.id === photoId(uid, objectiveId, slot))?.data),
     /** Échoue sans toucher à l'ancienne photo si l'image est illisible ou trop lourde. */
     async set(slot: number, file: File) {

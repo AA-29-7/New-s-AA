@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import type { VisionStore } from './store'
 
 export function Words({ store }: { store: VisionStore }) {
-  const { words, setWords, loading } = store
+  const { words, setWord, loading } = store
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
 
@@ -10,7 +10,7 @@ export function Words({ store }: { store: VisionStore }) {
     e.preventDefault()
     const word = text.trim()
     if (!word || words.includes(word)) return
-    setWords([...words, word])
+    setWord(word, true)
     setText('')
   }
 
@@ -20,7 +20,7 @@ export function Words({ store }: { store: VisionStore }) {
         {words.map((w) => (
           <li key={w}>
             {editing ? (
-              <button type="button" className="chip" onClick={() => setWords(words.filter((x) => x !== w))} aria-label={`Retirer ${w}`}>
+              <button type="button" className="chip" onClick={() => setWord(w, false)} aria-label={`Retirer ${w}`}>
                 {w} ✕
               </button>
             ) : (
