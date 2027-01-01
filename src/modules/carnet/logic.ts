@@ -473,7 +473,10 @@ export const canRegenerate = (step: Step) => step.kind === 'lines' && (step.prop
 /** La page où écrire la note du jour. Hors carnet par jour, elle ne réutilise jamais une page écrite à la main. */
 export function onsitePage(nb: Notebook, day: number): { daily: boolean; index: number; page: NotebookPage | undefined } {
   const daily = nb.mode === 'daily' || (!nb.mode && nb.pages.length === 0)
-  if (daily) return { daily, index: day - 1, page: pageAt(nb.pages, day - 1) }
-  const page = nb.pages.find((p) => p.day === day)
-  return { daily, index: page?.index ?? nextPageIndex(nb.pages), page }
+  // Une page qui porte ce jour a été écrite pour lui, quel que soit le format d'alors.
+  const own = nb.pages.find((p) => p.day === day)
+  if (own) return { daily, index: own.index ?? day - 1, page: own }
+  const slot = daily ? pageAt(nb.pages, day - 1) : undefined
+  if (daily && slot?.day === undefined) return { daily, index: day - 1, page: slot }
+  return { daily, index: nextPageIndex(nb.pages), page: undefined }
 }

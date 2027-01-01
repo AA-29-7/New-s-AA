@@ -3,7 +3,7 @@
  * papier scotché, polaroïds, étapes reliées par des pointillés. Les couleurs viennent
  * des tokens de la charte.
  */
-import { MAX_STOPS, type Moment, type Scene, type Stop } from './keepsake'
+import { dayGrid, MAX_STOPS, type Moment, type Scene, type Stop } from './keepsake'
 
 export interface Story {
   title: string
@@ -225,24 +225,30 @@ export function drawPoster(ctx: Ctx, pal: Palette, images: Images, s: Story) {
   }
 
   // Les jours tiennent entre l'itinéraire et les souvenirs.
-  const bottom = h - 300
-  const height = Math.max(30, Math.min(46, (bottom - y - 60) / Math.max(1, s.days.length)))
-  const rows = s.days.slice(0, Math.floor((bottom - y - 60) / height))
-  if (rows.length) {
+  const space = h - 360 - y - 60
+  if (s.days.length && space >= 30) {
+    const grid = dayGrid(s.days.length, space)
+    const cell = (w - 140 - (grid.columns - 1) * 20) / grid.columns
+    const size = Math.min(24, grid.height * 0.6)
+    const label = grid.columns === 1 ? 220 : 110
     strip(ctx, pal, 250, y, 380, 70, -3, 'Notre voyage', 36)
+    const rows = s.days.slice(0, grid.shown)
+    if (grid.hidden) rows.push({ day: '', text: `+ ${grid.hidden} jours` })
     rows.forEach((d, i) => {
-      const top = y + 55 + i * height
-      const size = Math.min(24, height * 0.6)
-      ctx.fillStyle = i % 2 ? pal.tape2 : pal.note
-      ctx.fillRect(70, top, w - 140, height - 2)
-      line(ctx, pal, d.day, 90, top + height / 2, 200, size, 800, pal.ink, 'left')
-      line(ctx, pal, d.text, 310, top + height / 2, w - 400, size, 500, pal.ink, 'left')
+      const x = 70 + Math.floor(i / grid.perColumn) * (cell + 20)
+      const top = y + 55 + (i % grid.perColumn) * grid.height
+      ctx.fillStyle = (i % grid.perColumn) % 2 ? pal.tape2 : pal.note
+      ctx.fillRect(x, top, cell, grid.height - 2)
+      line(ctx, pal, d.day, x + 20, top + grid.height / 2, label - 20, size, 800, pal.ink, 'left')
+      line(ctx, pal, d.text, x + 20 + label, top + grid.height / 2, cell - label - 40, size, 500, pal.ink, 'left')
     })
   }
 
-  let q = h - 260
+  let q = h - 325
   for (const quote of s.quotes.slice(0, 2)) {
-    q += paragraph(ctx, pal, `«\u00a0${quote.text}\u00a0»${quote.who ? `\u00a0—\u00a0${quote.who}` : ''}`, w / 2, q, w - 200, 28, 2) + 16
+    q += paragraph(ctx, pal, `«\u00a0${quote.text}\u00a0»`, w / 2, q, w - 200, 26, 2)
+    if (quote.who) line(ctx, pal, quote.who, w / 2, q, w - 200, 22, 800, pal.accent2)
+    q += quote.who ? 38 : 16
   }
   line(ctx, pal, s.facts, w / 2, h - 85, w - 120, 34, 800, pal.accent2)
   line(ctx, pal, s.badge, w / 2, h - 40, w - 120, 24, 700)

@@ -60,7 +60,8 @@ function Onsite({ trip }: { trip: Trip }) {
     // Rien à écrire : on ne crée pas de page vide.
     if (!note.trim() && !today.page) return setSouv(false)
     if (!nb.mode && today.daily) carnet.setNotebookMode(trip.id, 'daily')
-    const fresh = !today.daily && !today.page ? { day: day ?? 1, title: `Jour ${day ?? 1}` } : {}
+    // Le jour est toujours noté : la page se retrouve même après un changement de format.
+    const fresh = { day: day ?? 1, ...(!today.daily && !today.page ? { title: `Jour ${day ?? 1}` } : {}) }
     carnet.savePage(trip.id, today.index, { ...fresh, text: note }, today.page)
     toast(online ? 'Note du jour enregistrée' : 'Note gardée · en attente d’envoi')
     setSouv(false)

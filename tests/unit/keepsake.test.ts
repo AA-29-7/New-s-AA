@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { newTrip } from '../../src/modules/carnet/logic'
-import { keepsakeLock, pickMoments, sceneAt, stopsOf, storyboard, videoFormat } from '../../src/modules/carnet/keepsake'
+import { dayGrid, keepsakeLock, pickMoments, sceneAt, stopsOf, storyboard, videoFormat } from '../../src/modules/carnet/keepsake'
 import type { Photo, Pin } from '../../src/modules/carnet/types'
 
 const trip = { ...newTrip('v', 'Monténégro', 'both', '2026-04-05', '2026-04-14'), memories: { alex: 'Le lac', antoine: 'Kotor' } }
@@ -14,19 +14,23 @@ const photo = (id: string, extra: Partial<Photo> = {}): Photo => ({ id, data: 'd
 
 describe('déblocage de la vidéo et de l’affiche', () => {
   it('attend le retour', () => {
-    expect(keepsakeLock(trip, 3, new Date(2026, 3, 14))).toBe('Disponible au retour.')
-    expect(keepsakeLock(newTrip('i', 'Idée', 'both'), 3, after)).toBe('Disponible au retour.')
+    expect(keepsakeLock(trip, 3, 'alex', new Date(2026, 3, 14))).toBe('Disponible au retour.')
+    expect(keepsakeLock(newTrip('i', 'Idée', 'both'), 3, 'alex', after)).toBe('Disponible au retour.')
   })
   it('attend les deux souvenirs', () => {
-    expect(keepsakeLock({ ...trip, memories: { alex: 'Le lac' } }, 3, after)).toBe('Écrivez vos deux souvenirs préférés pour les débloquer.')
-    expect(keepsakeLock({ ...trip, owner: 'alex', memories: {} }, 3, after)).toBe('Écris ton souvenir préféré pour les débloquer.')
+    expect(keepsakeLock({ ...trip, memories: { alex: 'Le lac' } }, 3, 'alex', after)).toBe('Écrivez vos deux souvenirs préférés pour les débloquer.')
+    expect(keepsakeLock({ ...trip, owner: 'alex', memories: {} }, 3, 'alex', after)).toBe('Écris ton souvenir préféré pour les débloquer.')
+  })
+  it('ne demande pas une saisie impossible', () => {
+    expect(keepsakeLock({ ...trip, owner: 'alex', memories: {} }, 3, 'antoine', after)).toBe('Se débloque quand Alex aura écrit son souvenir.')
+    expect(keepsakeLock({ ...trip, state: 'archive', memories: {} }, 3, 'alex', after)).toBe('Réactive le voyage pour écrire les souvenirs et les débloquer.')
   })
   it('attend au moins une photo', () => {
-    expect(keepsakeLock(trip, 0, after)).toBe('Ajoutez au moins une photo pour les débloquer.')
+    expect(keepsakeLock(trip, 0, 'alex', after)).toBe('Ajoutez au moins une photo pour les débloquer.')
   })
   it('s’ouvre quand tout y est, y compris avec un ancien souvenir', () => {
-    expect(keepsakeLock(trip, 1, after)).toBeNull()
-    expect(keepsakeLock({ ...trip, memories: undefined, memory: 'Ancien' }, 1, after)).toBeNull()
+    expect(keepsakeLock(trip, 1, 'alex', after)).toBeNull()
+    expect(keepsakeLock({ ...trip, memories: undefined, memory: 'Ancien' }, 1, 'alex', after)).toBeNull()
   })
 })
 
@@ -69,5 +73,14 @@ describe('format vidéo', () => {
     expect(videoFormat((t) => t.startsWith('video/mp4'))?.ext).toBe('mp4')
     expect(videoFormat((t) => t.startsWith('video/webm'))?.ext).toBe('webm')
     expect(videoFormat(() => false)).toBeNull()
+  })
+})
+
+describe('jours sur l’affiche', () => {
+  it('tient sur une colonne, puis deux, et dit ce qui ne rentre pas', () => {
+    expect(dayGrid(10, 400)).toMatchObject({ columns: 1, shown: 10, hidden: 0, height: 40 })
+    expect(dayGrid(18, 400)).toMatchObject({ columns: 2, shown: 18, hidden: 0, perColumn: 9 })
+    expect(dayGrid(40, 400)).toMatchObject({ columns: 2, shown: 25, hidden: 15, perColumn: 13 })
+    expect(dayGrid(3, 400).height).toBe(46)
   })
 })

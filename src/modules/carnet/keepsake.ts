@@ -1,13 +1,17 @@
 /** Vidéo et affiche d'un voyage : ce qu'on y met et quand. Fonctions pures. */
-import { isPast, souvenirs } from './logic'
+import { nameOf, type Person } from '../../shared/people'
+import { canRemember, isPast, souvenirs } from './logic'
 import { orderedPins, pinId } from './steps'
 import type { Photo, Pin, Trip } from './types'
 
 /** Ce qui manque pour débloquer la vidéo et l'affiche, ou null si tout y est. */
-export function keepsakeLock(trip: Trip, photos: number, today = new Date()): string | null {
+export function keepsakeLock(trip: Trip, photos: number, me: Person, today = new Date()): string | null {
   if (!isPast(trip, today)) return 'Disponible au retour.'
-  if (souvenirs(trip).shown.length === 0 && !trip.memory)
-    return trip.owner === 'both' ? 'Écrivez vos deux souvenirs préférés pour les débloquer.' : 'Écris ton souvenir préféré pour les débloquer.'
+  if (souvenirs(trip).shown.length === 0 && !trip.memory) {
+    if (canRemember(trip, me, today)) return trip.owner === 'both' ? 'Écrivez vos deux souvenirs préférés pour les débloquer.' : 'Écris ton souvenir préféré pour les débloquer.'
+    if (trip.state) return 'Réactive le voyage pour écrire les souvenirs et les débloquer.'
+    return `Se débloque quand ${nameOf(trip.owner as Person)} aura écrit son souvenir.`
+  }
   if (photos === 0) return 'Ajoutez au moins une photo pour les débloquer.'
   return null
 }
@@ -85,3 +89,14 @@ const FORMATS = [
 
 /** Le MP4 se partage partout ; le WebM sert de repli. */
 export const videoFormat = (supported: (mime: string) => boolean) => FORMATS.find((f) => supported(f.mime)) ?? null
+
+/** Place les jours sur l'affiche : une colonne, deux si besoin ; au-delà, la dernière case compte le reste. */
+export function dayGrid(count: number, space: number) {
+  const perColumnMax = Math.max(1, Math.floor(space / 30))
+  const columns = count > perColumnMax ? 2 : 1
+  const capacity = perColumnMax * columns
+  const shown = count > capacity ? capacity - 1 : count
+  const hidden = count - shown
+  const perColumn = Math.ceil((shown + (hidden ? 1 : 0)) / columns)
+  return { columns, shown, hidden, perColumn, height: Math.min(46, Math.floor(space / Math.max(1, perColumn))) }
+}

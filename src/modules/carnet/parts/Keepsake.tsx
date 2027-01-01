@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { nameOf } from '../../../shared/person'
+import { nameOf, usePerson } from '../../../shared/person'
 import { ProgressBar, Sheet, Sticker, useToast } from '../../../shared/ui'
 import { destinationEmoji } from '../destination'
 import { keepsakeLock, pickMoments, sceneAt, stopsOf, storyboard, videoFormat, MAX_MOMENTS } from '../keepsake'
@@ -19,6 +19,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`
 
 /** La vidéo et l'affiche du voyage, débloquées au retour, fabriquées sur le téléphone. */
 export function Keepsake({ trip }: { trip: Trip }) {
+  const { me } = usePerson()
   const carnet = useCarnet()
   const toast = useToast()
   const { photos, loading } = useTripPhotos(trip)
@@ -29,7 +30,7 @@ export function Keepsake({ trip }: { trip: Trip }) {
   /** Arrête la création en cours (fermeture, écran quitté). */
   const stop = useRef<() => void>(() => {})
   const real = photos.filter((p) => p.data)
-  const lock = keepsakeLock(trip, real.length)
+  const lock = keepsakeLock(trip, real.length, me)
 
   useEffect(() => () => stop.current(), [])
   useEffect(() => () => void (result && URL.revokeObjectURL(result.url)), [result])
@@ -77,7 +78,13 @@ export function Keepsake({ trip }: { trip: Trip }) {
     setProgress(0)
     setOpen(kind)
     let cancelled = false
-    stop.current = () => (cancelled = true)
+    // La vidéo se dessine sans qu'on touche l'écran : il ne doit pas se mettre en veille.
+    const awake = kind === 'video' ? navigator.wakeLock?.request('screen').catch(() => undefined) : undefined
+    const sleep = () => void awake?.then((lock) => lock?.release().catch(() => {}))
+    stop.current = () => {
+      cancelled = true
+      sleep()
+    }
     try {
       const s = story(real)
       const pal = palette()
@@ -109,6 +116,7 @@ export function Keepsake({ trip }: { trip: Trip }) {
       recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data)
       recorder.onstop = () => {
         stream.getTracks().forEach((t) => t.stop())
+        sleep()
         if (!cancelled) done(new Blob(chunks, { type: format!.type }), format!.ext)
       }
       // Écran caché : le téléphone ne dessine plus, la vidéo serait figée.
@@ -120,12 +128,15 @@ export function Keepsake({ trip }: { trip: Trip }) {
       }
       const abort = () => {
         cancelled = true
+        sleep()
         cancelAnimationFrame(frame)
         document.removeEventListener('visibilitychange', hidden)
         if (recorder.state !== 'inactive') recorder.stop()
       }
       stop.current = abort
       document.addEventListener('visibilitychange', hidden)
+      // L'appli a pu être quittée pendant le chargement des photos.
+      if (document.hidden) return hidden()
       recorder.start(1000)
       const start = performance.now()
       const tick = () => {
@@ -141,6 +152,7 @@ export function Keepsake({ trip }: { trip: Trip }) {
       }
       frame = requestAnimationFrame(tick)
     } catch (e) {
+      sleep()
       console.error('Création impossible', e)
       toast('La création a échoué sur cet appareil')
       setOpen(undefined)

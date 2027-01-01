@@ -56,6 +56,13 @@ describe('note du jour sur place', () => {
     const withDay = [...pages, page(3, { text: 'aujourd’hui', day: 3 })]
     expect(onsitePage({ mode: 'free', pages: withDay }, 3)).toMatchObject({ index: 3, page: { text: 'aujourd’hui' } })
   })
+  it('retrouve la note du jour après un changement de format', () => {
+    const pages = [page(0, { text: 'libre' }), page(1, { text: 'jour 3', day: 3 })]
+    for (const mode of ['daily', 'free', null] as const) expect(onsitePage({ mode, pages }, 3)).toMatchObject({ index: 1, page: { text: 'jour 3' } })
+  })
+  it('en carnet par jour, ne réécrit pas la page d’un autre jour rangée à cette place', () => {
+    expect(onsitePage({ mode: 'daily', pages: [page(0, { text: 'jour 3', day: 3 })] }, 1)).toMatchObject({ index: 1, page: undefined })
+  })
   it('ne convertit pas en carnet par jour des pages dont le format a été retiré', () => {
     expect(onsitePage({ mode: null, pages: [page(0, { text: 'libre' })] }, 1)).toMatchObject({ index: 1, daily: false })
   })
