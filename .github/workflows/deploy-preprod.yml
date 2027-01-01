@@ -57,6 +57,7 @@ jobs:
           VITE_HOUSEHOLD_ID: foyer
           VITE_USE_EMULATORS: 'false'
           VITE_SEED_DEMO: 'false'
+          VITE_TMDB_API_KEY: ${{ vars.VITE_TMDB_API_KEY || secrets.VITE_TMDB_API_KEY }}
 
       - name: Identifiants Firebase
         run: |
