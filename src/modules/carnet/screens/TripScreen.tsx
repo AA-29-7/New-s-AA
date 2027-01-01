@@ -1,32 +1,29 @@
 import { useState } from 'react'
+import { TripItinerary } from '../parts/TripItinerary'
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { Chip, OwnerDots, Sticker, cssVars, cx, useIsDesktop, useOnline, useToast } from '../../../shared/ui'
+import { Chip, OwnerDots, cssVars, cx, useIsDesktop, useOnline, useToast } from '../../../shared/ui'
 import { CATEGORIES } from '../data/demo'
-import { balance, balanceText, budgetBounds, budgetStatus, eur, isIdea, isPast, itineraryOf, totalOf, tripDays } from '../logic'
+import { balance, balanceText, budgetBounds, budgetStatus, canPrepare, eur, isIdea, isPast, itineraryOf, totalOf, tripDays } from '../logic'
 import { CatDot, Gauge, OwnerTag, formatRange, useConfetti } from '../parts/bits'
 import { BASE, Soon } from '../parts/common'
 import { CurrencyCard } from '../parts/CurrencyCard'
 import { ExpenseRow } from '../parts/ExpenseRow'
 import { ExpenseSheet } from '../parts/ExpenseSheet'
 import { ImportSheet } from '../parts/ImportSheet'
-import { Places } from '../parts/Places'
+import { Preparation } from '../parts/Preparation'
 import { Notebook } from '../parts/Notebook'
+import { Keepsake } from '../parts/Keepsake'
 import { Photos } from '../parts/Photos'
 import { TripActions } from '../parts/TripActions'
 import { TripCover } from '../parts/Photos'
-import { TripMap } from '../parts/TripMap'
 import { TripSheet } from '../parts/TripSheet'
+import { Souvenir } from '../parts/Souvenir'
 import { outstanding, overrun } from '../money'
+import { pickSection, tripSections, type Section } from '../sections'
 import { useCarnet } from '../store'
 import type { Expense } from '../types'
 import { usePerson } from '../../../shared/person'
 
-type Section = 'dep' | 'itin' | 'souv'
-const SECTIONS: { id: Section; label: string }[] = [
-  { id: 'dep', label: 'Dépenses' },
-  { id: 'itin', label: 'Itinéraire' },
-  { id: 'souv', label: 'Souvenirs' },
-]
 const BACK: Record<string, { label: string; to: string }> = {
   home: { label: 'Accueil', to: BASE },
   trips: { label: 'Nos voyages', to: `${BASE}/voyages` },
@@ -53,8 +50,7 @@ export function TripScreen() {
   const confetti = useConfetti()
   const toast = useToast()
   const location = useLocation()
-  const [params] = useSearchParams()
-  const [section, setSection] = useState<Section>((params.get('section') as Section) || 'dep')
+  const [params, setParams] = useSearchParams()
   const [adding, setAdding] = useState(false)
   const [going, setGoing] = useState(false)
   const [editing, setEditing] = useState<Expense>()
@@ -76,7 +72,12 @@ export function TripScreen() {
   const shared = trip.owner === 'both'
   // Le voyage perso de l'autre se consulte sans pouvoir être géré.
   const canEdit = shared || trip.owner === me
-  const itinerary = itineraryOf(trip, carnet.state.preps[trip.id])
+  const prep = carnet.state.preps[trip.id]
+  const itinerary = itineraryOf(trip, prep)
+  const prepable = !!prep && canPrepare(trip, new Date(), me)
+  // La section vient de l'adresse : revenir d'une étape ou changer de voyage retombe juste.
+  const section = pickSection(params.get('section'), trip, prepable, new Date())
+  const open = (s: Section) => setParams({ section: s }, { replace: true, state: location.state })
   const show = (s: Section) => desktop || section === s
 
   return (
@@ -105,11 +106,6 @@ export function TripScreen() {
           <OwnerTag owner={trip.owner} />
         </div>
       </header>
-      {canEdit && carnet.state.preps[trip.id] && !isPast(trip, new Date()) && (
-        <Link to={`${BASE}/preparer/${trip.id}`} className="link-btn">
-          Voir la préparation ›
-        </Link>
-      )}
       {canEdit && isIdea(trip) && !trip.state && (
         <button type="button" className="btn btn--primary btn--block" onClick={() => setGoing(true)}>
           On part !
@@ -121,25 +117,19 @@ export function TripScreen() {
         </Link>
       )}
       {trip.comment && <p className="muted">{trip.comment}</p>}
-      {trip.memory && (
-        <div className="inset souvenir">
-          <Sticker emoji="💛" color="honey" size={34} rotate={-4} />
-          <div>
-            <div className="eyebrow">Souvenir préféré</div>
-            <p className="quote">« {trip.memory} »</p>
-          </div>
-        </div>
-      )}
+      <Souvenir key={trip.id} trip={trip} />
 
       {!desktop && (
         <div className="chips noscroll">
-          {SECTIONS.map((s) => (
-            <Chip key={s.id} active={section === s.id} onClick={() => setSection(s.id)}>
+          {tripSections(prepable).map((s) => (
+            <Chip key={s.id} active={section === s.id} onClick={() => open(s.id)}>
               {s.label}
             </Chip>
           ))}
         </div>
       )}
+
+      {prepable && show('prep') && <Preparation key={trip.id} trip={trip} prep={prep} />}
 
       <div className="grid-auto carnet__grid">
         {show('dep') && (
@@ -235,8 +225,7 @@ export function TripScreen() {
                 </div>
               ))}
             </div>
-            {trip.pins.length > 0 && <TripMap pins={trip.pins.map(([label, lon, lat], i) => ({ label, lon, lat, n: i + 1 }))} />}
-            <Places trip={trip} canEdit={canEdit} />
+            <TripItinerary key={trip.id} trip={trip} canEdit={canEdit} />
           </section>
         )}
 
@@ -246,6 +235,8 @@ export function TripScreen() {
             <Photos trip={trip} canEdit={canEdit} />
             <hr className="sep" />
             <Notebook trip={trip} canEdit={canEdit} />
+            <hr className="sep" />
+            <Keepsake key={trip.id} trip={trip} />
           </section>
         )}
       </div>

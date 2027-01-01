@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   chooserFor,
   countOutcomes,
+  isQuestHidden,
   monthKey,
   outcomeOf,
   questStreak,
@@ -74,5 +75,18 @@ describe('proposition sans réponse', () => {
   it('n’est pas présentée comme un refus', () => {
     const q = seedQuests(new Date(2026, 10, 13))['2026-11']
     expect(outcomeOf({ ...q, status: 'proposed' }, '2026-12')).toBe('unanswered')
+  })
+})
+
+describe('carte de la quête', () => {
+  it('sans défi, visible jusqu’au 7 puis masquée jusqu’au mois suivant', () => {
+    expect([1, 7, 8, 31].map((day) => isQuestHidden(undefined, day))).toEqual([false, false, true, true])
+  })
+  it('un défi refusé reste : on peut encore revenir dessus', () => {
+    expect(isQuestHidden(quest({ status: 'refused' }), 8)).toBe(false)
+  })
+  it('un défi accepté ou en attente de réponse reste', () => {
+    expect(isQuestHidden(quest({ status: 'accepted' }), 31)).toBe(false)
+    expect(isQuestHidden(quest({ status: 'proposed' }), 31)).toBe(false)
   })
 })

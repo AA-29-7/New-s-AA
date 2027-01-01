@@ -1,3 +1,5 @@
+import { parsePlace } from '../../src/modules/carnet/places'
+import { placeQuery } from '../../src/modules/carnet/places'
 import { describe, expect, it } from 'vitest'
 import { OFFERS } from './offers.fixture'
 import { ROME_EXPENSES, TRIPS, blankPrep, blankSteps, lisbonPrep } from '../../src/modules/carnet/data/demo'
@@ -11,7 +13,6 @@ import {
   matchesFilters,
   copyTrip,
   newLineLabel,
-  preparableIds,
   onsiteTrip,
   itineraryOf,
   duplicatePrep,
@@ -183,7 +184,7 @@ describe('revue : écritures granulaires et voyages', () => {
     const s = selectTrips(TRIPS, today)
     expect(s.nextTrip?.id).toBe('lisbonne')
     expect(s.lastTrip?.id).toBe('rome')
-    expect(s.friseTrips.map((t) => t.id)).toEqual(['crozon', 'mrk', 'cph', 'seville', 'rome'])
+    expect(s.friseTrips.map((t) => t.id)).toEqual(['rome', 'seville', 'cph', 'mrk', 'crozon'])
     // En plein voyage, il reste « prochain » ; une fois terminé, il passe dans l'historique.
     expect(selectTrips(TRIPS, new Date(2026, 10, 28)).nextTrip?.id).toBe('lisbonne')
     expect(selectTrips(TRIPS, new Date(2026, 11, 2)).nextTrip).toBeUndefined()
@@ -311,11 +312,6 @@ describe('corrections de la relecture finale', () => {
     expect(newLineLabel('itin', 3)).toBe('Jour 4')
     expect(newLineLabel('dest', 4)).toBe('Ligne 5')
   })
-  it('ne propose à préparer que les voyages gérables et existants', () => {
-    const trips = [newTrip('nous', 'Nous', 'both'), newTrip('solo', 'Solo', 'alex'), newTrip('vieux', 'Vieux', 'both', '2025-01-01', '2025-01-02')]
-    expect(preparableIds(['nous', 'solo', 'vieux', 'supprime'], trips, today, 'antoine')).toEqual(['nous'])
-    expect(preparableIds(['nous', 'solo'], trips, today, 'alex')).toEqual(['nous', 'solo'])
-  })
   it('copie un voyage en commun ou en perso au choix', () => {
     const copy = copyTrip(newTrip('a', 'Oslo', 'alex', '2027-01-01', '2027-01-03'), 'b', 'both')
     expect([copy.id, copy.name, copy.owner, copy.start]).toEqual(['b', 'Oslo (copie)', 'both', ''])
@@ -329,5 +325,28 @@ describe('pages du carnet', () => {
     expect(pageAt(pages, 2)?.text).toBe('jour 3')
     expect(nextPageIndex(pages)).toBe(3)
     expect(nextPageIndex([])).toBe(0)
+  })
+})
+
+describe('nom à chercher depuis un lien Maps', () => {
+  it('prend le texte partagé avec le lien, ou le nom inscrit dans le lien', () => {
+    expect(placeQuery('Tour Eiffel https://maps.app.goo.gl/abc')).toBe('Tour Eiffel')
+    expect(placeQuery('Tour Eiffelhttps://maps.app.goo.gl/abc')).toBe('Tour Eiffel')
+    expect(placeQuery('https://www.google.com/maps/search/Caf%C3%A9+de+Flore')).toBe('Café de Flore')
+    expect(placeQuery('https://maps.google.com/?q=Duomo+di+Milano&ftid=1')).toBe('Duomo di Milano')
+    expect(placeQuery('https://maps.app.goo.gl/abc')).toBeNull()
+    expect(placeQuery('Louvre, Paris')).toBe('Louvre, Paris')
+  })
+})
+
+describe('lien Maps partagé avec un texte', () => {
+  it('lit les coordonnées du lien plutôt que de chercher le texte', () => {
+    expect(parsePlace('Repère placé https://maps.google.com/?q=48.8584,2.2945')).toMatchObject({ lat: 48.8584, lon: 2.2945 })
+  })
+})
+describe('nom d’un lieu partagé avec ses coordonnées', () => {
+  it('garde le texte partagé plutôt que « Lieu »', () => {
+    expect(parsePlace('Musée d’Orsay https://maps.google.com/?q=48.86,2.3266')?.label).toBe('Musée d’Orsay')
+    expect(parsePlace('https://maps.google.com/?q=48.86,2.3266')?.label).toBe('Lieu')
   })
 })

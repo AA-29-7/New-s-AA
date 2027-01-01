@@ -1,8 +1,9 @@
 import { daysBetween, parseIso } from '../../shared/lib/dates'
 import { CATEGORIES } from './data/demo'
 import { outstanding, owes } from './money'
-import type { CatId, Expense, Offer, PrepTrip, Step, Trip, StepId, Activity } from './types'
+import type { CatId, Expense, Notebook, NotebookPage, Offer, PrepTrip, Step, Trip, StepId, Activity } from './types'
 import type { Owner, Person } from '../../shared/person'
+import { PERSONS, nameOf } from '../../shared/people'
 
 /**
  * Règles métier du Carnet de voyage : fonctions pures, testées dans tests/unit.
@@ -277,7 +278,7 @@ export function selectTrips(trips: Trip[], today: Date) {
     sorted,
     nextTrip: upcoming[0] as Trip | undefined,
     lastTrip: finished[0] as Trip | undefined,
-    friseTrips: finished.filter((t) => t.owner === 'both').slice(0, 5).reverse(),
+    friseTrips: finished.filter((t) => t.owner === 'both').slice(0, 5),
   }
 }
 
@@ -353,13 +354,18 @@ export function onsiteTrip(trips: Trip[], today: Date, me: Person): Trip | undef
 /** Libellé d'une ligne ajoutée à la main : un jour de plus dans l'itinéraire. */
 export const newLineLabel = (step: StepId, count: number) => `${step === 'itin' ? 'Jour' : 'Ligne'} ${count + 1}`
 
-/** Préparations proposées par « Préparer » : voyage existant, à venir ou idée, que l'on peut gérer. */
-export function preparableIds(ids: string[], trips: Trip[], today: Date, me: Person): string[] {
-  return ids.filter((id) => {
-    const t = trips.find((x) => x.id === id)
-    return !!t && !t.state && !isPast(t, today) && canManage(t, me)
-  })
-}
+/** Les voyages enregistrés, plus ceux créés ici que la base n'a pas encore renvoyés. */
+export const withPending = (saved: Trip[], pending: Record<string, Trip>) => [
+  ...saved,
+  ...Object.values(pending).filter((p) => !saved.some((t) => t.id === p.id)),
+]
+
+/** Préparation avec laquelle créer le voyage d'une offre ; null s'il existe déjà.
+ *  Une préparation d'avant le 2026-12-28 peut être restée sans voyage : on la garde. */
+export const offerDraft = (existing: Trip | undefined, stored: PrepTrip | undefined, fresh: PrepTrip) => (existing ? null : (stored ?? fresh))
+
+/** Un voyage se prépare tant qu'il n'est ni mis de côté ni terminé, par qui peut le gérer. */
+export const canPrepare = (t: Trip, today: Date, me: Person) => !t.state && !isPast(t, today) && canManage(t, me)
 
 export const canManage = (t: Pick<Trip, 'owner'>, me: Person) => t.owner === 'both' || t.owner === me
 
@@ -436,3 +442,41 @@ export function withDates(step: Step, trip: Trip): Step {
 export const pageAt = <T extends { index?: number }>(pages: T[], index: number): T | undefined => pages.find((p) => p.index === index)
 /** Numéro libre après la dernière page écrite : n'écrase jamais une page. */
 export const nextPageIndex = (pages: { index?: number }[]) => pages.reduce((next, p) => Math.max(next, (p.index ?? -1) + 1), 0)
+
+/* ---------- Souvenir préféré ---------- */
+type Remembered = Pick<Trip, 'owner' | 'memory' | 'memories'>
+
+/** Qui a répondu, et ce qui peut se lire : sur un voyage commun, rien avant la réponse des deux. */
+export function souvenirs(trip: Remembered) {
+  const answers = PERSONS.flatMap((who) => {
+    const text = trip.memories?.[who]?.trim()
+    return text ? [{ who, text }] : []
+  })
+  const expected = trip.owner === 'both' ? PERSONS.length : 1
+  return { answered: answers.map((a) => a.who), shown: answers.length >= expected ? answers : [] }
+}
+
+/** Le souvenir en une ligne pour les listes ; vide tant qu'il n'y a rien à montrer. */
+export function memoryLine(trip: Remembered): string {
+  const { shown } = souvenirs(trip)
+  if (shown.length === 0) return trip.memory
+  return shown.length === 1 ? shown[0].text : shown.map((s) => `${nameOf(s.who)} : ${s.text}`).join(' · ')
+}
+
+/** Le souvenir se demande une fois parti, à qui gère le voyage. */
+export const canRemember = (t: Trip, me: Person, today = new Date()) =>
+  !t.state && !isIdea(t) && canManage(t, me) && daysBetween(parseIso(t.start), today) >= 0
+
+/** « Régénérer » ne sert que s'il reste une autre proposition pour une ligne non gardée. */
+export const canRegenerate = (step: Step) => step.kind === 'lines' && (step.proposals[step.selected] ?? []).some((l) => !l.locked && l.alts.length > 0)
+
+/** La page où écrire la note du jour. Hors carnet par jour, elle ne réutilise jamais une page écrite à la main. */
+export function onsitePage(nb: Notebook, day: number): { daily: boolean; index: number; page: NotebookPage | undefined } {
+  const daily = nb.mode === 'daily' || (!nb.mode && nb.pages.length === 0)
+  // Une page qui porte ce jour a été écrite pour lui, quel que soit le format d'alors.
+  const own = nb.pages.find((p) => p.day === day)
+  if (own) return { daily, index: own.index ?? day - 1, page: own }
+  const slot = daily ? pageAt(nb.pages, day - 1) : undefined
+  if (daily && slot?.day === undefined) return { daily, index: day - 1, page: slot }
+  return { daily, index: nextPageIndex(nb.pages), page: undefined }
+}

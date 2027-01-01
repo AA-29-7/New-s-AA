@@ -3,11 +3,12 @@ import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { usePerson } from '../../../shared/person'
 import { Sheet, Sticker, cx, useOnline, useToast } from '../../../shared/ui'
-import { balanceText, eur, onsiteDocuments, onsiteProgram, onsiteTrip, pageAt, totalOf } from '../logic'
+import { balanceText, eur, onsiteDocuments, onsiteProgram, onsitePage, onsiteTrip, totalOf } from '../logic'
 import { BASE, ScreenHead } from '../parts/common'
 import { ExpenseRow } from '../parts/ExpenseRow'
 import { ExpenseSheet } from '../parts/ExpenseSheet'
 import { PhotoTile, useAddPhotos } from '../parts/Photos'
+import { orderedPins } from '../steps'
 import { TripMap } from '../parts/TripMap'
 import { tripDay, useCarnet, useTripPhotos } from '../store'
 import type { Expense, Trip } from '../types'
@@ -48,16 +49,20 @@ function Onsite({ trip }: { trip: Trip }) {
   const expenses = carnet.expensesOf(trip)
   const photos = useTripPhotos(trip).photos
   const nb = carnet.notebookOf(trip.id)
-  const pageIndex = Math.max(0, (day ?? 1) - 1)
+  const today = onsitePage(nb, day ?? 1)
   const [note, setNote] = useState('')
 
   const openSouv = () => {
-    setNote(pageAt(nb.pages, pageIndex)?.text ?? '')
+    setNote(today.page?.text ?? '')
     setSouv(true)
   }
   const saveNote = () => {
-    if (!nb.mode) carnet.setNotebookMode(trip.id, 'daily')
-    carnet.savePage(trip.id, pageIndex, { text: note }, pageAt(nb.pages, pageIndex))
+    // Rien à écrire : on ne crée pas de page vide.
+    if (!note.trim() && !today.page) return setSouv(false)
+    if (!nb.mode && today.daily) carnet.setNotebookMode(trip.id, 'daily')
+    // Le jour est toujours noté : la page se retrouve même après un changement de format.
+    const fresh = { day: day ?? 1, ...(!today.daily && !today.page ? { title: `Jour ${day ?? 1}` } : {}) }
+    carnet.savePage(trip.id, today.index, { ...fresh, text: note }, today.page)
     toast(online ? 'Note du jour enregistrée' : 'Note gardée · en attente d’envoi')
     setSouv(false)
   }
@@ -86,7 +91,7 @@ function Onsite({ trip }: { trip: Trip }) {
         <section className="card csection">
           <div className="eyebrow">Programme du jour</div>
           <div>
-            {program.length === 0 && <p className="muted">Rien de prévu. Remplis l'étape Itinéraire dans Préparer.</p>}
+            {program.length === 0 && <p className="muted">Rien de prévu. Remplis l'étape Itinéraire dans la préparation du voyage.</p>}
             {program.map((v, i) => (
               <div key={i} className={cx('row', i === 0 && 'row--first')}>
                 <span className="row__body">{v}</span>
@@ -97,7 +102,7 @@ function Onsite({ trip }: { trip: Trip }) {
         {trip.pins.length > 0 && (
           <section className="card csection">
             <div className="eyebrow">Carte du voyage</div>
-            <TripMap pins={trip.pins.map(([label, lon, lat], i) => ({ label, lon, lat, n: i + 1 }))} height={220} />
+            <TripMap pins={orderedPins(trip.pins).map(([label, lon, lat], i) => ({ label, lon, lat, n: i + 1 }))} height={220} />
           </section>
         )}
         <section className="card csection">

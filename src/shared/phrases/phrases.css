@@ -1,0 +1,54 @@
+/* Ligne d'info d'Alex et liste « Mes phrases ». */
+.phrase {
+  display: block;
+  width: 100%;
+  min-height: var(--tap-min);
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.phrases__add {
+  display: flex;
+  gap: var(--space-2);
+}
+.phrases__add .field {
+  flex: 1;
+  min-width: 0;
+}
+.phrases__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.phrases__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+}
+.phrases__item + .phrases__item {
+  border-top: 1px solid var(--color-border);
+}
+.phrases__item span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.phrases__remove {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 0;
+  background: none;
+  color: var(--color-ink-soft);
+  font: inherit;
+  cursor: pointer;
+}

@@ -89,17 +89,23 @@ export function makeRepo(db: Firestore) {
 
       /**
        * Écoute temps réel ; `cb` reçoit la liste fusionnée, une fois que les deux
-       * requêtes ont répondu puis à chaque changement.
+       * requêtes ont répondu puis à chaque changement. `fromCache` : le serveur n'a pas
+       * (ou plus) confirmé cette liste. Avec `metadata`, `cb` est aussi rappelé quand seul cet état change.
        */
-      subscribe(cb: (docs: WithId<T>[]) => void, extra: QueryConstraint[] = [], onError?: (e: Error) => void) {
+      subscribe(cb: (docs: WithId<T>[], fromCache: boolean) => void, extra: QueryConstraint[] = [], onError?: (e: Error) => void, metadata = false) {
         let a: WithId<T>[] | null = null
         let b: WithId<T>[] | null = null
+        let cacheA = true
+        let cacheB = true
+        const options = { includeMetadataChanges: metadata }
         const emit = () => {
-          if (a && b) cb(merge(a, b))
+          if (a && b) cb(merge(a, b), cacheA || cacheB)
         }
         const u1 = onSnapshot(
           shared(extra),
+          options,
           (s) => {
+            cacheA = s.metadata.fromCache
             a = s.docs.map(toDoc)
             emit()
           },
@@ -107,7 +113,9 @@ export function makeRepo(db: Firestore) {
         )
         const u2 = onSnapshot(
           mine(extra),
+          options,
           (s) => {
+            cacheB = s.metadata.fromCache
             b = s.docs.map(toDoc)
             emit()
           },

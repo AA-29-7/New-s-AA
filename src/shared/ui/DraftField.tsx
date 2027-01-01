@@ -6,6 +6,7 @@ interface Props {
   className?: string
   placeholder?: string
   rows?: number
+  readOnly?: boolean
   inputMode?: 'text' | 'numeric' | 'decimal'
   /** Nettoyage de la saisie (ex. ne garder que les chiffres). */
   sanitize?: (v: string) => string

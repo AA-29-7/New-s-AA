@@ -5,10 +5,12 @@ import { usePerson } from '../../../shared/person'
 import { THEME_OPTIONS, useTheme } from '../../../shared/theme'
 import { ProgressBar, Sheet, Sticker, cx } from '../../../shared/ui'
 import { HOME_SECTIONS } from '../data/demo'
-import { balanceText, canManage, eur, isIdea, isPast, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
+import { balanceText, canManage, eur, isIdea, memoryLine, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
 import { overrun } from '../money'
 import { Backup } from '../parts/Backup'
 import { BASE, ScreenHead, usePrepareOffer } from '../parts/common'
+import { stepPath, tripPath } from '../paths'
+import { destinationEmoji } from '../destination'
 import { Gauge, OwnerTag, TripSticker, formatRange, shortMonth } from '../parts/bits'
 import { TripSheet } from '../parts/TripSheet'
 import { tripDay, daysUntil, useCarnet } from '../store'
@@ -57,7 +59,7 @@ export function HomeScreen() {
   const saved = carnet.offers.filter((o) => state.saved.includes(o.id) && !state.dismissed.includes(o.id))
   const themeLabel = THEME_OPTIONS.find((t) => t.value === pref)?.label
   const cycleTheme = () => setPref(pref === 'auto' ? 'light' : pref === 'light' ? 'dark' : 'auto')
-  const prepLink = prepared ? `${BASE}/preparer/${prepared.id}` : `${BASE}/preparer`
+  const prepLink = prepared ? tripPath(prepared.id, 'prep') : `${BASE}/voyages`
 
   const move = (i: number, d: number) => {
     const order = [...state.homeOrder]
@@ -73,7 +75,7 @@ export function HomeScreen() {
         <section className="card csection">
           <div className="eyebrow">À préparer ensuite</div>
           <p className="muted">Aucun voyage en préparation.</p>
-          <Link to={`${BASE}/preparer`} className="link-btn">
+          <Link to={`${BASE}/voyages`} className="link-btn">
             Préparer un voyage ›
           </Link>
         </section>
@@ -87,7 +89,7 @@ export function HomeScreen() {
               <div className="meta ellipsis">{stepSummary(step, prep!)}</div>
             </div>
           </div>
-          <Link to={`${prepLink}/${step.id}`} className="btn btn--primary btn--block">
+          <Link to={stepPath(prepared!.id, step.id)} className="btn btn--primary btn--block">
             Ouvrir l'étape
           </Link>
           <Link to={prepLink} className="link-btn">
@@ -102,25 +104,26 @@ export function HomeScreen() {
           <span className="meta">Voyages communs</span>
         </div>
         <div className="frise noscroll">
-          {carnet.friseTrips.map((t) => (
-            <Link key={t.id} to={`${BASE}/voyages/${t.id}`} state={{ from: 'home' }} className="frise__item">
-              <TripSticker trip={t} />
-              <span className="frise__name">{t.name}</span>
-              <span className="frise__date">{shortMonth(t.start)}</span>
-            </Link>
-          ))}
-          {next && (
-            <Link to={prepLink} className="frise__item frise__item--next">
-              <Sticker emoji={next.emoji} color={next.color} size={44} />
-              <span className="frise__name">{next.name}</span>
-              <span className="frise__date">J-{days}</span>
-            </Link>
-          )}
+          {/* Du plus récent au plus ancien, de gauche à droite. */}
           <button type="button" className="frise__item frise__item--unknown" onClick={() => setFollowing('choose')}>
             <span className="frise__q">?</span>
             <span className="frise__name">Le suivant</span>
             <span className="frise__date">À choisir</span>
           </button>
+          {next && (
+            <Link to={tripPath(next.id)} state={{ from: 'home' }} className="frise__item frise__item--next">
+              <Sticker emoji={destinationEmoji(next)} color={next.color} size={44} />
+              <span className="frise__name">{next.name}</span>
+              <span className="frise__date">J-{days}</span>
+            </Link>
+          )}
+          {carnet.friseTrips.map((t) => (
+            <Link key={t.id} to={`${BASE}/voyages/${t.id}`} state={{ from: 'home' }} className="frise__item">
+              <TripSticker trip={{ ...t, emoji: destinationEmoji(t) }} />
+              <span className="frise__name">{t.name}</span>
+              <span className="frise__date">{shortMonth(t.start)}</span>
+            </Link>
+          ))}
         </div>
       </section>
     ),
@@ -156,12 +159,12 @@ export function HomeScreen() {
       </section>
     ),
     souv: () =>
-      last?.memory && (
+      last && memoryLine(last) && (
       <Link to={`${BASE}/voyages/${last.id}?section=souv`} state={{ from: 'home' }} className="card card--click csection">
         <div className="eyebrow">Dernier souvenir · {last.name}</div>
         <div className="csection__row">
           <TripSticker trip={last} />
-          <p className="quote">« {last.memory} »</p>
+          <p className="quote">« {memoryLine(last)} »</p>
         </div>
         <span className="link-btn">Ouvrir les souvenirs ›</span>
       </Link>
@@ -220,7 +223,7 @@ export function HomeScreen() {
       )}
 
       {next ? (
-        <Link to={prepLink} className="card card--click hero">
+        <Link to={tripPath(next.id)} state={{ from: 'home' }} className="card card--click hero">
         <div className="hero__top">
           <div className="hero__text">
             <div className="eyebrow">Prochain départ</div>
@@ -313,7 +316,7 @@ export function HomeScreen() {
         open={following === 'create'}
         onClose={() => setFollowing(undefined)}
         // Le voyage créé s'ouvre, sinon rien ne le montrerait forcément sur l'accueil.
-        onSaved={(id, end) => navigate(end && isPast({ start: end, end }) ? `${BASE}/voyages/${id}` : `${BASE}/preparer/${id}`)}
+        onSaved={(id) => navigate(tripPath(id))}
       />
     </div>
   )

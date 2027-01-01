@@ -41,9 +41,6 @@
   text-align: right;
   color: var(--color-ink-soft);
 }
-.hseg {
-  max-width: 460px;
-}
 .hseg-goals {
   max-width: 360px;
 }
@@ -467,6 +464,7 @@
 }
 .emojigrid__item {
   height: 40px;
+  text-align: center;
   border-radius: var(--radius-sm);
   font-size: 20px;
 }
@@ -479,6 +477,7 @@
 }
 .hdays__d {
   flex: 1;
+  text-align: center;
   height: 40px;
   border-radius: 50%;
   max-width: 44px;
@@ -508,4 +507,107 @@
 
 .hskeleton {
   margin-top: var(--space-2h);
+}
+
+/* ---------- Quantité, duel de la semaine, objectifs ---------- */
+.hqty {
+  min-height: 44px;
+  padding: 0 var(--space-2h);
+  border-radius: var(--radius-pill);
+  background: var(--color-chip);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.hqty:disabled {
+  opacity: 0.55;
+}
+.hhist {
+  min-height: 44px;
+}
+.hduel__rates {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2h);
+  font-size: 24px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.hform__target {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2h);
+}
+.hform__target .field {
+  flex: 1;
+  min-width: 0;
+}
+button.hgoal__head {
+  width: 100%;
+  text-align: left;
+}
+.hgoal__line {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1h);
+}
+.hgoal__line[data-person='alex'] .progress__fill { background: var(--alex-base); }
+.hgoal__line[data-person='antoine'] .progress__fill { background: var(--antoine-base); }
+
+/* ---------- Bingo ---------- */
+.hbingo {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1h);
+}
+.hbingo__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-height: 108px;
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius-field);
+  background: var(--color-chip);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.hbingo__cell.is-mine {
+  background: var(--user-tint);
+}
+.hbingo__emoji {
+  font-size: 22px;
+}
+
+/* ---------- Sous-objectifs ---------- */
+.hsub__name {
+  padding: 0;
+  text-align: left;
+}
+.hsub__apport {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.hsub__num {
+  width: 72px;
+}
+.hsub__add {
+  display: flex;
+  gap: var(--space-2);
+}
+.hsub__add .field {
+  flex: 1;
+  min-width: 0;
+}
+/* « + 5 km par coche » sur une seule ligne. */
+.hsub__apport label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-1h);
 }

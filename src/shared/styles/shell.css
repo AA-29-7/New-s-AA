@@ -292,11 +292,6 @@
 .loss {
   color: var(--color-loss);
 }
-.home__tiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
 .tile {
   flex: 1 1 140px;
   width: auto;

@@ -34,6 +34,13 @@ export interface Expense {
   pending?: boolean
 }
 
+export interface PlaceExtra {
+  id?: string
+  date?: string
+  note?: string
+}
+export type Pin = [label: string, lon: number, lat: number, extra?: PlaceExtra]
+
 export interface Trip {
   id: string
   name: string
@@ -49,6 +56,8 @@ export interface Trip {
   color: StickerColor
   rotate: number
   memory: string
+  /** Souvenir préféré de chacun, révélé quand les deux ont répondu. */
+  memories?: Partial<Record<Person, string>>
   /** Commentaire repris du classeur. */
   comment?: string
   /** Total des dépenses de démonstration quand le détail n'est pas saisi. */
@@ -70,8 +79,8 @@ export interface Trip {
   /** Dossier Drive pour les photos en plus des 20. */
   drive?: string | null
   rate?: number | null
-  /** Coordonnées des repères : [libellé, longitude, latitude]. */
-  pins: [string, number, number][]
+  /** Repères de la carte, une étape chacun : [libellé, longitude, latitude, détail facultatif]. */
+  pins: Pin[]
   itinerary: string[]
 }
 
@@ -82,11 +91,15 @@ export interface Photo {
   /** Photo redimensionnée (data URL JPEG, < 1 Mo) stockée dans le document. */
   data?: string
   caption?: string
+  /** Étape à laquelle la photo est rattachée (facultatif). */
+  place?: string | null
 }
 
 export interface NotebookPage {
   /** Numéro de la page (le jour, moins un, dans un carnet par jour). Les pages non écrites laissent des trous. */
   index?: number
+  /** Jour du voyage d'une note prise sur place dans un carnet libre. */
+  day?: number
   title: string
   text: string
   author?: Person

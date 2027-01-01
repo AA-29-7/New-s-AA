@@ -1,129 +1,194 @@
-import { addDays, isoDate } from '../../shared/lib/dates'
-import { PERSONS, type Owner, type Person } from '../../shared/people'
-import type { StickerColor } from '../../shared/ui'
+import { addDays, isoDate, parseIso } from '../../shared/lib/dates'
+import { PERSONS, type Person } from '../../shared/people'
+import type { DayChecks, Habit, History } from './types'
 
 /**
- * Habitudes : types et règles pures (séries, régularité, récaps, duel),
- * testées dans tests/unit/habitudes.test.ts.
+ * Habitudes : règles pures (périodes, joker, séries, points, duel),
+ * testées dans tests/unit/habitudes.test.ts. Rien n'est stocké : tout se
+ * recalcule depuis les coches.
  */
-export interface Category {
-  id: string
-  name: string
-  emoji: string
-  color: StickerColor
-}
 
-export interface Habit {
-  id: string
-  title: string
-  emoji: string
-  /** '' = sans catégorie : le fond vient alors de `color`. */
-  categoryId: string
-  color: StickerColor
-  owner: Owner
-  /** Habitude commune : « À deux » (une série pour deux) ou « Chacun la sienne ». */
-  rule: 'both' | 'each'
-  /** Un oubli par semaine ne casse pas la série. */
-  joker: boolean
-  /** Jours prévus, lundi en premier. */
-  days: boolean[]
-  reminder: boolean
-}
-
-/** Coches : date ISO → personnes qui ont fait l'habitude ce jour-là. */
-export type Checks = Record<string, Person[]>
-
-export interface Goal {
-  id: string
-  title: string
-  emoji: string
-  color: StickerColor
-  owner: Owner
-  current: number
-  target: number
-  unit: string
-  deadline: string
-}
+export const JOKERS_PER_MONTH = 2
+export const POINTS = 10
+export const LEVEL_POINTS = 100
 
 /** Lundi = 0 … dimanche = 6. */
 export const weekday = (d: Date) => (d.getDay() + 6) % 7
-export const scheduled = (h: Habit, d: Date) => h.days[weekday(d)]
+export const weekStart = (d: Date) => addDays(d, -weekday(d))
+export const yesterdayOf = (today: Date) => isoDate(addDays(today, -1))
 
-/** Qui coche cette habitude : son propriétaire, ou chacun pour une commune. */
+/** Qui coche : le propriétaire, ou chacun pour une commune. */
 export const doers = (h: Habit): Person[] => (h.owner === 'both' ? PERSONS : [h.owner])
 export const canCheck = (h: Habit, p: Person) => h.owner === 'both' || h.owner === p
-/** Habitudes qui concernent une personne (les siennes et les communes). */
 export const habitsOf = (habits: Habit[], p: Person) => habits.filter((h) => canCheck(h, p))
 
-export const didOn = (checks: Checks, iso: string, p: Person) => !!checks[iso]?.includes(p)
+export const valueOn = (c: DayChecks, iso: string, p: Person) => c[iso]?.[p] ?? 0
 
-/**
- * Le jour compte-t-il pour la série de `p` ? Pour une habitude commune
- * « À deux », il faut que les deux l'aient faite.
- */
-function dayDone(h: Habit, checks: Checks, iso: string, p: Person) {
-  if (h.owner === 'both' && h.rule === 'both') return PERSONS.every((x) => didOn(checks, iso, x))
-  return didOn(checks, iso, p)
-}
+/** La coche du jour suffit-elle ? (quantity : valeur >= cible.) */
+export const doneOn = (h: Habit, c: DayChecks, iso: string, p: Person) =>
+  valueOn(c, iso, p) >= (h.type === 'quantity' ? (h.cible ?? 1) : 1)
 
-const weekKey = (d: Date) => isoDate(addDays(d, -weekday(d)))
-
-/**
- * Série en cours : jours prévus consécutifs faits, en remontant depuis
- * aujourd'hui (aujourd'hui compte s'il est fait, sinon on part d'hier).
- * Avec le joker, un oubli par semaine est pardonné (il ne compte pas).
- */
-export function currentStreak(h: Habit, checks: Checks, p: Person, today: Date, horizon = 400): number {
+/** Nombre de jours cochés par `p` dans la semaine du lundi donné. */
+export function weekCount(c: DayChecks, monday: Date, p: Person): number {
   let n = 0
-  const jokers = new Set<string>()
-  for (let i = 0; i < horizon; i++) {
-    const d = addDays(today, -i)
-    if (!scheduled(h, d)) continue
-    const iso = isoDate(d)
-    if (dayDone(h, checks, iso, p)) {
-      n++
-      continue
-    }
-    if (i === 0) continue
-    const wk = weekKey(d)
-    if (h.joker && !jokers.has(wk)) {
-      jokers.add(wk)
-      continue
-    }
-    break
-  }
+  for (let i = 0; i < 7; i++) if (valueOn(c, isoDate(addDays(monday, i)), p) > 0) n++
   return n
 }
 
-/** Plus longue série sur l'historique disponible. */
-export function longestStreak(h: Habit, checks: Checks, p: Person, today: Date, horizon = 400): number {
-  let best = 0
-  let run = 0
-  const jokers = new Set<string>()
-  for (let i = horizon - 1; i >= 0; i--) {
-    const d = addDays(today, -i)
-    if (!scheduled(h, d)) continue
-    if (dayDone(h, checks, isoDate(d), p)) {
-      run++
-    } else if (i > 0) {
-      const wk = weekKey(d)
-      if (h.joker && !jokers.has(wk)) jokers.add(wk)
-      else run = 0
-    }
-    best = Math.max(best, run)
-  }
-  return best
+/** Existe ce jour-là (créée, pas encore archivée). */
+export const activeOn = (h: Habit, iso: string) => iso >= h.createdAt && (!h.archivedAt || iso < h.archivedAt)
+
+/** On coche aujourd'hui ou la veille, jamais avant la création. */
+export function canCheckDate(h: Habit, iso: string, today: Date): boolean {
+  if (h.archivedAt) return false
+  return iso >= h.createdAt && (iso === isoDate(today) || iso === yesterdayOf(today))
 }
 
-/** Coches par habitude : identifiant → coches. */
-export type History = Record<string, Checks>
+export type Status = 'success' | 'failed' | 'covered' | 'open' | 'neutral'
 
-/** Part (0 à 1) des habitudes prévues faites par `p` un jour donné ; null si rien n'était prévu. */
+export interface Period {
+  /** Jour, ou lundi de la semaine. */
+  start: string
+  end: string
+  status: Status
+}
+
+/** Périodes d'une habitude (hors goal), de la création à aujourd'hui. */
+export function periods(h: Habit, c: DayChecks, today: Date): Period[] {
+  if (h.type === 'goal') return []
+  const weekly = h.type === 'weekly'
+  const todayIso = isoDate(today)
+  const last = h.archivedAt && h.archivedAt < todayIso ? h.archivedAt : todayIso
+  const yesterday = yesterdayOf(today)
+  const jokers = new Map<string, number>()
+  const out: Period[] = []
+  const created = parseIso(h.createdAt)
+  for (let d = weekly ? weekStart(created) : created; isoDate(d) <= last; d = addDays(d, weekly ? 7 : 1)) {
+    const start = isoDate(d)
+    const end = weekly ? isoDate(addDays(d, 6)) : start
+    const success = doers(h).every((p) => (weekly ? weekCount(c, d, p) >= (h.cible ?? 1) : doneOn(h, c, start, p)))
+    let status: Status
+    if (success) status = 'success'
+    // Encore rattrapable le jour de l'archivage : l'archivage a empêché de la faire.
+    else if (h.archivedAt && end >= yesterdayOf(parseIso(h.archivedAt))) status = 'neutral'
+    else if (end >= yesterday) status = 'open'
+    // Semaine de création entamée : jamais un échec.
+    else if (start < h.createdAt) status = 'neutral'
+    else {
+      const month = end.slice(0, 7)
+      const used = jokers.get(month) ?? 0
+      status = used < JOKERS_PER_MONTH ? 'covered' : 'failed'
+      if (used < JOKERS_PER_MONTH) jokers.set(month, used + 1)
+    }
+    out.push({ start, end, status })
+  }
+  return out
+}
+
+/** Série en cours et record : seuls les échecs cassent, seules les réussites comptent. */
+export function streaks(list: Period[]): { current: number; best: number } {
+  let current = 0
+  let best = 0
+  for (const p of list) {
+    if (p.status === 'success') current++
+    else if (p.status === 'failed') current = 0
+    best = Math.max(best, current)
+  }
+  return { current, best }
+}
+
+export const streakOf = (h: Habit, c: DayChecks, today: Date) => streaks(periods(h, c, today))
+
+/** 0,7 + 0,7 + 0,7 doit bien donner 2,1. */
+const round = (n: number) => Math.round(n * 1000) / 1000
+
+/** Avancement d'un compteur pour une personne. */
+export const progressOf = (c: DayChecks, p: Person) => round(Object.values(c).reduce((n, day) => n + (day[p] ?? 0), 0))
+
+/**
+ * Coches lues par les écrans : au compteur d'un objectif s'ajoute, pour chaque jour
+ * où une habitude liée est faite, son apport. Rien n'est écrit : tout se recalcule.
+ */
+export function withGoalProgress(habits: Habit[], history: History): History {
+  const out: History = { ...history }
+  for (const h of habits) {
+    if (!h.objectifId || !h.apport || h.type === 'goal') continue
+    // Un objectif archivé n'avance plus, même si l'habitude liée continue.
+    const end = habits.find((x) => x.id === h.objectifId)?.archivedAt
+    const goal: DayChecks = { ...(out[h.objectifId] ?? {}) }
+    const checks = history[h.id] ?? {}
+    for (const iso of Object.keys(checks).filter((d) => !end || d < end)) {
+      for (const p of doers(h)) {
+        if (doneOn(h, checks, iso, p)) goal[iso] = { ...goal[iso], [p]: round((goal[iso]?.[p] ?? 0) + h.apport) }
+      }
+    }
+    out[h.objectifId] = goal
+  }
+  return out
+}
+
+/** Faite à ce jour : la coche du jour, la cible de la semaine (weekly) ou du compteur (goal). */
+export function doneNow(h: Habit, c: DayChecks, iso: string, p: Person): boolean {
+  if (h.type === 'weekly') return weekCount(c, weekStart(parseIso(iso)), p) >= (h.cible ?? 1)
+  if (h.type === 'goal') return progressOf(c, p) >= (h.cible ?? 0)
+  return doneOn(h, c, iso, p)
+}
+
+/** Quarts de la cible atteints (par les deux pour une commune). */
+export function quarters(h: Habit, c: DayChecks): number {
+  const cible = h.cible ?? 0
+  if (cible <= 0) return 0
+  const low = Math.min(...doers(h).map((p) => progressOf(c, p)))
+  return Math.max(0, Math.min(4, Math.floor((low * 4) / cible)))
+}
+
+export const goalReached = (h: Habit, c: DayChecks) => quarters(h, c) === 4
+
+export function points(h: Habit, c: DayChecks, today: Date): number {
+  if (h.type === 'goal') return POINTS * quarters(h, c)
+  return POINTS * periods(h, c, today).filter((p) => p.status === 'success').length
+}
+
+export const teamScore = (habits: Habit[], history: History, today: Date) =>
+  habits.filter((h) => h.owner === 'both').reduce((n, h) => n + points(h, history[h.id] ?? {}, today), 0)
+
+export const teamLevel = (score: number) => 1 + Math.floor(score / LEVEL_POINTS)
+
+/** Duel de la semaine : habitudes perso, périodes terminées ou déjà réussies. */
+export function duelScore(habits: Habit[], history: History, p: Person, today: Date): { done: number; total: number } {
+  const monday = isoDate(weekStart(today))
+  let done = 0
+  let total = 0
+  for (const h of habits.filter((x) => x.owner === p && x.type !== 'goal')) {
+    for (const period of periods(h, history[h.id] ?? {}, today)) {
+      if (period.start < monday || period.status === 'open' || period.status === 'neutral') continue
+      total++
+      if (period.status === 'success') done++
+    }
+  }
+  return { done, total }
+}
+
+/** Habitudes à montrer pour un jour : les miennes et les communes, sans les objectifs. */
+export function todayHabits(habits: Habit[], history: History, p: Person, iso: string, today: Date): Habit[] {
+  return habitsOf(habits, p).filter((h) => {
+    if (h.type === 'goal' || h.archivedAt || iso < h.createdAt || iso > isoDate(today)) return false
+    if (h.type !== 'weekly') return true
+    const c = history[h.id] ?? {}
+    return doneOn(h, c, iso, p) || weekCount(c, weekStart(parseIso(iso)), p) < (h.cible ?? 1)
+  })
+}
+
+/* ---------- Calendrier et récaps : habitudes daily et quantity ---------- */
+
+const daily = (h: Habit) => h.type === 'daily' || h.type === 'quantity'
+
+/** Part (0 à 1) faite par `p` un jour donné ; null si rien n'était attendu. */
 export function ratioOn(habits: Habit[], history: History, p: Person, d: Date): number | null {
-  const mine = habitsOf(habits, p).filter((h) => scheduled(h, d))
-  if (mine.length === 0) return null
   const iso = isoDate(d)
-  return mine.filter((h) => didOn(history[h.id] ?? {}, iso, p)).length / mine.length
+  const mine = habitsOf(habits, p).filter((h) => daily(h) && activeOn(h, iso))
+  if (mine.length === 0) return null
+  return mine.filter((h) => doneOn(h, history[h.id] ?? {}, iso, p)).length / mine.length
 }
 
 /** Niveau de calendrier : 0 rien, 1 un peu, 2 presque, 3 tout fait. */
@@ -139,90 +204,34 @@ function daysRange(from: Date, to: Date): Date[] {
   return out
 }
 
-/** Régularité moyenne entre deux dates (jours sans habitude prévue ignorés). */
-export function regularity(habits: Habit[], history: History, p: Person, from: Date, to: Date): number {
-  const r = daysRange(from, to)
+const ratios = (habits: Habit[], history: History, p: Person, from: Date, to: Date) =>
+  daysRange(from, to)
     .map((d) => ratioOn(habits, history, p, d))
     .filter((x): x is number => x != null)
+
+export function regularity(habits: Habit[], history: History, p: Person, from: Date, to: Date): number {
+  const r = ratios(habits, history, p, from, to)
   return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 0
 }
 
-export function perfectDays(habits: Habit[], history: History, p: Person, from: Date, to: Date): number {
-  return daysRange(from, to).filter((d) => ratioOn(habits, history, p, d) === 1).length
-}
+export const perfectDays = (habits: Habit[], history: History, p: Person, from: Date, to: Date) =>
+  ratios(habits, history, p, from, to).filter((r) => r === 1).length
 
-/** Plus longue suite de jours parfaits consécutifs. */
 export function perfectRun(habits: Habit[], history: History, p: Person, from: Date, to: Date): number {
   let best = 0
   let run = 0
-  for (const d of daysRange(from, to)) {
-    const r = ratioOn(habits, history, p, d)
-    if (r == null) continue
+  for (const r of ratios(habits, history, p, from, to)) {
     run = r === 1 ? run + 1 : 0
     best = Math.max(best, run)
   }
   return best
 }
 
-/** Nombre de coches de `p` entre deux dates. */
-export function checkCount(habits: Habit[], history: History, p: Person, from: Date, to: Date): number {
-  let n = 0
-  for (const d of daysRange(from, to)) {
-    const iso = isoDate(d)
-    for (const h of habitsOf(habits, p)) if (didOn(history[h.id] ?? {}, iso, p)) n++
-  }
-  return n
-}
-
-/** Part des jours prévus où une habitude a été faite. */
-export function habitRate(h: Habit, history: History, p: Person, from: Date, to: Date): number {
-  const days = daysRange(from, to).filter((d) => scheduled(h, d))
-  if (days.length === 0) return 0
-  return days.filter((d) => didOn(history[h.id] ?? {}, isoDate(d), p)).length / days.length
-}
-
-export interface DuelRow {
-  label: string
-  values: Record<Person, number>
-  format: (n: number) => string
-}
-
-/** Duel du mois : quatre manches, chacune gagnée par le meilleur score. */
-export function duel(habits: Habit[], history: History, monthStart: Date, today: Date) {
-  const rows: DuelRow[] = [
-    {
-      label: 'Régularité du mois',
-      values: { alex: Math.round(regularity(habits, history, 'alex', monthStart, today) * 100), antoine: Math.round(regularity(habits, history, 'antoine', monthStart, today) * 100) },
-      format: (n) => `${n} %`,
-    },
-    {
-      label: 'Jours parfaits',
-      values: { alex: perfectDays(habits, history, 'alex', monthStart, today), antoine: perfectDays(habits, history, 'antoine', monthStart, today) },
-      format: String,
-    },
-    {
-      label: 'Plus longue série',
-      values: {
-        alex: Math.max(0, ...habitsOf(habits, 'alex').map((h) => longestStreak(h, history[h.id] ?? {}, 'alex', today))),
-        antoine: Math.max(0, ...habitsOf(habits, 'antoine').map((h) => longestStreak(h, history[h.id] ?? {}, 'antoine', today))),
-      },
-      format: (n) => `${n} j`,
-    },
-    {
-      label: 'Habitudes tenues',
-      values: {
-        alex: habitsOf(habits, 'alex').filter((h) => habitRate(h, history, 'alex', monthStart, today) >= 0.8).length,
-        antoine: habitsOf(habits, 'antoine').filter((h) => habitRate(h, history, 'antoine', monthStart, today) >= 0.8).length,
-      },
-      format: String,
-    },
-  ]
-  const score = { alex: 0, antoine: 0 }
-  for (const r of rows) {
-    if (r.values.alex > r.values.antoine) score.alex++
-    else if (r.values.antoine > r.values.alex) score.antoine++
-  }
-  return { rows, score }
+/** Part des jours où une habitude quotidienne a été faite ; null si aucun jour actif. */
+export function habitRate(h: Habit, history: History, p: Person, from: Date, to: Date): number | null {
+  const days = daysRange(from, to).map((d) => isoDate(d)).filter((iso) => activeOn(h, iso))
+  if (!daily(h) || days.length === 0) return null
+  return days.filter((iso) => doneOn(h, history[h.id] ?? {}, iso, p)).length / days.length
 }
 
 /** « Encore n à cocher » → « Plus qu'une habitude » → « Journée bouclée, bravo ». */
@@ -230,15 +239,6 @@ export function headline(left: number): string {
   if (left <= 0) return 'Journée bouclée, bravo'
   if (left === 1) return 'Plus qu’une habitude'
   return `Encore ${left} à cocher`
-}
-
-export function toggleCheck(checks: Checks, iso: string, p: Person): Checks {
-  const cur = checks[iso] ?? []
-  const next = cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]
-  const out = { ...checks }
-  if (next.length) out[iso] = next
-  else delete out[iso]
-  return out
 }
 
 export const monthStartOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1)

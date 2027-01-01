@@ -1,0 +1,183 @@
+/* Espace privé : brume bleutée (charte §10). */
+.journal {
+  --color-surface: var(--journal-surface);
+  --color-ink: var(--journal-ink);
+  --color-ink-soft: var(--journal-ink-soft);
+  --color-ink-inverse: var(--journal-bg);
+  --color-input: var(--journal-bg);
+  --color-border-strong: var(--journal-border);
+  --color-chip: var(--journal-bg);
+  --user-base: var(--journal-accent);
+  --color-on-accent: var(--journal-bg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  color: var(--journal-ink);
+  background: var(--journal-bg);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+}
+.journal__head,
+.journal__section,
+.journal__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.journal__head {
+  align-items: flex-start;
+}
+.journal__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+  gap: var(--space-3);
+}
+.journal__private {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--journal-border);
+  background: var(--journal-surface);
+  font-size: 12px;
+  font-weight: 700;
+}
+.journal__label {
+  font-size: 15px;
+  font-weight: 700;
+}
+.journal__other {
+  align-self: flex-start;
+}
+/* Humeur choisie : sa couleur de gommette et un contour, jamais la couleur seule. */
+.journal .journal__mood[aria-pressed='true'] {
+  color: var(--sticker-ink);
+  outline: 2px solid var(--journal-accent);
+  font-weight: 800;
+}
+.journal__mood[aria-pressed='true']::after {
+  content: ' ✓';
+}
+.journal__pair {
+  display: flex;
+  gap: var(--space-2);
+}
+.journal__pair .field {
+  flex: 1;
+  min-width: 0;
+}
+.journal__pair .journal__emoji {
+  flex: 0 0 72px;
+  text-align: center;
+}
+.journal__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.journal__swatch {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border-radius: 50%;
+  color: var(--sticker-ink);
+  font-weight: 800;
+}
+.journal__mine {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+}
+.journal__mine li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--tap-min);
+}
+.journal .journal__mood[data-color='neutral'][aria-pressed='true'],
+.journal__day[data-color='neutral'] {
+  background: var(--sticker-mist);
+}
+.journal .journal__mood[data-color='sage'][aria-pressed='true'],
+.journal__day[data-color='sage'] {
+  background: var(--sticker-sage);
+}
+.journal .journal__mood[data-color='honey'][aria-pressed='true'],
+.journal__day[data-color='honey'] {
+  background: var(--sticker-honey);
+}
+.journal .journal__mood[data-color='coral'][aria-pressed='true'],
+.journal__day[data-color='coral'] {
+  background: var(--sticker-coral);
+}
+.journal .journal__mood[data-color='lavender'][aria-pressed='true'],
+.journal__day[data-color='lavender'] {
+  background: var(--sticker-lavender);
+}
+.journal .journal__mood[data-color='mist'][aria-pressed='true'],
+.journal__day[data-color='mist'] {
+  background: var(--sticker-mist);
+}
+.journal .journal__mood[data-color='peach'][aria-pressed='true'],
+.journal__day[data-color='peach'] {
+  background: var(--sticker-peach);
+}
+.journal .journal__mood[data-color='mint'][aria-pressed='true'],
+.journal__day[data-color='mint'] {
+  background: var(--sticker-mint);
+}
+.journal .journal__mood[data-color='rose'][aria-pressed='true'],
+.journal__day[data-color='rose'] {
+  background: var(--sticker-rose);
+}
+.journal__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.journal__weekday {
+  text-align: center;
+}
+.journal__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-min);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--journal-border);
+  color: var(--journal-ink);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.journal__day[data-color] {
+  color: var(--sticker-ink);
+}
+.journal__day[data-color]:hover {
+  color: var(--sticker-ink);
+}
+.journal__day--today {
+  outline: 2px solid var(--journal-accent);
+}
+.journal__day--future {
+  border-style: dashed;
+  opacity: 0.6;
+}
+.journal__stars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.journal__star {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font-size: 30px;
+  line-height: 1;
+  color: var(--journal-ink-soft);
+}
+.journal__star[aria-pressed='true'] {
+  color: var(--color-quest-stripe);
+  -webkit-text-stroke: 1px var(--color-streak-ink);
+}

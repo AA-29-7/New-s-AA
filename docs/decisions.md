@@ -254,3 +254,106 @@
 - Les voyages de démonstration restés en base s'effacent depuis le même écran. Plus de ventilation inventée d'après
   un total, ni de jauge sans budget choisi.
 - Nouvelle dépendance : `pdfjs-dist` (chargée seulement pour lire un PDF).
+
+## 2026-12-29 — Carnet : préparer dans le voyage
+
+- Décision : la préparation est une section de la fiche voyage (Préparation · Dépenses · Itinéraire · Souvenirs),
+  ouverte par défaut avant le départ. Créer un voyage ouvre sa fiche. L'onglet « Préparer » disparaît (remplace la
+  maquette) ; les anciennes adresses redirigent.
+- Pas de section « Préparation » pour un voyage terminé, archivé, annulé ou perso de l'autre.
+- Écarté : garder l'onglet en plus (deux chemins pour la même chose).
+
+## 2026-12-29 — Carnet : étapes et photos par lieu
+- Décision : un repère de la carte devient une étape (date, note, photos). Le détail est un 4e élément
+  facultatif de `trip.pins` ; la photo porte `place`. Pas de nouvelle collection ni de règle.
+- Écarté : suivi GPS (impossible en arrière-plan dans une appli web), placement automatique des photos,
+  carte Google (compte de facturation requis).
+- Décision : aucune liste ne défile à l'horizontale (frise et puces passent à la ligne).
+- Limite : comme les repères avant, les étapes sont un tableau du voyage ; deux modifications faites en
+  même temps hors connexion gardent la dernière envoyée.
+
+## 2026-12-29 — Menu : recettes, semaine, courses, idées
+- Idées par une tâche planifiée Claude ; profil de goûts et fichiers de recettes dans un dossier Drive, partagé
+  avec le compte de service déjà utilisé. Dans le dépôt : un signal daté sur `claude/recettes`, rien de personnel.
+- Écarté : sans idées (rien de neuf), IA dans l'appli (serveur et clé payante), dépôt privé à part (deux
+  réglages de plus).
+- Instagram : raccourci iPhone ou partage Android qui ouvre l'ajout ; pas d'accès aux enregistrements.
+- **Risques acceptés** : la tâche a accès à tout le Drive de son propriétaire et peut écrire dans le dépôt.
+
+## 2026-12-29 — Carnet : émoji de la frise selon la destination
+- Décision : dans la frise, l'émoji est déduit à l'affichage (symbole de la ville, sinon drapeau du pays,
+  sinon l'émoji du voyage). Rien n'est réécrit en base ; les autres écrans sont inchangés.
+
+## 2026-12-27 — Habitudes, gamification
+Séries avec joker (2/mois/habitude), points, équipe sur le commun, duel en % sur
+le perso. Commune réussie si les deux cochent ; rattrapage la veille. Scores
+calculés côté client (écarté : compteurs via Cloud Functions, offre payante).
+Conséquence : changer un barème recalcule le passé. Ensuite : badges,
+récompenses, univers (carte, animal, village).
+
+## 2026-12-29 — Habitudes : le module évolue, les objectifs restent des compteurs
+- Décision : quatre types (tous les jours, par semaine, quantité, objectif) ; une
+  coche = un document `habitChecks`. Les objectifs gardent un compteur (10 points
+  par quart de la cible, chacun le sien pour un commun). Jours souhaités facultatifs,
+  sans effet sur le calcul. Bouton « Rappel » gardé, marqué « bientôt ».
+- Écarté : objectifs par étapes ; remplacement complet du module.
+- Conséquences : les habitudes et coches de l'ancien modèle ne s'affichent plus
+  (documents conservés, `habitLogs` et `habitGoals` toujours exportés). La limite
+  « veille » est appliquée par l'application, pas par les règles (coches hors
+  connexion envoyées tard). Les règles interdisent de supprimer une habitude.
+
+## 2026-12-29 — Journal, lot 1
+- Décision : page du jour (humeurs, fierté, journée, question), calendrier et série avec un joker par semaine.
+- Pas de chiffrement : la personne qui gère la base peut techniquement lire. Écarté : phrase secrète
+  (un oubli ferait tout perdre).
+- Humeurs ajoutées rangées dans `journalEntries` : privées sans nouvelle collection ni règle.
+- Plus tard : vide ton sac, gratitudes, code, rappel, statistiques détaillées, photos, recherche, export en livre.
+- Les textes s'ouvrent à l'écriture une fois la page confirmée par le serveur (hors connexion : tout de suite).
+  Limite acceptée : le même champ modifié sur deux appareils dont un hors connexion garde le dernier envoi.
+- À minuit, la page ne change pas tant qu'un champ a le curseur.
+- Le Journal est retiré de la sauvegarde « Télécharger mes données » : ce fichier peut être transmis. Il n'a donc
+  pas encore de copie à part.
+
+## 2026-12-29 — Quête du QG : carte masquée après le 7
+- Décision : sans défi lancé, la carte disparaît après le 7 du mois, sur l’accueil et dans
+  Habitudes, et revient le 1er du mois suivant. Un défi proposé reste affiché, même refusé.
+- Écarté : garder l’invitation tout le mois.
+
+## 2026-12-30 — Bingo de janvier
+- Décision : une grille 3 × 3 commune, remplie à deux dans l'appli ; chacun coche ses cases ;
+  la première ligne gagne. Visible dans « Scores » en décembre (préparation) et en janvier 2027.
+- Écarté : une grille par personne (moins comparable) ; des points d'équipe (c'est un duel).
+- Conséquences : nouvelle collection `habitBingos` (règles et export). Une case déjà cochée
+  ne change plus de défi (règle appliquée par l'application seulement).
+
+## 2026-12-30 — Bingo mensuel et sous-objectifs
+- Décision : une grille de bingo par mois à partir de janvier 2027, qui reprend les défis du
+  précédent ; la suivante se prépare les 5 derniers jours.
+- Décision : un objectif a des sous-objectifs : étapes à faire une fois (sans points) ou habitudes
+  programmées. Chaque habitude liée a son réglage « fait avancer l'objectif » (+ combien par coche).
+- Écarté : avancement automatique imposé, ou jamais.
+- Conséquences : le compteur est recalculé depuis les coches ; changer le réglage recalcule le passé.
+
+## 2026-12-30 — Récap du mois et de l'année
+- Décision : cartes plein écran (moi, l'autre, nous deux), recalculées à l'ouverture ; rien n'est stocké.
+  Carte sur l'accueil des 3 derniers jours du mois au 7 suivant ; celle de l'année du 29 décembre au 7 janvier.
+- Journal exclu : ni textes, ni humeurs, ni série.
+- Écarté : récap figé en base (déclencheur nécessaire) ; fabriqué à la main depuis l'export.
+- Conséquences : corriger une donnée ancienne change le récap de ce mois.
+
+## 2026-12-31 — Récaps : de l'accueil au profil
+- Décision : vu jusqu'au bout, un récap quitte l'accueil ; « Nos récaps » est dans le profil, sous les quêtes.
+- Écarté : synchroniser le « vu » entre appareils ; retirer la carte dès l'ouverture.
+
+## 2026-12-30 — Carnet : souvenir préféré à deux, note du jour
+- Décision : sur un voyage commun, chacun écrit son souvenir préféré ; les deux se révèlent quand les deux ont répondu
+  (gamification). Demandé à partir du départ. Masquage fait par l'appli seulement.
+- Décision : dans un carnet libre, la note prise sur place a sa propre page « Jour n ».
+- « Régénérer » n'est affiché que s'il y a une autre proposition ; sinon « Importer depuis Claude ».
+
+## 2026-12-30 — Carnet : vidéo et affiche du voyage
+- Décision : les deux sont dessinées sur un canvas, sur le téléphone (vidéo verticale enregistrée par le navigateur, MP4
+  sinon WebM ; affiche A4 en PNG), dans un style carnet collé inspiré d'un document fourni, aux couleurs de la charte.
+- Décision : débloquées au retour, une fois les souvenirs écrits (les deux sur un voyage commun) et une photo ajoutée.
+- Écarté : récap plein écran sans fichier ; service vidéo en ligne (coût, photos envoyées à un tiers).
+- Limites : pas de musique ; l'écran doit rester allumé pendant la création (la durée de la vidéo).

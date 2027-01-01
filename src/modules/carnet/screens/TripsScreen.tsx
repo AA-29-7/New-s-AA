@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { usePerson, type Person } from '../../../shared/person'
 import { Chip, Segment, cssVars } from '../../../shared/ui'
 import { CATEGORIES } from '../data/demo'
-import { eur, groupTrips, totalOf, tripStats, countryCoord, perDay } from '../logic'
+import { eur, groupTrips, totalOf, tripStats, countryCoord, perDay, memoryLine } from '../logic'
 import { Cover, OwnerTag, TripSticker, formatRange, shortMonth } from '../parts/bits'
 import { globalBalanceText } from '../money'
 import { TripMap } from '../parts/TripMap'
 import { BASE, ScreenHead } from '../parts/common'
+import { tripPath } from '../paths'
 import { SheetImport } from '../parts/SheetImport'
 import { TripSheet } from '../parts/TripSheet'
 import { useCarnet } from '../store'
@@ -37,6 +38,7 @@ function TripRows({ trips, note }: { trips: Trip[]; note: (t: Trip) => string })
 export function TripsScreen() {
   const { me } = usePerson()
   const carnet = useCarnet()
+  const navigate = useNavigate()
   const [tab, setTab] = useState<'commun' | 'perso'>('commun')
   const [perso, setPerso] = useState<PersoFilter>('tous')
   const [stat, setStat] = useState<'cat' | 'pays'>('cat')
@@ -197,7 +199,7 @@ export function TripsScreen() {
                   <strong className="tripcard__total">{eur(totalOf(carnet.expensesOf(t)))}</strong>
                 </span>
                 <span className="meta">{formatRange(t.start, t.end)}</span>
-                {t.memory && <span className="tripcard__memory">« {t.memory} »</span>}
+                {memoryLine(t) && <span className="tripcard__memory">« {memoryLine(t)} »</span>}
                 <OwnerTag owner={t.owner} />
               </span>
             </Link>
@@ -222,7 +224,7 @@ export function TripsScreen() {
           <TripRows trips={shelved} note={(t) => (t.state === 'annule' ? 'Annulé' : 'Archivé')} />
         </details>
       )}
-      <TripSheet open={adding} onClose={() => setAdding(false)} />
+      <TripSheet open={adding} onClose={() => setAdding(false)} onSaved={(id) => navigate(tripPath(id))} />
       <SheetImport open={importing} onClose={() => setImporting(false)} />
     </div>
   )

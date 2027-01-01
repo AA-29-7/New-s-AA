@@ -3,11 +3,13 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import {
-  addDoc, collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getDocs,
+  addDoc, collection, connectFirestoreEmulator, deleteDoc, disableNetwork, doc, enableNetwork, getDoc, getDocs, limit,
   getFirestore, query, setDoc, where, type Firestore,
 } from 'firebase/firestore'
 import { makeRepo } from '../src/lib/data/repo-core'
 import type { BaseDoc } from '../src/lib/data/types'
+import type { JournalDoc } from '../src/modules/journal/types'
+import { journalWrites } from '../src/modules/journal/writes'
 
 const [HOST, PORT] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':')
 const PROJECT = 'demo-test'
@@ -117,11 +119,13 @@ describe('repo : écriture', () => {
   })
 
   it('les deux membres modifient et suppriment un document commun (ownerId null)', async () => {
-    const id = await habitsOf(ALICE).create({ name: 'X', ownerId: null, visibility: 'household' })
-    await habitsOf(BOB).update(id, { name: 'Z' })
-    expect((await habitsOf(ALICE).get(id))?.name).toBe('Z')
-    await habitsOf(BOB).remove(id)
-    expect(await habitsOf(ALICE).get(id)).toBeNull()
+    // Sur les quêtes : les habitudes, elles, ne se suppriment jamais (tests/habit-rules.test.ts).
+    const questsOf = (uid: string) => makeRepo(clientAs(uid))<Habit>('quests', { hid: HID, uid })
+    const id = await questsOf(ALICE).create({ name: 'X', ownerId: null, visibility: 'household' })
+    await questsOf(BOB).update(id, { name: 'Z' })
+    expect((await questsOf(ALICE).get(id))?.name).toBe('Z')
+    await questsOf(BOB).remove(id)
+    expect(await questsOf(ALICE).get(id)).toBeNull()
   })
 
   it('on ne modifie ni ne supprime le document privé de l\'autre', async () => {
@@ -303,5 +307,88 @@ describe('voyages', () => {
     await tripsOf(ALICE).upsert('commun', { name: 'Ensemble', ownerId: null })
     await tripsOf(BOB).upsert('commun', { name: 'Ensemble 2', ownerId: null })
     await tripsOf(BOB).remove('commun')
+  })
+})
+
+describe('menu', () => {
+  interface Item extends BaseDoc { name: string }
+  it.each(['menuRecipes', 'menuMeals', 'menuShopping', 'menuIdeas', 'menuSettings'] as const)(
+    '%s : document commun, modifiable et supprimable par les deux',
+    async (col) => {
+      const of = (uid: string, hid = HID) => makeRepo(clientAs(uid))<Item>(col, { hid, uid })
+      await of(ALICE).upsert(`x_${col}`, { name: 'a', ownerId: null })
+      await of(BOB).update(`x_${col}`, { name: 'b' })
+      expect((await of(ALICE).list()).map((d) => d.name)).toEqual(['b'])
+      await expect(of(STRANGER).get(`x_${col}`)).rejects.toMatchObject({ code: 'permission-denied' })
+      await of(BOB).remove(`x_${col}`)
+      expect(await of(ALICE).list()).toEqual([])
+    },
+  )
+})
+
+describe('journal', () => {
+  const journalOf = (uid: string) => makeRepo(clientAs(uid))<JournalDoc>('journalEntries', { hid: HID, uid })
+
+  it('humeur et texte écrits séparément sont gardés tous les deux, en privé', async () => {
+    const w = journalWrites(journalOf(ALICE), ALICE)
+    await w.toggleMood('2026-12-29', 'serein', true)
+    await w.setText('2026-12-29', 'proud', 'osé dire non')
+    await w.setStars('2026-12-29', 3)
+    await w.toggleMood('2026-12-29', 'fier', true)
+    expect(await journalOf(ALICE).get(`${ALICE}_2026-12-29`)).toMatchObject({
+      date: '2026-12-29', moods: ['serein', 'fier'], proud: 'osé dire non', stars: 3, visibility: 'private', ownerId: ALICE,
+    })
+  })
+  it('l’autre ne voit ni la page ni les humeurs', async () => {
+    const w = journalWrites(journalOf(ALICE), ALICE)
+    await w.setText('2026-12-29', 'story', 'secret')
+    await w.saveMood('m1', { emoji: '🌿', label: 'zen', color: 'sage' })
+    expect(await journalOf(BOB).list()).toEqual([])
+    await expect(journalOf(BOB).get(`${ALICE}_2026-12-29`)).rejects.toMatchObject({ code: 'permission-denied' })
+    await expect(journalOf(BOB).get(`${ALICE}_humeurs`)).rejects.toMatchObject({ code: 'permission-denied' })
+  })
+  it('retirer une humeur la masque sans toucher aux autres', async () => {
+    const w = journalWrites(journalOf(ALICE), ALICE)
+    await w.saveMood('m1', { emoji: '🌿', label: 'zen', color: 'sage' })
+    await w.saveMood('m2', { emoji: '🔥', label: 'à fond', color: 'coral' })
+    await w.hideMood('m1')
+    expect((await journalOf(ALICE).get(`${ALICE}_humeurs`))?.custom).toMatchObject({
+      m1: { label: 'zen', hidden: true }, m2: { label: 'à fond' },
+    })
+  })
+})
+
+describe('réponse du cache ou du serveur', () => {
+  it('subscribe le dit quand on le demande', async () => {
+    const db = clientAs(ALICE)
+    const seen: (boolean | undefined)[] = []
+    const stop = makeRepo(db)<JournalDoc>('journalEntries', { hid: HID, uid: ALICE })
+      .subscribe((_docs, fromCache) => seen.push(fromCache), [], undefined, true)
+    await expect.poll(() => seen.at(-1)).toBe(false)
+    await disableNetwork(db)
+    await expect.poll(() => seen.at(-1)).toBe(true)
+    await enableNetwork(db)
+    await expect.poll(() => seen.at(-1)).toBe(false)
+    stop()
+  })
+})
+
+describe('une seule photo par voyage (récap)', () => {
+  it('la requête bornée est permise et ne télécharge qu’un document', async () => {
+    const photos = makeRepo(clientAs(ALICE))<BaseDoc & { tripId: string }>('tripPhotos', { hid: HID, uid: ALICE })
+    for (const id of ['p1', 'p2', 'p3']) await photos.upsert(id, { tripId: 'rome', ownerId: null })
+    const got = await new Promise<string[]>((resolve, reject) => {
+      const stop = photos.subscribe(
+        (docs, fromCache) => {
+          if (fromCache) return
+          resolve(docs.map((d) => d.id))
+          stop()
+        },
+        [where('tripId', '==', 'rome'), limit(1)],
+        reject,
+        true,
+      )
+    })
+    expect(got).toEqual(['p1'])
   })
 })
