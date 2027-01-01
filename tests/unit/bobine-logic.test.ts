@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest'
+import { alreadySeen, badges, filmId, ratingId, titleKey, weekStreak } from '../../src/modules/bobine/logic'
+import type { Kind, Rating } from '../../src/modules/bobine/types'
+import type { Person } from '../../src/shared/people'
+
+const rating = (person: Person, over: Partial<Rating> = {}): Rating => ({
+  hid: 'h',
+  ownerId: person,
+  visibility: 'household',
+  kind: 'movie' as Kind,
+  tmdbId: 603,
+  name: 'Matrix',
+  person,
+  seen: true,
+  seenOn: '2027-01-01',
+  stars: null,
+  review: '',
+  chosenAt: null,
+  ...over,
+})
+
+describe('identifiants', () => {
+  it('film 603 et série 603 distincts', () => {
+    expect(titleKey('movie', 603)).toBe('movie-603')
+    expect(titleKey('tv', 603)).toBe('tv-603')
+    expect(filmId('commune', 'movie', 603)).toBe('commune_movie-603')
+    expect(ratingId('movie', 603, 'uid1')).toBe('movie-603_uid1')
+    expect(alreadySeen([rating('alex')], titleKey('tv', 603), 'duo', 'alex')).toBe(false)
+  })
+})
+
+describe('alreadySeen', () => {
+  it('solo ignore la coche de l’autre', () => {
+    expect(alreadySeen([rating('antoine')], 'movie-603', 'solo', 'alex')).toBe(false)
+    expect(alreadySeen([rating('alex')], 'movie-603', 'solo', 'alex')).toBe(true)
+  })
+
+  it('duo : une seule coche suffit', () => {
+    expect(alreadySeen([rating('antoine')], 'movie-603', 'duo', 'alex')).toBe(true)
+  })
+
+  it('une fiche sans coche ne compte pas, et l’autre peut n’avoir aucune fiche', () => {
+    expect(alreadySeen([rating('alex', { seen: false })], 'movie-603', 'duo', 'alex')).toBe(false)
+    expect(alreadySeen([], 'movie-603', 'duo', 'alex')).toBe(false)
+  })
+})
+
+describe('weekStreak', () => {
+  // Vendredi 15 janvier 2027 ; sa semaine va du lundi 11 au dimanche 17.
+  const today = new Date(2027, 0, 15)
+  const on = (seenOn: string, person: Person = 'alex') => rating(person, { seenOn })
+
+  it('série : 3 semaines d’affilée = 3', () => {
+    expect(weekStreak([on('2027-01-11'), on('2027-01-10'), on('2026-12-28')], 'alex', today)).toBe(3)
+  })
+
+  it('un trou remet à zéro', () => {
+    expect(weekStreak([on('2027-01-12'), on('2026-12-30'), on('2026-12-23')], 'alex', today)).toBe(1)
+    expect(weekStreak([on('2027-01-03')], 'alex', today)).toBe(0)
+  })
+
+  it('la semaine en cours encore vide ne casse pas la série', () => {
+    expect(weekStreak([on('2027-01-10'), on('2026-12-28')], 'alex', today)).toBe(2)
+  })
+
+  it('la semaine va du lundi au dimanche', () => {
+    const sunday = new Date(2027, 0, 17, 23, 30)
+    expect(weekStreak([on('2027-01-11'), on('2027-01-10')], 'alex', sunday)).toBe(2)
+  })
+
+  it('ignore l’autre, les fiches sans coche et sans date', () => {
+    const ratings = [on('2027-01-12', 'antoine'), rating('alex', { seen: false }), rating('alex', { seenOn: null })]
+    expect(weekStreak(ratings, 'alex', today)).toBe(0)
+  })
+})
+
+describe('badges', () => {
+  it('paliers atteints parmi 1, 10, 25, 50', () => {
+    expect(badges(0)).toEqual([])
+    expect(badges(1)).toEqual([1])
+    expect(badges(26)).toEqual([1, 10, 25])
+    expect(badges(50)).toEqual([1, 10, 25, 50])
+  })
+})
