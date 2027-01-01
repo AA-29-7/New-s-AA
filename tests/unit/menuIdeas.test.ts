@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildProfile, parseFile, planIdeas } from '../../src/modules/menu/ideas'
+import { buildProfile, folderId, parseFile, planIdeas } from '../../src/modules/menu/ideas'
 
 const DAY = 86400000
 const now = Date.UTC(2027, 0, 30)
@@ -61,5 +61,15 @@ describe('profil', () => {
     expect(text).toContain('Pas aimés : Gratin')
     expect(text).toContain('Souvent cuisinés : Bo bun (2)')
     expect(text).toContain('id r3')
+  })
+})
+
+describe('folderId', () => {
+  it('tolère un retour à la ligne ou une adresse complète collée dans le secret', () => {
+    expect(folderId(' abc_D-1\n')).toBe('abc_D-1')
+    expect(folderId('https://drive.google.com/drive/folders/abc_D-1?usp=sharing')).toBe('abc_D-1')
+    expect(folderId('https://drive.google.com/drive/u/0/folders/abc_D-1/')).toBe('abc_D-1')
+    expect(folderId('"abc_D-1"')).toBe('abc_D-1')
+    expect(folderId(undefined)).toBe('')
   })
 })

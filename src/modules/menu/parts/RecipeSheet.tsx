@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Chip, Sheet } from '../../../shared/ui'
-import { cleanLegend, excluded, safeLink } from '../logic'
+import { cleanLegend, excluded, safeLink, typedLink } from '../logic'
 import type { WithId } from '../../../lib/data'
 import type { Menu } from '../store'
 import type { Recipe } from '../types'
@@ -34,7 +34,7 @@ export function RecipeSheet({
         onSubmit={(e) => {
           e.preventDefault()
           if (!name.trim()) return
-          const data = { name: name.trim(), link: safeLink(link), ingredients: lines, steps, legend: legend.trim() }
+          const data = { name: name.trim(), link: typedLink(link), ingredients: lines, steps, legend: legend.trim() }
           if (!recipe) menu.createRecipe(data)
           else {
             const now = { name, link, ingredients, steps, legend }

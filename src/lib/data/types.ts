@@ -26,6 +26,7 @@ export const COLLECTIONS = [
   'menuSettings',
   'userPrefs',
   'userStyle',
+  'financeDocs',
   'vision',
   'visionPhotos',
 ] as const

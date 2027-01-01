@@ -121,7 +121,7 @@ function useCarnetData() {
         .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
       return {
         mode,
-        pages: pages.map((d): NotebookPage => ({ index: d.index, title: d.title ?? '', text: d.text ?? '', author: d.author, photos: d.photos ?? [] })),
+        pages: pages.map((d): NotebookPage => ({ index: d.index, day: d.day, title: d.title ?? '', text: d.text ?? '', author: d.author, photos: d.photos ?? [] })),
       }
     }
 
@@ -251,6 +251,8 @@ function useCarnetData() {
         latestTrips.current = latestTrips.current.map((t) => (t.id === tripId ? { ...t, pins } : t))
         fire(tripsRepo.edit(tripId, { pins: pins.map(pinToDoc) }))
       },
+      /** Chacun n'écrit que le sien : les deux réponses ne s'écrasent pas. */
+      setMemory: (tripId: string, text: string) => fire(tripsRepo.edit(tripId, { memories: { [me]: text } })),
       setCurrency: (tripId: string, currency: string | null, rate: number | null) => fire(tripsRepo.edit(tripId, { currency, rate })),
 
       setNotebookMode: (tripId: string, mode: 'free' | 'daily' | null) => {

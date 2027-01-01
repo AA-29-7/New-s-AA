@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { usePerson, type Person } from '../../../shared/person'
 import { Chip, Segment, cssVars } from '../../../shared/ui'
 import { CATEGORIES } from '../data/demo'
-import { eur, groupTrips, totalOf, tripStats, countryCoord, perDay } from '../logic'
+import { eur, groupTrips, totalOf, tripStats, countryCoord, perDay, memoryLine } from '../logic'
 import { Cover, OwnerTag, TripSticker, formatRange, shortMonth } from '../parts/bits'
 import { globalBalanceText } from '../money'
 import { TripMap } from '../parts/TripMap'
@@ -199,7 +199,7 @@ export function TripsScreen() {
                   <strong className="tripcard__total">{eur(totalOf(carnet.expensesOf(t)))}</strong>
                 </span>
                 <span className="meta">{formatRange(t.start, t.end)}</span>
-                {t.memory && <span className="tripcard__memory">« {t.memory} »</span>}
+                {memoryLine(t) && <span className="tripcard__memory">« {memoryLine(t)} »</span>}
                 <OwnerTag owner={t.owner} />
               </span>
             </Link>

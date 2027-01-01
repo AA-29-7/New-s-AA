@@ -5,7 +5,7 @@ import { usePerson } from '../../../shared/person'
 import { THEME_OPTIONS, useTheme } from '../../../shared/theme'
 import { ProgressBar, Sheet, Sticker, cx } from '../../../shared/ui'
 import { HOME_SECTIONS } from '../data/demo'
-import { balanceText, canManage, eur, isIdea, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
+import { balanceText, canManage, eur, isIdea, memoryLine, plannedBudget, stepSummary, stepsDone, suggestedStep } from '../logic'
 import { overrun } from '../money'
 import { Backup } from '../parts/Backup'
 import { BASE, ScreenHead, usePrepareOffer } from '../parts/common'
@@ -159,12 +159,12 @@ export function HomeScreen() {
       </section>
     ),
     souv: () =>
-      last?.memory && (
+      last && memoryLine(last) && (
       <Link to={`${BASE}/voyages/${last.id}?section=souv`} state={{ from: 'home' }} className="card card--click csection">
         <div className="eyebrow">Dernier souvenir · {last.name}</div>
         <div className="csection__row">
           <TripSticker trip={last} />
-          <p className="quote">« {last.memory} »</p>
+          <p className="quote">« {memoryLine(last)} »</p>
         </div>
         <span className="link-btn">Ouvrir les souvenirs ›</span>
       </Link>

@@ -24,7 +24,7 @@ export function HomeBlock({
   children: ReactNode
 }) {
   return (
-    <div className={cx('hblock', size && `hblock--${size}`, editing && 'is-editing', dragging && 'is-dragging')} data-id={id}>
+    <div className={cx('home-block', size && `home-block--${size}`, editing && 'is-editing', dragging && 'is-dragging')} data-id={id}>
       <div className="hblock__body" data-label={label} inert={editing}>
         {children}
       </div>

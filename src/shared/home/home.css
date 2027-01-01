@@ -1,25 +1,25 @@
 /* Accueil en blocs. Téléphone : une colonne, deux « Petit » côte à côte. */
-.hgrid {
+.home-grid {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
   gap: var(--space-3);
 }
-.hblock {
+.home-block {
   position: relative;
   flex: 1 1 100%;
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
-.hblock--petit {
+.home-block--petit {
   flex: 0 1 calc(50% - var(--space-3) / 2);
 }
 /* 16 px entre les blocs, 12 px entre deux rangées de cartes. */
-.hblock:not(.hblock--petit):not(:first-child) {
+.home-block:not(.home-block--petit):not(:first-child) {
   margin-top: var(--space-1);
 }
-.hblock:not(.hblock--petit):has(+ .hblock--petit) {
+.home-block:not(.home-block--petit):has(+ .home-block--petit) {
   margin-bottom: var(--space-1);
 }
 .hblock__body {
@@ -29,7 +29,7 @@
   gap: var(--space-4);
 }
 /* Rien à montrer ce jour-là (quête, récaps) : pas de trou. */
-.hblock:has(> .hblock__body:empty) {
+.home-block:has(> .hblock__body:empty) {
   display: none;
 }
 .hblock__body > .tile {
@@ -39,80 +39,80 @@
   flex: 1;
 }
 /* Quête en carré : l'essentiel seulement ; le détail des jours reste sur le rectangle. */
-.hblock--petit .quest__head .meta,
-.hblock--petit .quest__days,
-.hblock--petit .quest__who {
+.home-block--petit .quest__head .meta,
+.home-block--petit .quest__days,
+.home-block--petit .quest__who {
   display: none;
 }
-.hblock--petit .quest__main {
+.home-block--petit .quest__main {
   flex-wrap: wrap;
 }
-.hblock--petit .quest__main .row__body {
+.home-block--petit .quest__main .row__body {
   flex-basis: 100%;
 }
-.hblock--petit .quest .btn {
+.home-block--petit .quest .btn {
   padding-inline: var(--space-2);
 }
 /* « À faire » en carré : lignes resserrées, ni ✕ ni bouton « + » (Entrée ajoute). */
-.hblock--petit .todo {
+.home-block--petit .todo {
   flex: 1;
   padding: var(--space-3);
   font-size: 13px;
 }
-.hblock--petit .todo__add .field {
+.home-block--petit .todo__add .field {
   padding-inline: var(--space-2);
   text-overflow: ellipsis;
 }
-.hblock--petit .todo__line span[aria-hidden],
-.hblock--petit .todo__remove,
-.hblock--petit .todo__add .btn {
+.home-block--petit .todo__line span[aria-hidden],
+.home-block--petit .todo__remove,
+.home-block--petit .todo__add .btn {
   display: none;
 }
 /* Récaps en carré : l'emoji au-dessus du titre. */
-.hblock--petit .recap-entry {
+.home-block--petit .recap-entry {
   flex: 1;
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
 }
-.hblock--petit .recap-entry .meta,
-.hblock--petit .recap-entry > span:last-child {
+.home-block--petit .recap-entry .meta,
+.home-block--petit .recap-entry > span:last-child {
   display: none;
 }
-.hblock--bande .tile {
+.home-block--bande .tile {
   flex-direction: row;
   align-items: center;
   justify-content: flex-start;
   min-height: 0;
 }
-.hblock--bande .tile__top {
+.home-block--bande .tile__top {
   gap: var(--space-2);
 }
 
 @media (min-width: 900px) {
-  .hgrid {
+  .home-grid {
     display: block;
     columns: 2;
     column-gap: var(--space-4);
   }
-  .hblock {
+  .home-block {
     display: inline-flex;
     width: 100%;
     margin-bottom: var(--space-4);
     vertical-align: top;
     break-inside: avoid;
   }
-  .hblock:not(.hblock--petit):not(:first-child) {
+  .home-block:not(.home-block--petit):not(:first-child) {
     margin-top: 0;
   }
-  .hblock:not(.hblock--petit):has(+ .hblock--petit) {
+  .home-block:not(.home-block--petit):has(+ .home-block--petit) {
     margin-bottom: var(--space-4);
   }
   /* En colonnes, deux cartes voisines ne s'étirent pas : même hauteur minimale. */
-  .hblock--petit .tile {
+  .home-block--petit .tile {
     min-height: 172px;
   }
-  .hblock--petit {
+  .home-block--petit {
     width: calc(50% - var(--space-2));
     margin-inline: var(--space-1);
   }
@@ -134,18 +134,18 @@
   text-align: center;
 }
 /* Les blocs sans contenu du jour se montrent quand même, pour qu'on puisse les placer. */
-.hblock.is-editing:has(> .hblock__body:empty) {
+.home-block.is-editing:has(> .hblock__body:empty) {
   display: flex;
 }
 @media (min-width: 900px) {
-  .hblock.is-editing:has(> .hblock__body:empty) {
+  .home-block.is-editing:has(> .hblock__body:empty) {
     display: inline-flex;
   }
 }
-.hblock.is-editing > .hblock__body {
+.home-block.is-editing > .hblock__body {
   animation: hshake 0.45s ease-in-out infinite alternate;
 }
-.hblock.is-editing > .hblock__body:empty {
+.home-block.is-editing > .hblock__body:empty {
   min-height: 72px;
   align-items: center;
   justify-content: center;
@@ -154,10 +154,10 @@
   color: var(--color-ink-soft);
   font-weight: 700;
 }
-.hblock.is-editing > .hblock__body:empty::after {
+.home-block.is-editing > .hblock__body:empty::after {
   content: attr(data-label);
 }
-.hblock.is-dragging {
+.home-block.is-dragging {
   opacity: 0.6;
 }
 .hblock__ctl {
@@ -212,7 +212,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hblock.is-editing > .hblock__body {
+  .home-block.is-editing > .hblock__body {
     animation: none;
   }
 }

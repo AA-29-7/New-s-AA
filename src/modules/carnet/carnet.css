@@ -469,6 +469,10 @@
   align-items: flex-start;
   gap: var(--space-3);
 }
+.souvenir__body {
+  flex: 1;
+  min-width: 0;
+}
 .balance {
   display: flex;
   align-items: center;
@@ -1325,4 +1329,26 @@
 .datefield:focus-within .datefield__text {
   outline: 2px solid var(--user-base);
   outline-offset: 2px;
+}
+
+/* Vidéo et affiche */
+.keepsake__lock {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.keepsake__actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: var(--space-2);
+}
+.keepsake__preview {
+  display: block;
+  max-width: 100%;
+  max-height: 55vh;
+  margin: 0 auto;
+  border-radius: var(--radius-sm);
+}
+.keepsake__preview[hidden] {
+  display: none;
 }

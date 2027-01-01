@@ -56,6 +56,8 @@ export interface Trip {
   color: StickerColor
   rotate: number
   memory: string
+  /** Souvenir préféré de chacun, révélé quand les deux ont répondu. */
+  memories?: Partial<Record<Person, string>>
   /** Commentaire repris du classeur. */
   comment?: string
   /** Total des dépenses de démonstration quand le détail n'est pas saisi. */
@@ -96,6 +98,8 @@ export interface Photo {
 export interface NotebookPage {
   /** Numéro de la page (le jour, moins un, dans un carnet par jour). Les pages non écrites laissent des trous. */
   index?: number
+  /** Jour du voyage d'une note prise sur place dans un carnet libre. */
+  day?: number
   title: string
   text: string
   author?: Person
