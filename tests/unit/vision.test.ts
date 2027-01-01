@@ -3,6 +3,7 @@ import { habitLink } from '../../src/modules/vision/habitLink'
 import type { Habit } from '../../src/modules/habitudes/types'
 import {
   canActivate, levelOf, mergeImport, nextSteps, parseImport, points, progress, stalled, type Objective, type VisionStep,
+  suggestions,
 } from '../../src/modules/vision/logic'
 
 const step = (text: string, done = false, removed = false): VisionStep => ({ text, done, removed })
@@ -103,5 +104,14 @@ describe('relance d’un objectif lié', () => {
   it('tient compte de la dernière avancée de la source', () => {
     expect(stalled(obj(), '2027-04-01', '2027-03-28')).toBe(false)
     expect(stalled(obj(), '2027-04-01', '2027-03-02')).toBe(true)
+  })
+})
+
+describe('mots proposés', () => {
+  it('ne repropose pas un mot déjà choisi, quelle que soit la casse', () => {
+    expect(suggestions([])).toContain('Audace')
+    expect(suggestions(['audace'])).not.toContain('Audace')
+    expect(suggestions([]).length).toBeGreaterThanOrEqual(24)
+    expect(new Set(suggestions([])).size).toBe(suggestions([]).length)
   })
 })

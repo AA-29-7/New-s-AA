@@ -103,3 +103,15 @@ export function mergeImport(words: string[], names: string[], activeCount: numbe
     }),
   }
 }
+
+/** Mots génériques proposés à toucher ; les mots déjà choisis ne sont pas reproposés. */
+const SUGGESTIONS = [
+  'Audace', 'Joie', 'Douceur', 'Confiance', 'Énergie', 'Gratitude', 'Équilibre', 'Curieuse', 'Rayonnante', 'Ancrée',
+  'Courage', 'Légèreté', 'Patience', 'Santé', 'Force', 'Présente', 'Créative', 'Généreuse', 'Élan', 'Liberté',
+  'Harmonie', 'Rire', 'Nature', 'Famille', 'Amitié', 'Amour', 'Aventure', 'Apprendre', 'Oser', 'Savourer',
+]
+
+export const suggestions = (words: string[]) => {
+  const chosen = new Set(words.map((w) => w.toLowerCase()))
+  return SUGGESTIONS.filter((w) => !chosen.has(w.toLowerCase()))
+}

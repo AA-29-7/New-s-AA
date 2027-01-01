@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { suggestions } from './logic'
 import type { VisionStore } from './store'
 
 export function Words({ store }: { store: VisionStore }) {
@@ -36,6 +37,17 @@ export function Words({ store }: { store: VisionStore }) {
             +
           </button>
         </form>
+      )}
+      {editing && (
+        <ul className="vision__ideas" aria-label="Mots proposés">
+          {suggestions(words).map((w) => (
+            <li key={w}>
+              <button type="button" className="chip" onClick={() => setWord(w, true)} aria-label={`Ajouter ${w}`}>
+                + {w}
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       <button type="button" className="btn btn--text" disabled={loading} onClick={() => setEditing(!editing)}>
         {editing ? 'Terminé' : words.length ? '✎ Mes mots' : '+ Mes mots'}
