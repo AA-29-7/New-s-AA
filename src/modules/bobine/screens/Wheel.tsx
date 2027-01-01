@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Chip, Segment, Sticker, cx, useOnline } from '../../../shared/ui'
 import { alreadySeen, titleKey } from '../logic'
 import { Credits } from '../parts/Credits'
@@ -15,6 +15,15 @@ const DURATIONS: Record<Kind, (number | null)[]> = { movie: [null, 90, 120, 150]
 /** Durée minimale de la roue, puis de son ralentissement (même valeur que dans bobine.css). */
 const SPIN_MS = 1200
 const STOP_MS = 1400
+
+/** Ce qu'on retrouve en revenant d'une fiche avec « retour ». */
+interface Kept {
+  mode: 'solo' | 'duo'
+  kind: Kind
+  maxMinutes: number | null
+  genreId: number | null
+  result: Details
+}
 
 type State =
   | { step: 'idle' }
@@ -33,14 +42,15 @@ export function WheelScreen() {
   const bobine = useBobine()
   const online = useOnline()
   const navigate = useNavigate()
-  const [mode, setMode] = useState<'solo' | 'duo'>('duo')
-  const [kind, setKind] = useState<Kind>('movie')
-  const [maxMinutes, setMaxMinutes] = useState<number | null>(null)
-  const [genreId, setGenreId] = useState<number | null>(null)
+  const kept = useLocation().state as Kept | null
+  const [mode, setMode] = useState<'solo' | 'duo'>(kept?.mode ?? 'duo')
+  const [kind, setKind] = useState<Kind>(kept?.kind ?? 'movie')
+  const [maxMinutes, setMaxMinutes] = useState<number | null>(kept?.maxMinutes ?? null)
+  const [genreId, setGenreId] = useState<number | null>(kept?.genreId ?? null)
   const [genres, setGenres] = useState<{ kind: Kind; list: { id: number; name: string }[] } | null>(null)
   const [genresError, setGenresError] = useState<TmdbError['reason'] | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const [state, setState] = useState<State>({ step: 'idle' })
+  const [state, setState] = useState<State>(kept ? { step: 'result', title: kept.result } : { step: 'idle' })
   /** Numéro du tirage en cours : une réponse arrivée après coup est ignorée. */
   const run = useRef(0)
   useEffect(() => () => void run.current++, [])
@@ -146,6 +156,7 @@ export function WheelScreen() {
             onReroll={() => void draw()}
             onWatch={() => {
               bobine.rate(result, { chosenAt: Date.now() })
+              navigate('/bobine', { replace: true, state: { mode, kind, maxMinutes, genreId, result } satisfies Kept })
               navigate(`/bobine/titre/${result.kind}/${result.tmdbId}`)
             }}
           />

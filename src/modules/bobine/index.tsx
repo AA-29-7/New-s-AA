@@ -1,12 +1,10 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { ComingSoon } from '../../shared/ui'
 import { ListsScreen } from './screens/Lists'
+import { TitleScreen } from './screens/Title'
 import { WheelScreen } from './screens/Wheel'
 import './bobine.css'
 
 export { useBobineSummary } from './store'
-
-const soon = (title: string) => <ComingSoon emoji="🎬" color="coral" title={title} />
 
 /** Module Bobine de film, monté sur /bobine/*. */
 export function BobineModule() {
@@ -14,7 +12,7 @@ export function BobineModule() {
     <Routes>
       <Route index element={<WheelScreen />} />
       <Route path="listes" element={<ListsScreen />} />
-      <Route path="titre/:kind/:id" element={soon('Fiche')} />
+      <Route path="titre/:kind/:id" element={<TitleScreen />} />
       <Route path="*" element={<Navigate to="/bobine" replace />} />
     </Routes>
   )

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alreadySeen, badges, filmId, listFilms, ratingId, seenBy, seenDate, titleKey, toRate, weekStreak } from '../../src/modules/bobine/logic'
+import { alreadySeen, badges, filmId, listFilms, parseTitleRoute, ratingId, seenBy, seenDate, titleKey, toRate, weekStreak } from '../../src/modules/bobine/logic'
 import type { Film, Kind, ListId, Rating } from '../../src/modules/bobine/types'
 import type { Person } from '../../src/shared/people'
 
@@ -151,5 +151,17 @@ describe('listes', () => {
       rating('antoine', { tmdbId: 5, seen: false, chosenAt: 40 }),
     ]
     expect(toRate(ratings, 'alex').map((r) => r.tmdbId)).toEqual([2, 1])
+  })
+})
+
+describe('parseTitleRoute', () => {
+  it('lit le genre et le numéro d’une adresse de fiche', () => {
+    expect(parseTitleRoute('movie', '603')).toEqual({ kind: 'movie', tmdbId: 603 })
+    expect(parseTitleRoute('tv', '1399')).toEqual({ kind: 'tv', tmdbId: 1399 })
+  })
+  it('refuse un genre ou un numéro invalide', () => {
+    for (const [kind, id] of [['person', '1'], ['movie', '0'], ['movie', '-1'], ['movie', '1.5'], ['movie', '12abc'], ['tv', undefined]]) {
+      expect(parseTitleRoute(kind, id)).toBeNull()
+    }
   })
 })

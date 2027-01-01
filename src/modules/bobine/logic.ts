@@ -68,3 +68,9 @@ export function listFilms<T extends Film>(films: T[], ratings: Rating[], list: L
 export function toRate(ratings: Rating[], me: Person): Rating[] {
   return ratings.filter((r) => r.person === me && r.chosenAt && !r.seen).sort((a, b) => b.chosenAt! - a.chosenAt!)
 }
+
+/** Le titre désigné par l'adresse `titre/:kind/:id`, ou null si elle n'a pas de sens. */
+export function parseTitleRoute(kind?: string, id?: string): { kind: Kind; tmdbId: number } | null {
+  if ((kind !== 'movie' && kind !== 'tv') || !/^[1-9]\d*$/.test(id ?? '')) return null
+  return { kind, tmdbId: Number(id) }
+}

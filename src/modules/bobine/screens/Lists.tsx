@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { nameOf, usePerson } from '../../../shared/person'
 import { CheckCircle, OwnerDots, Segment, Sticker, useOnline, useToast } from '../../../shared/ui'
 import { filmId, listFilms, seenBy, titleKey, toRate } from '../logic'
@@ -34,8 +34,21 @@ export function ListsScreen() {
   const { me, other } = usePerson()
   const online = useOnline()
   const toast = useToast()
-  const [list, setList] = useState<ListId>('commune')
-  const [view, setView] = useState<'todo' | 'seen'>('todo')
+  // Onglet et filtre dans l'adresse : ils sont retrouvés en revenant d'une fiche.
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('liste')
+  const list: ListId = asked === 'alex' || asked === 'antoine' ? asked : 'commune'
+  const view: 'todo' | 'seen' = params.get('vue') === 'vus' ? 'seen' : 'todo'
+  const setParam = (name: string, value: string) =>
+    setParams(
+      (previous) => {
+        previous.set(name, value)
+        return previous
+      },
+      { replace: true },
+    )
+  const setList = (value: ListId) => setParam('liste', value)
+  const setView = (value: 'todo' | 'seen') => setParam('vue', value === 'seen' ? 'vus' : 'a-voir')
   const [text, setText] = useState('')
   const [found, setFound] = useState<Found | null>(null)
   const [attempt, setAttempt] = useState(0)

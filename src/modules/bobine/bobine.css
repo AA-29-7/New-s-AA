@@ -200,3 +200,47 @@
   color: inherit;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Fiche ---------- */
+.bobine__rating,
+.bobine__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.bobine__field {
+  gap: var(--space-1);
+}
+/* Le champ date a une largeur propre sur iOS : il ne doit pas élargir la page. */
+.bobine__field .field {
+  min-width: 0;
+}
+.bobine__seen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+}
+.bobine__stars {
+  display: flex;
+}
+.bobine__star {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font-size: 30px;
+  line-height: 1;
+  color: var(--color-border-strong);
+}
+.bobine__score {
+  font-size: 24px;
+}
+.bobine__star--on[data-person='alex'] {
+  color: var(--alex-base);
+}
+.bobine__star--on[data-person='antoine'] {
+  color: var(--antoine-base);
+}
+.bobine__review {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
