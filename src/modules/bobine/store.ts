@@ -14,7 +14,7 @@ export function useBobine() {
   const { me } = usePerson()
   const { uid } = useScope()
   const filmDocs = useCollection<Film>('films')
-  const ratingDocs = useCollection<Rating>('filmRatings')
+  const ratingDocs = useCollection<Rating>('filmRatings', { metadata: true })
   const filmsRepo = useRepo<Film>('films')
   const ratingsRepo = useRepo<Rating>('filmRatings')
 
@@ -46,15 +46,16 @@ export function useBobine() {
       rate(title: Title, patch: RatingPatch) {
         const { kind, tmdbId, name } = title
         const id = ratingId(kind, tmdbId, uid)
-        // Tant que mes fiches ne sont pas lues, une date automatique pourrait écraser la vraie.
-        const known = !ratingDocs.loading && !ratingDocs.error
+        // Tant que le serveur n'a pas confirmé mes fiches (appareil neuf, hors connexion),
+        // une date automatique pourrait écraser la vraie.
+        const known = !ratingDocs.loading && !ratingDocs.error && !ratingDocs.fromCache
         const seenOn = known ? seenDate(patch, ratingDocs.docs.find((r) => r.id === id), new Date()) : patch.seenOn
         // Firestore refuse les valeurs `undefined`.
         const changed = Object.fromEntries(Object.entries({ ...patch, seenOn }).filter(([, v]) => v !== undefined)) as RatingPatch
         fire(ratingsRepo.upsert(id, { ...changed, kind, tmdbId, name, person: me, ownerId: uid, visibility: 'household' }))
       },
     }
-  }, [me, uid, filmDocs.docs, filmDocs.loading, ratingDocs.docs, ratingDocs.loading, ratingDocs.error, filmsRepo, ratingsRepo])
+  }, [me, uid, filmDocs.docs, filmDocs.loading, ratingDocs.docs, ratingDocs.loading, ratingDocs.error, ratingDocs.fromCache, filmsRepo, ratingsRepo])
 }
 
 export type Bobine = ReturnType<typeof useBobine>

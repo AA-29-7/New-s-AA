@@ -2,13 +2,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useBobine } from '../../src/modules/bobine/store'
 
-const state = vi.hoisted(() => ({ loading: false, error: undefined as Error | undefined, upsert: vi.fn(async () => {}) }))
+const state = vi.hoisted(() => ({ loading: false, error: undefined as Error | undefined, fromCache: false, docs: [] as unknown[], options: {} as Record<string, unknown>, upsert: vi.fn(async () => {}) }))
 
 vi.mock('react', () => ({ useMemo: (f: () => unknown) => f() }))
 vi.mock('../../src/shared/person', () => ({ usePerson: () => ({ me: 'alex' }) }))
 vi.mock('../../src/lib/data', () => ({
   useScope: () => ({ hid: 'foyer', uid: 'aliceuid' }),
-  useCollection: () => ({ docs: [], loading: state.loading, error: state.error }),
+  useCollection: (name: string, opts?: unknown) => {
+    state.options[name] = opts
+    return { docs: state.docs, loading: state.loading, fromCache: state.fromCache, error: state.error }
+  },
   useRepo: () => ({ upsert: state.upsert }),
 }))
 
@@ -18,6 +21,8 @@ const sent = () => (state.upsert.mock.calls[0] as unknown[])[1]
 beforeEach(() => {
   state.loading = false
   state.error = undefined
+  state.fromCache = false
+  state.docs = []
   state.upsert.mockClear()
 })
 
@@ -40,6 +45,21 @@ describe('rate', () => {
     state.upsert.mockClear()
     useBobine().rate(title, { seen: true, seenOn: '2026-11-02' })
     expect(sent()).toMatchObject({ seenOn: '2026-11-02' })
+  })
+
+  it('cache vide pas confirmé par le serveur (téléphone neuf) : aucune date inventée', () => {
+    state.fromCache = true
+    useBobine().rate(title, { seen: true })
+    expect(sent()).not.toHaveProperty('seenOn')
+    // Sans « metadata », la confirmation du serveur ne serait jamais signalée si rien ne change.
+    expect(state.options.filmRatings).toMatchObject({ metadata: true })
+  })
+
+  it('hors connexion avec des fiches en cache : la date du jour reste posée', () => {
+    state.fromCache = true
+    state.docs = [{ id: 'movie-11_aliceuid', name: 'Star Wars' }]
+    useBobine().rate(title, { seen: true })
+    expect(sent()).toHaveProperty('seenOn')
   })
 
   it('« déjà vu » depuis la roue : enregistré sans date', () => {
