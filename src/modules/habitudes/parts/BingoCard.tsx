@@ -4,8 +4,8 @@ import { isoDate } from '../../../shared/lib/dates'
 import { PERSONS, nameOf, usePerson, type Person } from '../../../shared/person'
 import { Sheet, cx, useToast } from '../../../shared/ui'
 import { bingoView, cellsFor, isDone, lineCount, toggleCell, winners, type Cell, type Done } from '../bingo'
-import { EMOJIS } from '../data/demo'
 import { useHabits } from '../store'
+import { EmojiGrid } from './EmojiGrid'
 
 /** `habitBingos/<mois>` : la grille (commune). `habitBingos/<mois>_<uid>` : les cases cochées par une personne. */
 interface BingoDoc extends BaseDoc {
@@ -134,13 +134,7 @@ export function BingoCard() {
         {edit && (
           <>
             <input className="field field--accent" aria-label="Défi de la case" maxLength={40} value={edit.text} onChange={(e) => setEdit({ ...edit, text: e.target.value })} />
-            <div className="emojigrid">
-              {EMOJIS.map((e) => (
-                <button key={e} type="button" className={cx('emojigrid__item emoji', e === edit.emoji && 'is-active')} aria-pressed={e === edit.emoji} onClick={() => setEdit({ ...edit, emoji: e })}>
-                  {e}
-                </button>
-              ))}
-            </div>
+            <EmojiGrid value={edit.emoji} onChange={(emoji) => setEdit({ ...edit, emoji })} />
             <button type="button" className="btn btn--primary btn--block" aria-disabled={!edit.text.trim()} onClick={save}>
               Enregistrer
             </button>

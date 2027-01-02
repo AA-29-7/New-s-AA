@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { isoDate, parseIso } from '../../../shared/lib/dates'
 import { PERSONS, nameOf, usePerson, type Person } from '../../../shared/person'
 import { Avatar, Chip, Segment, Sheet, Sticker, Switch, STICKER_PALETTE, cx, useToast, type StickerColor } from '../../../shared/ui'
-import { EMOJIS } from '../data/demo'
+import { isDrink, sipOf } from '../drink'
 import { canCheck, doneNow, periods, progressOf, streakOf, streaks, type Status } from '../logic'
 import { useHabits, type HabitInput } from '../store'
 import type { Habit, HabitType } from '../types'
+import { EmojiGrid } from './EmojiGrid'
 import { Streak } from './Streak'
 import { Contribution, SubGoals } from './SubGoals'
 
@@ -191,18 +192,6 @@ function Swatches({ value, onChange, size = 34 }: { value: StickerColor; onChang
   )
 }
 
-function EmojiGrid({ value, onChange }: { value: string; onChange: (e: string) => void }) {
-  return (
-    <div className="emojigrid">
-      {EMOJIS.map((e) => (
-        <button key={e} type="button" className={cx('emojigrid__item emoji', e === value && 'is-active')} aria-pressed={e === value} onClick={() => onChange(e)}>
-          {e}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 /** Nouvelle catégorie (commune aux deux personnes). */
 export function NewCategorySheet({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated?: (id: string) => void }) {
   const store = useHabits()
@@ -308,6 +297,7 @@ export function HabitFormSheet({
   const [categoryId, setCategoryId] = useState('')
   const [target, setTarget] = useState('')
   const [unit, setUnit] = useState('')
+  const [sip, setSip] = useState('')
   const [days, setDays] = useState<boolean[]>(Array(7).fill(false))
   const [deadline, setDeadline] = useState('')
   const [reminder, setReminder] = useState(false)
@@ -329,6 +319,7 @@ export function HabitFormSheet({
     setCategoryId(habit?.categoryId ?? '')
     setTarget(habit?.cible != null ? String(habit.cible) : (habit?.type ?? initialType) === 'weekly' ? '3' : '')
     setUnit(habit?.unite ?? '')
+    setSip(habit?.pas ? String(habit.pas) : '')
     setDays(habit?.joursSouhaites ?? Array(7).fill(false))
     setDeadline(habit?.echeance ?? '')
     setReminder(habit?.reminder ?? false)
@@ -347,6 +338,8 @@ export function HabitFormSheet({
       cible: type === 'daily' ? undefined : cible,
       unite: type === 'quantity' || type === 'goal' ? unit.trim() : undefined,
       joursSouhaites: type === 'weekly' ? days : undefined,
+      // 0 = la valeur par défaut (25 cl) ; toujours écrit pour pouvoir y revenir.
+      pas: type === 'quantity' && isDrink(unit) ? Math.max(0, Number(sip.replace(',', '.')) || 0) : undefined,
       echeance: type === 'goal' ? deadline : undefined,
     }
     if (link) {
@@ -409,6 +402,21 @@ export function HabitFormSheet({
             ) : (
               <input className="field" placeholder="Unité (verres, livres…)" aria-label="Unité" value={unit} onChange={(e) => setUnit(e.target.value)} />
             )}
+          </div>
+        )}
+        {type === 'quantity' && isDrink(unit) && (
+          <div className="hform__target">
+            <input
+              className="field"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              aria-label="Un toucher sur le verre ajoute"
+              placeholder={String(sipOf({ unite: unit }))}
+              value={sip}
+              onChange={(e) => setSip(e.target.value)}
+            />
+            <span className="meta">{unit.trim()} par toucher sur le verre</span>
           </div>
         )}
         {type === 'weekly' && (

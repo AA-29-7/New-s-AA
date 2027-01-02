@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { parseIso } from '../../../shared/lib/dates'
 import { nameOf, usePerson } from '../../../shared/person'
 import { CheckCircle, Sticker, cx, useOnline } from '../../../shared/ui'
+import { isDrink } from '../drink'
 import { canCheck, canCheckDate, doneOn, streakOf, valueOn, weekCount, weekStart, weekday } from '../logic'
 import { useHabits } from '../store'
 import type { Habit } from '../types'
+import { Glass } from './Glass'
 import { QuantitySheet } from './QuantitySheet'
 import { Streak } from './Streak'
 
@@ -65,6 +67,7 @@ export function HabitRow({ habit: h, day, first, onOpen, compact }: { habit: Hab
           <div className="meta">{meta.join(' · ')}</div>
           {!online && store.isPending(h.id, who, day) && <div className="meta">en attente d’envoi</div>}
         </div>
+        {h.type === 'quantity' && isDrink(h.unite) && <Glass habit={h} day={day} value={valueOn(checks, day, who)} disabled={!editable} />}
         {h.type === 'quantity' && (
           <button
             type="button"

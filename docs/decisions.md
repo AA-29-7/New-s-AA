@@ -363,3 +363,9 @@ récompenses, univers (carte, animal, village).
   toutes les 5 minutes tant que l'appli est affichée. La dernière valeur reste sur l'appareil, avec son heure.
 - Sans aucune valeur reçue, la ligne le dit ; aucun chiffre de maquette n'est affiché.
 - Gamification : aucune, la ligne est une information.
+
+## 2027-01-02 — Verre à remplir et emoji au choix
+- Décision : les quantités de boisson (L, cl, ml, verres) ont un verre qui se remplit à chaque
+  toucher (25 cl par défaut, réglable par habitude) ; tous les emojis du clavier sont acceptés.
+- Gamification : le remplissage montre la progression, un « bravo » au verre plein.
+- Écarté : un verre pour toutes les quantités (sans sens pour des pages ou des minutes).
