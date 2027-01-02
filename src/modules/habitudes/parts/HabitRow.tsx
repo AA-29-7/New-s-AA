@@ -2,11 +2,16 @@ import { useState } from 'react'
 import { parseIso } from '../../../shared/lib/dates'
 import { nameOf, usePerson } from '../../../shared/person'
 import { CheckCircle, Sticker, cx, useOnline } from '../../../shared/ui'
+import { isDrink } from '../drink'
 import { canCheck, canCheckDate, doneOn, streakOf, valueOn, weekCount, weekStart, weekday } from '../logic'
 import { useHabits } from '../store'
 import type { Habit } from '../types'
+import { Glass } from './Glass'
 import { QuantitySheet } from './QuantitySheet'
 import { Streak } from './Streak'
+
+/** 0,25 et non 0.25. */
+const fr = (n: number) => n.toLocaleString('fr-FR')
 
 /**
  * Ligne d'habitude : seule la case coche, toucher la ligne ouvre la fiche.
@@ -29,7 +34,7 @@ export function HabitRow({ habit: h, day, first, onOpen, compact }: { habit: Hab
   else if (h.owner === 'both')
     meta.push(
       h.type === 'quantity'
-        ? `${nameOf(other)} : ${valueOn(checks, day, other)}`
+        ? `${nameOf(other)} : ${fr(valueOn(checks, day, other))}`
         : `${nameOf(other)} ${doneOn(h, checks, day, other) ? 'l’a fait' : 'pas encore'}`,
     )
   else meta.push(nameOf(other))
@@ -39,7 +44,7 @@ export function HabitRow({ habit: h, day, first, onOpen, compact }: { habit: Hab
   }
   const goal = h.objectifId ? store.habits.find((x) => x.id === h.objectifId) : undefined
   if (goal) meta.push(`🎯 ${goal.nom}`)
-  const quantity = `${valueOn(checks, day, who)} / ${h.cible} ${h.unite ?? ''}`
+  const quantity = `${fr(valueOn(checks, day, who))} / ${fr(h.cible ?? 1)} ${h.unite ?? ''}`
 
   return (
     <>
@@ -66,17 +71,21 @@ export function HabitRow({ habit: h, day, first, onOpen, compact }: { habit: Hab
           {!online && store.isPending(h.id, who, day) && <div className="meta">en attente d’envoi</div>}
         </div>
         {h.type === 'quantity' && (
-          <button
-            type="button"
-            className="hqty"
-            disabled={!editable}
-            onClick={(e) => {
-              e.stopPropagation()
-              setEntry(true)
-            }}
-          >
-            {quantity}
-          </button>
+          // Boisson : le verre, et le chiffre dessous pour corriger.
+          <div className={cx(isDrink(h.unite) && 'hdrink')}>
+            {isDrink(h.unite) && <Glass habit={h} day={day} value={valueOn(checks, day, who)} disabled={!editable} />}
+            <button
+              type="button"
+              className="hqty"
+              disabled={!editable}
+              onClick={(e) => {
+                e.stopPropagation()
+                setEntry(true)
+              }}
+            >
+              {quantity}
+            </button>
+          </div>
         )}
         <Streak habit={h} n={streakOf(h, checks, store.today).current} />
       </div>

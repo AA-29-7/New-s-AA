@@ -31,6 +31,8 @@ export interface Habit {
   /** weekly : coches par semaine ; quantity : par jour ; goal : total à atteindre. */
   cible?: number
   unite?: string
+  /** quantity de boisson : ce qu'ajoute un toucher sur le verre ; 0 = 25 cl. */
+  pas?: number
   /** weekly, facultatif : simple repère, lundi en premier. */
   joursSouhaites?: boolean[]
   /** goal : date visée, 'YYYY-MM-DD'. */

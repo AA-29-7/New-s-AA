@@ -375,3 +375,9 @@ récompenses, univers (carte, animal, village).
 - « Déjà vu, relancer » n'enregistre pas de date : compté dans les titres vus, pas dans la série.
 - Écarté : catalogue importé dans Firestore (lourd, vite périmé) ; fonction serveur (offre payante) ; points stockés.
 - Conséquences : la roue demande le réseau ; changer le barème recalcule le passé.
+
+## 2027-01-02 — Verre à remplir et emoji au choix
+- Décision : les quantités de boisson (L, cl, ml, verres) ont un verre qui se remplit à chaque
+  toucher (25 cl par défaut, réglable par habitude) ; tous les emojis du clavier sont acceptés.
+- Gamification : le remplissage montre la progression, un « bravo » au verre plein.
+- Écarté : un verre pour toutes les quantités (sans sens pour des pages ou des minutes).

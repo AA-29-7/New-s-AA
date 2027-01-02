@@ -611,3 +611,39 @@ button.hgoal__head {
   align-items: center;
   gap: var(--space-1h);
 }
+
+/* ---------- Verre à remplir ---------- */
+.hglass {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.hglass__cup {
+  width: 26px;
+  height: 34px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: var(--color-input);
+  border: 2px solid var(--color-ink-soft);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-xs) var(--radius-xs);
+}
+.hglass__water {
+  width: 100%;
+  background: color-mix(in srgb, var(--sticker-mist), var(--journal-accent) 30%);
+  transition: height 0.25s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hglass__water {
+    transition: none;
+  }
+}
+.hdrink {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+}

@@ -4,7 +4,7 @@ import { reportDataError, useCollection, useRepo, useScope, type BaseDoc } from 
 import { resizeImage } from '../carnet/imageResize'
 import { isoDate } from '../../shared/lib/dates'
 import { useToday } from '../../shared/lib/useToday'
-import { canActivate, mergeImport, parseImport, type Objective, type VisionStep } from './logic'
+import { canActivate, mergeImport, missingBosses, parseImport, type Objective, type VisionStep } from './logic'
 
 type VisionDoc = BaseDoc & Partial<Omit<Objective, 'id'>> & { words?: string[] }
 type PhotoDoc = BaseDoc & { objectiveId: string; data: string }
@@ -50,6 +50,7 @@ export function useVision() {
           order: d.order ?? 0,
           steps: d.steps ?? {},
           reward: d.reward ?? '',
+          boss: d.boss ?? '',
           link: d.link ?? null,
           finished: !!d.finished,
           touchedOn: d.touchedOn ?? day,
@@ -101,7 +102,10 @@ export function useVision() {
     importText(text: string) {
       if (!synced) return null
       const active = objectives.filter((o) => o.active && !o.finished).length
-      const added = mergeImport(words, objectives.map((o) => o.name), active, parseImport(text))
+      const parsed = parseImport(text)
+      const added = mergeImport(words, objectives.map((o) => o.name), active, parsed)
+      const filled = missingBosses(objectives, parsed)
+      filled.forEach(({ id, boss }) => save(id, { boss }))
       const newWords = added.words.filter((w) => !words.includes(w))
       newWords.forEach((w) => setWord(w, true))
       const first = nextOrder()
@@ -109,7 +113,7 @@ export function useVision() {
         const steps = Object.fromEntries(o.steps.map((s, j) => [stepId(j), { text: s, done: false }]))
         create({ ...o, steps }, first + i)
       })
-      return { words: newWords.length, objectives: added.objectives.length }
+      return { words: newWords.length, objectives: added.objectives.length, bosses: filled.length }
     },
   }
 }

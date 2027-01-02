@@ -255,6 +255,13 @@
   --vision-c30: #0c0807;
   --vision-c31: #e8564a;
   --vision-gold: #d9a84e;
+  /* Scène finale (boss) : fond de salle obscure, amorce de film, vie du boss. */
+  --vision-boss-bg: #2a1a14;
+  --vision-boss-ink: #fffaf2;
+  --vision-boss-track: #ffffff2e;
+  --vision-boss-life: #d9432f;
+  --vision-boss-film: #f5ead2;
+  --vision-boss-leader: #cbbb99;
   --vision-jacket-0: #cc2a22;
   --vision-jacket-1: #7c2d6b;
   --vision-jacket-2: #1f6b52;

@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle, ProgressBar, useToast } from '../../shared/ui'
+import { Boss } from './Boss'
 import type { LinkView, Option } from './links'
 import { liveSteps, nextSteps, progress, stalled, type Objective, type VisionStep } from './logic'
 import { ObjectiveSheet } from './ObjectiveSheet'
@@ -116,16 +117,17 @@ export function ObjectiveCard({ o, store, linked, linking, options }: {
       {!o.finished && bar.ratio < 1 && stalled(o, store.day, linked?.lastOn) && !linking && (
         <p className="vision__sweet">Rien ne presse. Et si on découpait une toute petite étape, juste pour reprendre ?</p>
       )}
-      {!o.finished && !linking && bar.total > 0 && bar.ratio >= 1 && (
-        <button type="button" className="btn btn--primary btn--block" disabled={store.loading} onClick={() => {
-          store.update(o.id, { finished: true })
-          toast(o.reward ? `🎬 C’est dans la boîte ! Récompense : ${o.reward}` : '🎬 C’est dans la boîte !')
-        }}>
-          C’est dans la boîte 🎬
-        </button>
+      {!linking && (
+        <Boss
+          o={o}
+          ratio={bar.ratio}
+          disabled={store.loading}
+          onFinish={() => {
+            store.update(o.id, { finished: true })
+            toast(o.reward ? `🎬 C’est dans la boîte ! Récompense : ${o.reward}` : '🎬 C’est dans la boîte !')
+          }}
+        />
       )}
-      {o.finished && <p className="vision__sweet">🎬 C’est dans la boîte !</p>}
-      {o.reward && <p className="vision__reward">🎁 {o.reward}</p>}
       {editing && <ObjectiveSheet o={o} store={store} options={options} onClose={() => setEditing(false)} />}
     </article>
   )
