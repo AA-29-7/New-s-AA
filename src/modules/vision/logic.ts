@@ -14,6 +14,8 @@ export type Objective = {
   order: number
   steps: Record<string, VisionStep>
   reward: string
+  /** La « scène finale » : ce qui marque l'objectif atteint. */
+  boss?: string
   link?: Link | null
   finished?: boolean
   /** Dernier jour où quelque chose a avancé (ou création). */
@@ -63,7 +65,7 @@ export const stalled = (o: Objective, today: string, lastOn = '') =>
 
 export const canActivate = (all: Objective[]) => all.filter((o) => o.active && !o.finished).length < MAX_ACTIVE
 
-export type ImportedObjective = { name: string; domain: string; when: string; active: boolean; steps: string[] }
+export type ImportedObjective = { name: string; domain: string; when: string; active: boolean; steps: string[]; boss?: string }
 export type Imported = { words: string[]; objectives: ImportedObjective[] }
 
 const key = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase()
@@ -71,7 +73,7 @@ const key = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').tri
 const unique = <T>(items: T[], of: (t: T) => string, seen = new Set<string>()) =>
   items.filter((t) => !seen.has(key(of(t))) && !!seen.add(key(of(t))))
 
-/** `Mots: a, b` ; `# Nom | Domaine | date` (`#*` : en cours) ; `- étape`. Le reste est ignoré. */
+/** `Mots: a, b` ; `# Nom | Domaine | date` (`#*` : en cours) ; `= scène finale` ; `- étape`. Le reste est ignoré. */
 export function parseImport(text: string): Imported {
   const words: string[] = []
   const objectives: ImportedObjective[] = []
@@ -82,6 +84,9 @@ export function parseImport(text: string): Imported {
     else if (head) {
       const [name = '', domain = '', when = ''] = head[2].split('|').map((s) => s.trim())
       if (name) objectives.push({ name, domain, when, active: head[1] === '*', steps: [] })
+    } else if (line.startsWith('=')) {
+      const last = objectives.at(-1)
+      if (last && line.slice(1).trim()) last.boss = line.slice(1).trim()
     } else if (/^[-•]/.test(line)) {
       const step = line.slice(1).trim()
       if (step) objectives.at(-1)?.steps.push(step)
@@ -103,6 +108,13 @@ export function mergeImport(words: string[], names: string[], activeCount: numbe
     }),
   }
 }
+
+/** Objectifs déjà là, sans scène finale, que le texte permet de compléter. */
+export const missingBosses = (existing: Objective[], parsed: Imported) =>
+  existing.flatMap((o) => {
+    const boss = parsed.objectives.find((p) => p.boss && key(p.name) === key(o.name))?.boss
+    return !o.boss && boss ? [{ id: o.id, boss }] : []
+  })
 
 /** Mots génériques proposés à toucher ; les mots déjà choisis ne sont pas reproposés. */
 const SUGGESTIONS = [
