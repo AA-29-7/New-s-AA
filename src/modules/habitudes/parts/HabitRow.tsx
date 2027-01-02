@@ -67,19 +67,22 @@ export function HabitRow({ habit: h, day, first, onOpen, compact }: { habit: Hab
           <div className="meta">{meta.join(' · ')}</div>
           {!online && store.isPending(h.id, who, day) && <div className="meta">en attente d’envoi</div>}
         </div>
-        {h.type === 'quantity' && isDrink(h.unite) && <Glass habit={h} day={day} value={valueOn(checks, day, who)} disabled={!editable} />}
         {h.type === 'quantity' && (
-          <button
-            type="button"
-            className="hqty"
-            disabled={!editable}
-            onClick={(e) => {
-              e.stopPropagation()
-              setEntry(true)
-            }}
-          >
-            {quantity}
-          </button>
+          // Boisson : le verre, et le chiffre dessous pour corriger.
+          <div className={cx(isDrink(h.unite) && 'hdrink')}>
+            {isDrink(h.unite) && <Glass habit={h} day={day} value={valueOn(checks, day, who)} disabled={!editable} />}
+            <button
+              type="button"
+              className="hqty"
+              disabled={!editable}
+              onClick={(e) => {
+                e.stopPropagation()
+                setEntry(true)
+              }}
+            >
+              {quantity}
+            </button>
+          </div>
         )}
         <Streak habit={h} n={streakOf(h, checks, store.today).current} />
       </div>

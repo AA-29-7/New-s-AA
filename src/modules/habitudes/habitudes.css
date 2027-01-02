@@ -633,11 +633,17 @@ button.hgoal__head {
 }
 .hglass__water {
   width: 100%;
-  background: color-mix(in srgb, var(--sticker-mist), var(--color-ink-soft) 25%);
+  background: color-mix(in srgb, var(--sticker-mist), var(--journal-accent) 30%);
   transition: height 0.25s ease;
 }
 @media (prefers-reduced-motion: reduce) {
   .hglass__water {
     transition: none;
   }
+}
+.hdrink {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
 }
