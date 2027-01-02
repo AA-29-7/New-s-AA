@@ -18,7 +18,7 @@ export function Glass({ habit: h, day, value, disabled }: { habit: Habit; day: s
       type="button"
       className="hglass"
       disabled={disabled || full}
-      aria-label={full ? `${h.nom} : verre plein` : `${h.nom} : ajouter ${sipOf(h)} ${h.unite ?? ''}`}
+      aria-label={full ? `${h.nom} : verre plein` : `${h.nom} : ajouter ${sipOf(h).toLocaleString('fr-FR')} ${h.unite ?? ''}`}
       onClick={(e) => {
         e.stopPropagation()
         const next = addSip(valueOn(store.history[h.id] ?? {}, day, me), sipOf(h), target)

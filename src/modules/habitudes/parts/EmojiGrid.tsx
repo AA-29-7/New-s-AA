@@ -28,9 +28,9 @@ export function EmojiGrid({ value, onChange }: { value: string; onChange: (e: st
       <input
         className={cx('field', custom && 'field--accent')}
         aria-label="Autre emoji"
-        placeholder="Autre emoji : tape-le avec ton clavier"
+        placeholder={custom ? `Choisi : ${value} (tape pour changer)` : 'Autre emoji : tape-le avec ton clavier'}
         autoComplete="off"
-        value={custom ? value : text}
+        value={text}
         onChange={(ev) => {
           const picked = pickEmoji(ev.target.value)
           setText(picked ? '' : ev.target.value)

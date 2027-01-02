@@ -400,7 +400,11 @@ export function HabitFormSheet({
             {type === 'weekly' ? (
               <span className="meta">fois par semaine</span>
             ) : (
-              <input className="field" placeholder="Unité (verres, livres…)" aria-label="Unité" value={unit} onChange={(e) => setUnit(e.target.value)} />
+              <input className="field" placeholder="Unité (verres, livres…)" aria-label="Unité" value={unit} onChange={(e) => {
+                // Passer de L à cl : l'ancien « par toucher » n'a plus de sens.
+                if (sipOf({ unite: e.target.value }) !== sipOf({ unite: unit })) setSip('')
+                setUnit(e.target.value)
+              }} />
             )}
           </div>
         )}

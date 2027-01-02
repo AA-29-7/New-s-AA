@@ -10,6 +10,9 @@ import { Glass } from './Glass'
 import { QuantitySheet } from './QuantitySheet'
 import { Streak } from './Streak'
 
+/** 0,25 et non 0.25. */
+const fr = (n: number) => n.toLocaleString('fr-FR')
+
 /**
  * Ligne d'habitude : seule la case coche, toucher la ligne ouvre la fiche.
  * Chez l'autre, la case est en lecture seule.
@@ -31,7 +34,7 @@ export function HabitRow({ habit: h, day, first, onOpen, compact }: { habit: Hab
   else if (h.owner === 'both')
     meta.push(
       h.type === 'quantity'
-        ? `${nameOf(other)} : ${valueOn(checks, day, other)}`
+        ? `${nameOf(other)} : ${fr(valueOn(checks, day, other))}`
         : `${nameOf(other)} ${doneOn(h, checks, day, other) ? 'l’a fait' : 'pas encore'}`,
     )
   else meta.push(nameOf(other))
@@ -41,7 +44,7 @@ export function HabitRow({ habit: h, day, first, onOpen, compact }: { habit: Hab
   }
   const goal = h.objectifId ? store.habits.find((x) => x.id === h.objectifId) : undefined
   if (goal) meta.push(`🎯 ${goal.nom}`)
-  const quantity = `${valueOn(checks, day, who)} / ${h.cible} ${h.unite ?? ''}`
+  const quantity = `${fr(valueOn(checks, day, who))} / ${fr(h.cible ?? 1)} ${h.unite ?? ''}`
 
   return (
     <>
