@@ -307,6 +307,8 @@ export function HabitFormSheet({
   const cible = Number(target.replace(',', '.'))
   const targetOk = type === 'daily' || (type === 'weekly' ? Number.isInteger(cible) && cible >= 1 && cible <= 7 : cible > 0)
   const ok = name.trim().length > 0 && targetOk
+  // Le formulaire sert aux deux : ses textes suivent le type choisi.
+  const goal = type === 'goal'
 
   useEffect(() => {
     if (!open) return
@@ -351,14 +353,14 @@ export function HabitFormSheet({
     // L'étape devenue habitude quitte la liste.
     const step = link?.stepId ? link.goal.etapes?.[link.stepId] : undefined
     if (link?.stepId && step) store.setStep(link.goal, link.stepId, { ...step, retire: true })
-    toast(habit ? 'Habitude modifiée' : `« ${input.nom} » ajoutée`)
+    toast(habit ? (goal ? 'Objectif modifié' : 'Habitude modifiée') : `« ${input.nom} » ${goal ? 'ajouté' : 'ajoutée'}`)
     onClose()
   }
 
   return (
     <>
-      <Sheet open={open && !newCat} onClose={onClose} title={habit ? 'Modifier' : 'Nouvelle habitude'} closeLabel="Annuler">
-        <input className="field field--accent" placeholder="Nom de l'habitude" aria-label="Nom" value={name} onChange={(e) => setName(e.target.value)} />
+      <Sheet open={open && !newCat} onClose={onClose} title={habit ? 'Modifier' : goal ? 'Nouvel objectif' : 'Nouvelle habitude'} closeLabel="Annuler">
+        <input className="field field--accent" placeholder={goal ? "Nom de l'objectif" : "Nom de l'habitude"} aria-label="Nom" value={name} onChange={(e) => setName(e.target.value)} />
         <div className="hform__id">
           <Sticker emoji={emoji} color={cat?.color ?? color} size={56} rotate={-6} />
           {cat ? <p className="meta">Le fond suit la catégorie « {cat.name} »</p> : <Swatches value={color} onChange={setColor} />}
@@ -490,7 +492,7 @@ export function HabitFormSheet({
           <Switch checked={reminder} onChange={setReminder} label="Rappel (bientôt)" />
         </div>
         <button type="button" className="btn btn--primary btn--block" aria-disabled={!ok} onClick={save}>
-          {habit ? 'Enregistrer' : "Créer l'habitude"}
+          {habit ? 'Enregistrer' : goal ? "Créer l'objectif" : "Créer l'habitude"}
         </button>
       </Sheet>
       <NewCategorySheet open={open && newCat} onClose={() => setNewCat(false)} onCreated={setCategoryId} />
