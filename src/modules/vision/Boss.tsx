@@ -3,7 +3,7 @@ import { Sheet } from '../../shared/ui'
 import type { Objective } from './logic'
 
 /** Amorce de film : le compte à rebours avance, puis le clap, puis « Fin ». */
-function Leader({ ratio, finished }: { ratio: number; finished?: boolean }) {
+export function Leader({ ratio, finished }: { ratio: number; finished?: boolean }) {
   return (
     <svg className="vision__leader" viewBox="0 0 64 64" aria-hidden="true">
       {finished ? (

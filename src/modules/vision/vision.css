@@ -70,11 +70,9 @@
   aspect-ratio: 1;
   border-radius: var(--radius-sm);
 }
-.vision__cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  align-items: start;
-  gap: var(--space-4);
+.hblock__body > .vision__card,
+.hblock__body > .vision__small {
+  flex: 1;
 }
 .vision__card {
   display: flex;
@@ -280,4 +278,31 @@
   .vision__clap {
     animation: none;
   }
+}
+.vision__small {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.vision__small-boss {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.vision__small .vision__leader {
+  width: 36px;
+  height: 36px;
+}
+/* En mode Modifier, la poignée et la taille ne couvrent pas le nom. */
+.vision .is-editing .vision__small,
+.vision .is-editing .vision__card {
+  padding-top: calc(var(--tap-min) + var(--space-3));
 }
