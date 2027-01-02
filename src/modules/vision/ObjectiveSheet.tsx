@@ -9,12 +9,12 @@ export function ObjectiveSheet({ o, store, options, onClose }: { o: Objective; s
   const current = o.link ? `${o.link.kind}:${o.link.id}` : ''
   const [sure, setSure] = useState(false)
   const full = !o.active && !canActivate(store.objectives)
-  const field = (key: 'name' | 'domain' | 'when' | 'reward', label: string) => (
+  const field = (key: 'name' | 'domain' | 'when' | 'boss' | 'reward', label: string) => (
     <label className="vision__label">
       {label}
       <DraftInput
         className="field"
-        value={o[key]}
+        value={o[key] ?? ''}
         aria-label={label}
         // Sans nom, un objectif n'aurait plus de titre : on garde l'ancien.
         onCommit={(v) => (key !== 'name' || v.trim()) && store.update(o.id, { [key]: v.trim() })}
@@ -26,6 +26,7 @@ export function ObjectiveSheet({ o, store, options, onClose }: { o: Objective; s
       {field('name', 'Nom')}
       {field('domain', 'Domaine')}
       {field('when', 'Pour quand')}
+      {field('boss', '🏆 Scène finale')}
       {field('reward', '🎁 Ma récompense')}
       <label className="vision__label">
         Suivi ailleurs
