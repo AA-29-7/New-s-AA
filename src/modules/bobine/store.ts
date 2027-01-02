@@ -46,9 +46,10 @@ export function useBobine() {
       rate(title: Title, patch: RatingPatch) {
         const { kind, tmdbId, name } = title
         const id = ratingId(kind, tmdbId, uid)
-        // Tant que le serveur n'a pas confirmé mes fiches (appareil neuf, hors connexion),
-        // une date automatique pourrait écraser la vraie.
-        const known = !ratingDocs.loading && !ratingDocs.error && !ratingDocs.fromCache
+        // Tant que mes fiches ne sont pas lues, une date automatique pourrait écraser la vraie ;
+        // un cache vide non confirmé (téléphone neuf hors connexion) ne dit rien non plus.
+        const empty = ratingDocs.fromCache && ratingDocs.docs.length === 0
+        const known = !ratingDocs.loading && !ratingDocs.error && !empty
         const seenOn = known ? seenDate(patch, ratingDocs.docs.find((r) => r.id === id), new Date()) : patch.seenOn
         // Firestore refuse les valeurs `undefined`.
         const changed = Object.fromEntries(Object.entries({ ...patch, seenOn }).filter(([, v]) => v !== undefined)) as RatingPatch
