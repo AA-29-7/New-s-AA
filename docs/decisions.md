@@ -364,6 +364,18 @@ récompenses, univers (carte, animal, village).
 - Sans aucune valeur reçue, la ligne le dit ; aucun chiffre de maquette n'est affiché.
 - Gamification : aucune, la ligne est une information.
 
+## 2027-01-01 — Bobine : sans import IMDb, TMDb filtré par abonnements, jeu
+- Décision : pas d'import d'une liste IMDb (il n'y en a pas). Remplace la reprise des identifiants IMDb prévue le
+  2026-09-27 : les listes partent de zéro et se remplissent par la recherche ou la roue.
+- Décision : la roue interroge TMDb directement depuis l'appli, en France, sur les seuls abonnements (Netflix, Disney+,
+  Canal+, Apple TV+, HBO Max, Prime Video ; `flatrate`, location et achat ignorés). Crédits JustWatch et TMDb affichés.
+- Décision (jeu), par personne : titres vus (avec ou sans date) ; badges au 1er, 10e, 25e et 50e ; série = semaines
+  d'affilée (lundi → dimanche) avec au moins un titre vu daté, la semaine en cours pouvant rester vide. Tout est
+  recalculé depuis les coches « vu ».
+- « Déjà vu, relancer » n'enregistre pas de date : compté dans les titres vus, pas dans la série.
+- Écarté : catalogue importé dans Firestore (lourd, vite périmé) ; fonction serveur (offre payante) ; points stockés.
+- Conséquences : la roue demande le réseau ; changer le barème recalcule le passé.
+
 ## 2027-01-02 — Verre à remplir et emoji au choix
 - Décision : les quantités de boisson (L, cl, ml, verres) ont un verre qui se remplit à chaque
   toucher (25 cl par défaut, réglable par habitude) ; tous les emojis du clavier sont acceptés.

@@ -65,6 +65,27 @@ service cloud.firestore {
             && docId.split('_')[1] == request.auth.uid);
     }
 
+    // Bobine : la personne de l'auteur, d'après `households/<id>.people`, saisi à la main
+    // (même tolérance que `cleanPeople` dans l'application).
+    function myPerson(hid) {
+      return get(/databases/$(database)/documents/households/$(hid)).data.people[request.auth.uid].trim().lower();
+    }
+
+    // Titre `<liste>_<titre>` : liste commune (ownerId null) ou la mienne, jamais celle de l'autre.
+    function filmOk(docId) {
+      let c = request.resource.data;
+      return docId.split('_')[0] == c.list
+        && (c.ownerId == null ? c.list == 'commune' : c.list == myPerson(c.hid));
+    }
+
+    // Fiche `<titre>_<uid>` : à moi, sous mon nom. Sans ce lien, l'autre pourrait la créer d'avance.
+    function filmRatingOk(docId) {
+      let c = request.resource.data;
+      return c.ownerId == request.auth.uid
+        && docId.split('_')[1] == request.auth.uid
+        && c.person == myPerson(c.hid);
+    }
+
     // Le rôle 'viewer' est prévu au schéma mais pas encore activé : aucun accès.
     match /households/{hid} {
       allow read: if isMember(hid);
@@ -93,6 +114,8 @@ service cloud.firestore {
             || docId.matches('.*_' + get(/databases/$(database)/documents/households/$(request.resource.data.hid)).data.people[request.auth.uid]))
         && (col != 'habitChecks' || habitCheckOk(docId))
         && (col != 'habitBingos' || habitBingoOk(docId))
+        && (col != 'films' || filmOk(docId))
+        && (col != 'filmRatings' || filmRatingOk(docId))
         // Finances : toujours privées, à la personne, sous un identifiant à son nom.
         && (col != 'financeDocs'
             || (isAntoine(request.resource.data.hid)
@@ -115,7 +138,9 @@ service cloud.firestore {
         && request.resource.data.visibility == resource.data.visibility
         && (col != 'financeDocs' || isAntoine(resource.data.hid))
         && (col != 'habitChecks' || habitCheckOk(docId))
-        && (col != 'habitBingos' || habitBingoOk(docId));
+        && (col != 'habitBingos' || habitBingoOk(docId))
+        && (col != 'films' || filmOk(docId))
+        && (col != 'filmRatings' || filmRatingOk(docId));
 
       // Les habitudes s'archivent, elles ne se suppriment pas.
       allow delete: if isModuleCol(col)

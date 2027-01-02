@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import { BOBINE_NAV, BobineModule, useBobineSummary } from '../modules/bobine'
 import { CARNET_NAV, CarnetModule, useCarnetSummary } from '../modules/carnet'
 import { FINANCES_NAV, FinancesModule } from '../modules/finances'
 import { HABITS_NAV, HabitsModule, HabitsTodayCard, habitsSeeder, useHabitsSummary } from '../modules/habitudes'
@@ -7,7 +8,7 @@ import { MENU_NAV, MenuModule, useMenuSummary } from '../modules/menu'
 import { useVisionSummary, VisionModule } from '../modules/vision'
 import type { PersonId } from '../lib/data'
 import type { DemoSeeder } from '../shared/seed/DemoSeed'
-import { ComingSoon, type StickerColor } from '../shared/ui'
+import type { StickerColor } from '../shared/ui'
 
 /** Entrée de navigation interne à un module (barre basse mobile, barre latérale bureau). */
 export interface ModuleNavItem {
@@ -56,10 +57,6 @@ export interface AppModule {
   /** Semis de démonstration (actif seulement avec VITE_SEED_DEMO=true). */
   seeder?: DemoSeeder
 }
-
-const soon = (emoji: string, color: StickerColor, title: string) => () => (
-  <ComingSoon emoji={emoji} color={color} title={title} />
-)
 
 export const modules: AppModule[] = [
   {
@@ -142,8 +139,10 @@ export const modules: AppModule[] = [
     emoji: '🎬',
     color: 'coral',
     rotate: 6,
-    component: soon('🎬', 'coral', 'Bobine'),
-    summary: { title: 'Lancer la roue', note: 'Bientôt' },
+    component: BobineModule,
+    summary: { title: 'Lancer la roue' },
+    useSummary: useBobineSummary,
+    subnav: [...BOBINE_NAV],
   },
 ]
 
