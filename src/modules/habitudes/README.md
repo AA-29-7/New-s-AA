@@ -8,6 +8,7 @@ Spécification : `docs/design/habitudes/README.md` ; planche :
 - `screens/` : page et onglets Aujourd'hui (ou Hier), Scores, Objectifs.
 - `parts/` : ligne d'habitude, saisie de quantité, cartes des scores, feuilles (fiche, formulaire, catégories, séries).
 - `bingo.ts` : bingo du mois, à partir de janvier 2027 (collection `habitBingos`).
+- `drink.ts` : verre à remplir et emoji au choix.
 - `logic.ts` : règles pures (périodes, joker, séries, points, duel), testées dans
   `tests/unit/habitudes.test.ts` ; `types.ts` : modèle.
 - `store.ts` : données Firestore (`habits`, `habitChecks`, `habitCategories`) via `src/lib/data/` ;
