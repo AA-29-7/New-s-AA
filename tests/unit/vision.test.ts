@@ -3,7 +3,7 @@ import { habitLink } from '../../src/modules/vision/habitLink'
 import type { Habit } from '../../src/modules/habitudes/types'
 import {
   canActivate, levelOf, mergeImport, nextSteps, parseImport, points, progress, stalled, type Objective, type VisionStep,
-  suggestions,
+  suggestions, missingBosses,
 } from '../../src/modules/vision/logic'
 
 const step = (text: string, done = false, removed = false): VisionStep => ({ text, done, removed })
@@ -113,5 +113,15 @@ describe('mots proposés', () => {
     expect(suggestions(['audace'])).not.toContain('Audace')
     expect(suggestions([]).length).toBeGreaterThanOrEqual(24)
     expect(new Set(suggestions([])).size).toBe(suggestions([]).length)
+  })
+})
+
+describe('scène finale', () => {
+  it('lit la ligne « = » comme scène finale du dernier objectif', () => {
+    expect(parseImport('# A | Sport\n= Franchir la ligne\n- un pas').objectives[0]).toMatchObject({ boss: 'Franchir la ligne', steps: ['un pas'] })
+  })
+  it('un second collage complète la scène finale manquante, sans écraser la mienne', () => {
+    const parsed = parseImport('# A\n= neuve\n# B\n= autre\n# C\n= absente de la liste')
+    expect(missingBosses([obj({}, { id: '1', name: 'a' }), obj({}, { id: '2', name: 'B', boss: 'à moi' })], parsed)).toEqual([{ id: '1', boss: 'neuve' }])
   })
 })
