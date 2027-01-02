@@ -39,8 +39,8 @@ export function HabitsPage({ tab }: { tab: Tab }) {
           <h1 className="screen-title">Habitudes</h1>
         </div>
         <div className="hhead__right">
-          <button type="button" className="btn btn--primary btn--compact only-desktop" onClick={() => setForm({ type: 'daily' })}>
-            + Nouvelle habitude
+          <button type="button" className="btn btn--primary btn--compact only-desktop" onClick={() => setForm({ type: tab === 'goals' ? 'goal' : 'daily' })}>
+            {tab === 'goals' ? '+ Nouvel objectif' : '+ Nouvelle habitude'}
           </button>
           <span className="hhead__line">{headline(mine.length - done)}</span>
           <Ring value={mine.length ? done / mine.length : 0}>
@@ -67,7 +67,7 @@ export function HabitsPage({ tab }: { tab: Tab }) {
       {!store.loading && tab === 'scores' && <ScoresTab onStreaks={setStreaks} />}
       {!store.loading && tab === 'goals' && <GoalsTab onOpen={setDetail} onNew={() => setForm({ type: 'goal' })} />}
 
-      <button type="button" className="fab only-mobile" onClick={() => setForm({ type: tab === 'goals' ? 'goal' : 'daily' })} aria-label="Nouvelle habitude">
+      <button type="button" className="fab only-mobile" onClick={() => setForm({ type: tab === 'goals' ? 'goal' : 'daily' })} aria-label={tab === 'goals' ? 'Nouvel objectif' : 'Nouvelle habitude'}>
         +
       </button>
       <DetailSheet
